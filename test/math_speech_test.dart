@@ -96,6 +96,22 @@ void main() {
     });
   });
 
+  // Contoh dari MATH_FORMAT_RULES di backend/ai_client.py: format yang ditulis
+  // Gemini harus terbaca utuh.
+  test('format rumus dari prompt AI', () {
+    says('(a + b)/2', 'buka kurung a tambah b tutup kurung bagi 2');
+    says('1/(x + 1)', '1 bagi buka kurung x tambah 1 tutup kurung');
+    says('x^(n + 1)', 'x pangkat buka kurung n tambah 1 tutup kurung');
+    says('√(x + 1)', 'akar buka kurung x tambah 1 tutup kurung');
+    says(
+      '3² + 4² = 9 + 16 = 25',
+      '3 pangkat dua tambah 4 pangkat dua sama '
+          'dengan 9 tambah 16 sama dengan 25',
+    );
+    says('x = -2', 'x sama dengan negatif 2');
+    says('2^10', '2 pangkat 10');
+  });
+
   group('tulisan biasa tidak berubah', () {
     for (final text in [
       'anak-anak bermain di taman',

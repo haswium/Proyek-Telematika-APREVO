@@ -16,7 +16,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from ai_client import gemini_client, gemini_model
+from ai_client import MATH_FORMAT_RULES, gemini_client, gemini_model
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +43,18 @@ Kembalikan JSON dengan kunci:
   grafik, tabel, rumus yang digambar), singkat dan jelas, dalam bahasa Indonesia, tanpa
   menyebut warna. Jangan mengulang teks yang sudah ada di "lines". Isi "" kalau fotonya
   hanya tulisan.
+- Rumus di foto (tulisan tangan maupun cetak) ikut ditulis di "lines" dengan format
+  di bawah, termasuk pangkat, pecahan, akar, kurung, dan operatornya.
+
+""" + MATH_FORMAT_RULES
+
+# Rumus yang diucapkan ditulis dengan simbol supaya konsisten dengan materi
+# lain dan dibacakan TalkBack dengan benar (lihat MATH_FORMAT_RULES).
+_SPOKEN_MATH = """
+Angka dan rumus yang diucapkan ditulis dengan angka dan simbol, tanpa mengubah
+maknanya. Misalnya "x kuadrat ditambah satu sama dengan sepuluh" ditulis
+"x² + 1 = 10", dan "setengah" dalam hitungan ditulis "1/2".
+
 """
 
 AUDIO_PROMPT = """Buat transkrip lengkap rekaman ini untuk siswa tunanetra yang
@@ -55,7 +67,7 @@ membacanya dengan screen reader.
 - Tanpa cap waktu, tanpa catatan tambahan, tanpa judul.
 - Bunyi penting yang bukan ucapan boleh ditulis dalam kurung, misalnya (tepuk tangan).
 - Kalau rekamannya tidak berisi ucapan, tulis persis: (tidak ada ucapan)
-"""
+""" + _SPOKEN_MATH + MATH_FORMAT_RULES
 
 
 VIDEO_PROMPT = """Ini video pelajaran. Buat transkrip lengkap suara (ucapan) di video
@@ -68,7 +80,7 @@ ini untuk siswa tunanetra yang membacanya dengan screen reader.
 - Tanpa cap waktu, tanpa catatan tambahan, tanpa judul.
 - Bunyi penting yang bukan ucapan boleh ditulis dalam kurung, misalnya (tepuk tangan).
 - Kalau videonya tidak berisi ucapan, tulis persis: (tidak ada ucapan)
-"""
+""" + _SPOKEN_MATH + MATH_FORMAT_RULES
 
 
 def is_video(mime_type: str) -> bool:

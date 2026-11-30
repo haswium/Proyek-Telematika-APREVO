@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 
-from ai_client import gemini_client, gemini_model
+from ai_client import MATH_FORMAT_RULES, gemini_client, gemini_model
+from math_check import check_arithmetic
 from schemas.ai_output import AIOutput
 
 # Form soal guru hanya punya empat kolom pilihan atau langkah.
@@ -38,6 +39,20 @@ type_rules = {
     - correct_order dimulai dari 1 tanpa nomor duplikat atau terlewat.
     """
 }
+
+# Soal matematika: jawaban dihitung ulang sebelum ditulis, dan pembahasannya
+# menunjukkan langkah. Server juga menghitung ulang soal hitungan angka
+# (math_check.check_arithmetic).
+MATH_QUIZ_RULES = """Untuk soal matematika atau soal yang memakai hitungan:
+    - Hitung jawaban benar langkah demi langkah, lalu cek ulang hasilnya sekali lagi
+      sebelum menulis JSON. Pastikan opsi atau jawaban yang ditandai benar memang
+      hasil hitungan yang benar, dan opsi lain salah.
+    - explanation wajib menunjukkan langkah hitungnya, misalnya
+      "3² + 4² = 9 + 16 = 25".
+    - Rumus di soal, opsi, jawaban, dan explanation ditulis dengan aturan rumus di
+      bawah.
+"""
+
 
 def validate_draft(question) -> None:
     """Syarat draf soal AI yang lebih ketat dari skema AIOutput. Skema itu juga
@@ -97,6 +112,8 @@ def generate_quiz(
     - Setiap soal wajib punya penjelasan yang membantu siswa memahami jawabannya.
     - Gunakan bahasa indonesia yang jelas dan mudah dipahami.
     {avoid_rule}
+    {MATH_QUIZ_RULES}
+    {MATH_FORMAT_RULES}
     - Keluarkan JSON valid saja, tanpa markdown.
     - Struktur utama: {{"questions": [...]}}
     """
@@ -119,4 +136,5 @@ def generate_quiz(
         if question.type != quiz_type:
             raise ValueError(f"Gemini menghasilkan tipe soal {question.type}.")
         validate_draft(question)
+        check_arithmetic(question)
     return result
