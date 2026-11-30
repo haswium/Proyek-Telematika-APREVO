@@ -317,6 +317,38 @@ class ErrorCard extends StatelessWidget {
   }
 }
 
+/// Pesan berhasil (bukan error), misalnya "Materi Peta dihapus". liveRegion:
+/// TalkBack langsung membacakannya. Beri `key` baru tiap kali muncul, sama
+/// seperti [ErrorCard]. [focusKey] untuk `moveScreenReaderFocus`.
+class LiveNotice extends StatelessWidget {
+  const LiveNotice({super.key, required this.message, this.focusKey});
+
+  final String message;
+  final GlobalKey? focusKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      key: focusKey,
+      container: true,
+      liveRegion: true,
+      label: message,
+      excludeSemantics: true,
+      child: AppCard(
+        color: AppColors.highlight,
+        borderColor: AppColors.ink,
+        child: Row(
+          children: [
+            const Icon(Icons.check_circle_outline, color: AppColors.ink),
+            const SizedBox(width: 10),
+            Expanded(child: Text(message, style: AppType.bodyMedium)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// ChoiceChip setinggi [kTouchTarget]. Chip bawaan hanya 48; yang
 /// menambah tingginya adalah `labelPadding` vertikal (sudah diukur di tes).
 class AppChoiceChip extends StatelessWidget {

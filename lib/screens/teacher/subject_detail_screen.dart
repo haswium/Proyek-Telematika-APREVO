@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_store.dart';
 import '../../models/models.dart';
+import '../../services/a11y_focus.dart';
 import '../../services/announce.dart';
 import '../../services/api_client.dart';
 import '../../theme/app_theme.dart';
@@ -28,19 +29,39 @@ String quizSummary(LessonMaterial m, TestKind kind) {
 
 /// Isi satu kelas untuk guru: kode akses untuk dibagikan, tombol
 /// buat materi, lalu kartu tiap materi (publik maupun draf).
-class SubjectDetailScreen extends StatelessWidget {
+class SubjectDetailScreen extends StatefulWidget {
   const SubjectDetailScreen({super.key, required this.subject});
 
   final Subject subject;
 
-  void _open(BuildContext context, LessonMaterial material) {
-    Navigator.push(
+  @override
+  State<SubjectDetailScreen> createState() => _SubjectDetailScreenState();
+}
+
+class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
+  Subject get subject => widget.subject;
+
+  /// Pesan setelah materi draf dihapus, di tempat kartu materinya tadi.
+  String? _notice;
+  int _noticeSerial = 0;
+  final _noticeKey = GlobalKey();
+
+  Future<void> _open(BuildContext context, LessonMaterial material) async {
+    // Layar Kelola materi mengembalikan judul materi kalau materinya dihapus.
+    final deleted = await Navigator.push<String>(
       context,
       MaterialPageRoute(
         builder: (_) =>
             MaterialEditorScreen(subject: subject, material: material),
       ),
     );
+    if (deleted == null || !mounted) return;
+    setState(() {
+      _notice = 'Materi $deleted dihapus';
+      _noticeSerial++;
+    });
+    // Tombol pembukanya ikut hilang, jadi fokus TalkBack dipindah ke pesan.
+    moveScreenReaderFocus(_noticeKey);
   }
 
   Future<void> _deleteSubject(BuildContext context) async {
@@ -218,6 +239,15 @@ class SubjectDetailScreen extends StatelessWidget {
                     SectionTitle(
                       'Daftar materi (${countLabel(visible.length, materials.length)})',
                     ),
+                    if (_notice != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: LiveNotice(
+                          key: ValueKey('hapus-$_noticeSerial'),
+                          focusKey: _noticeKey,
+                          message: _notice!,
+                        ),
+                      ),
                     if (materials.isEmpty)
                       const EmptyState(
                         message: 'Belum ada materi di kelas ini.',

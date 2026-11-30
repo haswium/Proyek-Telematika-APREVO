@@ -2615,27 +2615,41 @@ def mark_interrupted_conversions():
 
 
 @app.delete("/teacher/materials/{material_id}")
-def delete_failed_material(material_id: str, auth=Depends(require_teacher)):
-    """Menghapus materi yang gagal diproses, supaya guru bisa mengunggah ulang
-    tanpa menumpuk draf rusak. Materi lain tidak bisa dihapus di sini."""
-    material = get_owned_material(material_id, auth["user_id"])
-    if (material.get("conversion_status") or "ready") != "failed":
+def delete_draft_material(material_id: str, auth=Depends(require_teacher)):
+    """Menghapus materi draf (termasuk yang gagal diproses) beserta halaman,
+    gambar, kuis, soal, jawaban siswa, dan berkasnya di Storage. Hanya guru
+    pemilik kelas. Materi yang sudah terbit atau masih diproses ditolak."""
+    teacher_id = auth["user_id"]
+    material = get_owned_material(material_id, teacher_id)
+    if material.get("subject_id"):
+        # Pemilik materi juga harus pemilik kelasnya.
+        get_owned_subject(material["subject_id"], teacher_id)
+    status = material.get("conversion_status") or "ready"
+    if material.get("is_published") and status != "failed":
         raise HTTPException(
             status_code=409,
-            detail="Hanya materi yang gagal diproses yang bisa dihapus di sini",
+            detail=(
+                "Materi yang sudah terbit tidak bisa dihapus. Hanya materi draf "
+                "yang bisa dihapus."
+            ),
         )
-    image_paths = [
-        row["image_url"] for row in material_image_rows(material_id) if row.get("image_url")
-    ]
-    remove_from_storage("material-images", image_paths)
-    if material.get("source_path"):
-        remove_from_storage(MATERIAL_FILES_BUCKET, [material["source_path"]])
-    if material.get("file_url"):
-        remove_from_storage("materials-pdf", [material["file_url"]])
-    delete_rows("material_images", "material_id", [material_id], ())
-    delete_rows("material_sections", "material_id", [material_id], ())
-    delete_rows("materials", "id", [material_id], ())
-    return {"message": "Materi dihapus", "material_id": material_id}
+    if status == "processing":
+        raise HTTPException(
+            status_code=409,
+            detail="Materi masih diproses. Tunggu sampai selesai, lalu hapus.",
+        )
+    try:
+        purge_materials([material])
+    except Exception as error:
+        logger.exception("Gagal menghapus materi %s", material_id)
+        raise HTTPException(
+            status_code=500, detail="Materi belum terhapus sepenuhnya. Coba lagi"
+        ) from error
+    return {
+        "message": "Materi dihapus",
+        "material_id": material_id,
+        "title": material.get("title"),
+    }
 
 
 class SectionTextUpdate(BaseModel):
@@ -4071,6 +4085,40 @@ def subjects_with_leftovers(subject_ids):
     return left
 
 
+def purge_materials(materials):
+    """Menghapus materi beserta seluruh isinya: proses AI, akses, kuis, soal,
+    jawaban, halaman, berkas Storage, gambar, lalu barisnya sendiri.
+    material_images dan materials terakhir karena hanya di sanalah alamat
+    berkas tersimpan: kalau Storage gagal, alamatnya masih ada untuk diulang."""
+    material_ids = [row["id"] for row in materials]
+    if not material_ids:
+        return
+    cancel_ai_jobs(material_ids)
+    for table, column, children in MATERIAL_CHILD_TABLES:
+        delete_rows(table, column, material_ids, children)
+    remove_from_storage(
+        "material-images",
+        [
+            row["image_url"]
+            for material_id in material_ids
+            for row in material_image_rows(material_id)
+            if row.get("image_url")
+        ],
+    )
+    remove_from_storage(
+        "materials-pdf",
+        [row["file_url"] for row in materials if row.get("file_url")],
+    )
+    remove_from_storage(
+        MATERIAL_FILES_BUCKET,
+        [row["source_path"] for row in materials if row.get("source_path")],
+    )
+    delete_rows("material_images", "material_id", material_ids, ())
+    delete_rows("materials", "id", material_ids, ())
+    # Sekali lagi untuk proses yang terdaftar selagi materi dihapus.
+    cancel_ai_jobs(material_ids)
+
+
 @app.delete("/teacher/subjects/{subject_id}")
 def delete_subject(subject_id: str, auth=Depends(require_teacher)):
     """Menghapus kelas beserta seluruh isinya, dan melanjutkan penghapusan yang
@@ -4112,28 +4160,7 @@ def delete_subject(subject_id: str, auth=Depends(require_teacher)):
         delete_rows("attendance_sessions", "id", session_ids, ())
         materials = subject_material_rows(subject_id)
         material_ids = [row["id"] for row in materials]
-        cancel_ai_jobs(material_ids)
-        for table, column, children in MATERIAL_CHILD_TABLES:
-            delete_rows(table, column, material_ids, children)
-        remove_from_storage(
-            "material-images",
-            [
-                row["image_url"]
-                for material_id in material_ids
-                for row in material_image_rows(material_id)
-                if row.get("image_url")
-            ],
-        )
-        remove_from_storage(
-            "materials-pdf",
-            [row["file_url"] for row in materials if row.get("file_url")],
-        )
-        remove_from_storage(
-            MATERIAL_FILES_BUCKET,
-            [row["source_path"] for row in materials if row.get("source_path")],
-        )
-        delete_rows("material_images", "material_id", material_ids, ())
-        delete_rows("materials", "id", material_ids, ())
+        purge_materials(materials)
     except Exception as error:
         logger.exception("Gagal menghapus kelas %s", subject_id)
         raise HTTPException(

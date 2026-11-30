@@ -221,6 +221,26 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     }
   }
 
+  /// Dua langkah: dialog pertama menyebut apa saja yang ikut terhapus,
+  /// dialog kedua meminta kepastian dan menjalankan penghapusan. Fokus awal
+  /// TalkBack di Batal pada keduanya. Berhasil: kembali ke halaman kelas
+  /// dengan judul materi, yang lalu menampilkan "Materi (judul) dihapus".
+  Future<void> _deleteDraft(LessonMaterial m) async {
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (context) => DeleteDraftFirstDialog(title: m.title),
+    );
+    if (proceed != true || !mounted) return;
+    final deleted = await showDialog<bool>(
+      context: context,
+      // Tidak tertutup tanpa sengaja selama penghapusan berjalan.
+      barrierDismissible: false,
+      builder: (_) => DeleteDraftConfirmDialog(material: m),
+    );
+    if (deleted != true || !mounted) return;
+    Navigator.pop(context, m.title);
+  }
+
   @override
   Widget build(BuildContext context) {
     return PurpleScaffold(
@@ -441,6 +461,15 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
             ),
           ),
         ),
+        if (!m.published) ...[
+          // Paling bawah dan berjarak, supaya tidak tertekan tanpa sengaja.
+          const SizedBox(height: 64),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Hapus materi draf'),
+            onPressed: _busy ? null : () => _deleteDraft(m),
+          ),
+        ],
       ],
     );
   }
@@ -575,5 +604,122 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       ],
       const SizedBox(height: 16),
     ];
+  }
+}
+
+/// Langkah pertama hapus materi draf: apa saja yang ikut terhapus.
+class DeleteDraftFirstDialog extends StatelessWidget {
+  const DeleteDraftFirstDialog({super.key, required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextButton.styleFrom(
+      minimumSize: const Size(kTouchTarget, kTouchTarget),
+    );
+    return AlertDialog(
+      title: Text('Hapus materi $title?'),
+      semanticLabel: 'Hapus materi $title?',
+      content: Text(
+        'Semua halaman, gambar, soal pre-test dan post-test, serta file asli '
+        'materi ini ikut terhapus. Siswa belum melihatnya karena masih draf.',
+        style: AppType.bodyMedium,
+      ),
+      actions: [
+        TextButton(
+          autofocus: true,
+          style: style,
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Batal'),
+        ),
+        TextButton(
+          style: style,
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Lanjutkan'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Langkah kedua: kepastian terakhir, lalu penghapusan di server.
+class DeleteDraftConfirmDialog extends StatefulWidget {
+  const DeleteDraftConfirmDialog({super.key, required this.material});
+
+  final LessonMaterial material;
+
+  @override
+  State<DeleteDraftConfirmDialog> createState() =>
+      _DeleteDraftConfirmDialogState();
+}
+
+class _DeleteDraftConfirmDialogState extends State<DeleteDraftConfirmDialog> {
+  bool _busy = false;
+  String? _error;
+  int _errorSerial = 0;
+
+  Future<void> _delete() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    announce('Sedang menghapus materi.');
+    try {
+      await store.deleteMaterial(widget.material.id);
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'Materi belum terhapus. ${e.message}';
+        _errorSerial++;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = widget.material.title;
+    final style = TextButton.styleFrom(
+      minimumSize: const Size(kTouchTarget, kTouchTarget),
+    );
+    return AlertDialog(
+      title: Text('Yakin hapus $title?'),
+      semanticLabel: 'Yakin hapus $title?',
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Materi yang dihapus tidak bisa dikembalikan.',
+              style: AppType.bodyMedium,
+            ),
+            if (_busy) ...[
+              const SizedBox(height: 12),
+              Text('Sedang menghapus materi.', style: AppType.bodyMedium),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              ErrorCard(key: ErrorCard.keyFor(_errorSerial), message: _error!),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          autofocus: true,
+          style: style,
+          onPressed: _busy ? null : () => Navigator.pop(context, false),
+          child: const Text('Batal'),
+        ),
+        TextButton(
+          style: style,
+          onPressed: _busy ? null : _delete,
+          child: const Text('Ya, hapus materi'),
+        ),
+      ],
+    );
   }
 }
