@@ -35,36 +35,7 @@ const _odiHappy = GuideArt.odi(MascotMood.happy);
 const _odiCheer = GuideArt.odi(MascotMood.cheer);
 const _odiThinking = GuideArt.odi(MascotMood.thinking);
 
-const _talkBackPage = GuidePage(
-  'Bergerak dengan TalkBack',
-  'Geser satu jari ke kanan untuk pindah ke elemen berikutnya, ke kiri untuk '
-      'kembali. Ketuk dua kali di mana saja untuk menekan. Di laptop, tekan '
-      'Tab untuk pindah dan Enter untuk menekan.',
-  GuideArt.icon(Icons.touch_app_outlined),
-);
-
 const studentGuide = [
-  GuideChapter('Masuk dan daftar', Icons.login, [
-    GuidePage(
-      'Membuka APREVO',
-      'Nyalakan TalkBack, lalu buka APREVO. Layar sambutan membacakan pilihan '
-          'Masuk dan Daftar.',
-      _odiHappy,
-    ),
-    GuidePage(
-      'Daftar akun baru',
-      'Pilih Daftar, isi nama, email, dan password, lalu pilih peran Siswa. '
-          'Peran tidak bisa diganti setelah dipilih.',
-      GuideArt.icon(Icons.person_add_alt_1_outlined),
-    ),
-    GuidePage(
-      'Masuk',
-      'Pilih Masuk, lalu isi email dan password. Tombol mata membuat password '
-          'terlihat supaya bisa dicek. Bisa juga masuk dengan Google.',
-      GuideArt.icon(Icons.key_outlined),
-    ),
-    _talkBackPage,
-  ]),
   GuideChapter('Kelas', Icons.groups_outlined, [
     GuidePage(
       'Bergabung ke kelas',
@@ -150,21 +121,6 @@ const studentGuide = [
 ];
 
 const teacherGuide = [
-  GuideChapter('Masuk dan daftar', Icons.login, [
-    GuidePage(
-      'Daftar sebagai guru',
-      'Pilih Daftar, isi nama, email, dan password, lalu pilih peran Guru. '
-          'Peran tidak bisa diganti setelah dipilih.',
-      _odiHappy,
-    ),
-    _talkBackPage,
-    GuidePage(
-      'Memakai di laptop',
-      'APREVO juga bisa dibuka di browser laptop dengan akun yang sama. Tombol '
-          'yang sedang dipilih dengan Tab diberi cincin kuning.',
-      GuideArt.icon(Icons.laptop_outlined),
-    ),
-  ]),
   GuideChapter('Kelas', Icons.groups_outlined, [
     GuidePage(
       'Membuat kelas',

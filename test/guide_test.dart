@@ -72,15 +72,14 @@ Finder _heading(String text) => find.byWidgetPredicate(
 
 void main() {
   test('bab sesuai peran', () {
+    // Tanpa bab Masuk dan daftar: panduan hanya dibuka setelah masuk.
     expect(studentGuide.map((c) => c.title), [
-      'Masuk dan daftar',
       'Kelas',
       'Baca materi',
       'Kuis',
       'Presensi',
     ]);
     expect(teacherGuide.map((c) => c.title), [
-      'Masuk dan daftar',
       'Kelas',
       'Baca materi',
       'Kuis',
@@ -103,7 +102,7 @@ void main() {
 
     expect(_heading('Daftar isi'), findsOneWidget);
     expect(find.text('Halaman 1 dari $total'), findsOneWidget);
-    const label = 'Bab 4: Kuis. 4 halaman, mulai halaman 12';
+    const label = 'Bab 3: Kuis. 4 halaman, mulai halaman 8';
     expect(
       tester.getSemantics(find.bySemanticsLabel(label)),
       isSemantics(label: label, isButton: true, hasTapAction: true),
@@ -113,8 +112,8 @@ void main() {
     await tester.tap(find.bySemanticsLabel(label));
     await tester.pumpAndSettle();
     expect(_heading('Pre-test dan post-test'), findsOneWidget);
-    expect(_heading('Bab 4: Kuis'), findsOneWidget);
-    expect(reader.said, ['Halaman 12 dari $total: Pre-test dan post-test']);
+    expect(_heading('Bab 3: Kuis'), findsOneWidget);
+    expect(reader.said, ['Halaman 8 dari $total: Pre-test dan post-test']);
     expect(
       reader.focusedOn(tester, find.text('Pre-test dan post-test')),
       isTrue,
@@ -140,16 +139,16 @@ void main() {
 
     await tapAndPump(tester, find.text('Halaman berikutnya'));
     await tester.pumpAndSettle();
-    expect(reader.said.last, 'Halaman 2 dari $total: Membuka APREVO');
-    expect(reader.focusedOn(tester, find.text('Membuka APREVO')), isTrue);
+    expect(reader.said.last, 'Halaman 2 dari $total: Bergabung ke kelas');
+    expect(reader.focusedOn(tester, find.text('Bergabung ke kelas')), isTrue);
 
     await tapAndPump(tester, find.text('Halaman berikutnya'));
     await tester.pumpAndSettle();
-    expect(reader.said.last, 'Halaman 3 dari $total: Daftar akun baru');
+    expect(reader.said.last, 'Halaman 3 dari $total: Membuka kelas');
 
     await tapAndPump(tester, find.text('Halaman sebelumnya'));
     await tester.pumpAndSettle();
-    expect(reader.said.last, 'Halaman 2 dari $total: Membuka APREVO');
+    expect(reader.said.last, 'Halaman 2 dari $total: Bergabung ke kelas');
 
     await tapAndPump(tester, find.text('Daftar isi'));
     await tester.pumpAndSettle();
@@ -176,13 +175,13 @@ void main() {
     await _openBook(tester, UserRole.teacher);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
-    expect(_heading('Daftar sebagai guru'), findsOneWidget);
+    expect(_heading('Membuat kelas'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
-    expect(_heading('Bergerak dengan TalkBack'), findsOneWidget);
+    expect(_heading('Membagikan kode akses'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
-    expect(_heading('Daftar sebagai guru'), findsOneWidget);
+    expect(_heading('Membuat kelas'), findsOneWidget);
     // Panah kiri di halaman 1 tidak melakukan apa-apa.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
@@ -199,7 +198,7 @@ void main() {
       1500,
     );
     await tester.pumpAndSettle();
-    expect(_heading('Membuka APREVO'), findsOneWidget);
+    expect(_heading('Bergabung ke kelas'), findsOneWidget);
   });
 
   testWidgets('animasi membalik halaman, berhenti kalau animasi dimatikan', (
@@ -213,7 +212,7 @@ void main() {
       find.text('Halaman 1 dari ${_pageCount(UserRole.student)}'),
       findsOne,
     );
-    expect(find.text('Membuka APREVO'), findsOneWidget);
+    expect(find.text('Bergabung ke kelas'), findsOneWidget);
     await tester.pump(kPageFlipDuration);
     expect(
       find.text('Halaman 1 dari ${_pageCount(UserRole.student)}'),
@@ -228,13 +227,16 @@ void main() {
       find.text('Halaman 1 dari ${_pageCount(UserRole.student)}'),
       findsNothing,
     );
-    expect(find.text('Membuka APREVO'), findsOneWidget);
+    expect(find.text('Bergabung ke kelas'), findsOneWidget);
   });
 
   testWidgets('ilustrasi disembunyikan dari screen reader', (tester) async {
     await _openBook(tester, UserRole.student);
-    await tapAndPump(tester, find.text('Halaman berikutnya'));
-    await tester.pumpAndSettle();
+    // Halaman 3 "Membuka kelas" bergambar Odi.
+    for (var i = 0; i < 2; i++) {
+      await tapAndPump(tester, find.text('Halaman berikutnya'));
+      await tester.pumpAndSettle();
+    }
     final odi = find.byType(Mascot);
     expect(odi, findsOneWidget);
     expect(
@@ -270,7 +272,7 @@ void main() {
     await tapAndPump(tester, find.text('Panduan'));
     await tester.pumpAndSettle();
     expect(find.text('Panduan Guru'), findsOneWidget);
-    expect(find.text('Bab 8: Progres siswa'), findsOneWidget);
+    expect(find.text('Bab 7: Progres siswa'), findsOneWidget);
   });
 
   testWidgets('Profil siswa: efek bunyi menyala bawaan dan bisa dimatikan', (
