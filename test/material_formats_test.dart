@@ -347,6 +347,66 @@ void main() {
     expect(find.text('Selamat pagi anak-anak.'), findsOneWidget);
   });
 
+  testWidgets('materi video: pemutar yang sama, label menyebut video', (
+    tester,
+  ) async {
+    final player = _installPlayer();
+    tallScreen(tester);
+    FakeServer({
+      'GET /materials/m1/sections': (_) => {
+        'material': {
+          'id': 'm1',
+          'title': 'Video pecahan',
+          'source_type': 'video',
+          'has_audio': true,
+          'media_type': 'video',
+          'audio_duration_seconds': 90,
+        },
+        'sections': [
+          {
+            'id': 's1',
+            'position': 1,
+            'title': 'Transkrip',
+            'content': 'Hari ini kita belajar pecahan.',
+          },
+        ],
+        'images': [],
+      },
+      'GET /materials/m1/audio': (_) => {
+        'url': 'https://tanda.test/v.mp4',
+        'expires_in': 3600,
+        'duration_seconds': 90,
+        'media_type': 'video',
+      },
+    }).install();
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      testApp(
+        const MaterialSectionsScreen(
+          materialId: 'm1',
+          materialTitle: 'Video pecahan',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapAndPump(tester, find.text('Halaman 1: Transkrip'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Video materi'), findsOneWidget);
+    for (final label in ['Putar video', 'Mundur 10 detik', 'Maju 10 detik']) {
+      expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+    }
+    expect(
+      find.bySemanticsLabel('Posisi video: 0 detik dari 1 menit 30 detik'),
+      findsOneWidget,
+    );
+    await tapAndPump(tester, find.text('Putar video'));
+    await tester.pumpAndSettle();
+    expect(player.calls, contains(startsWith('play https://tanda.test/v.mp4')));
+    expect(find.text('Jeda video'), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('materi bukan audio: tanpa pemutar', (tester) async {
     tallScreen(tester);
     FakeServer({

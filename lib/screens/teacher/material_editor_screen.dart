@@ -322,10 +322,12 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
         ListRow(
           icon: Icons.edit_note,
           title: 'Ubah teks halaman',
-          subtitle: 'Perbaiki hasil baca foto, transkrip audio, atau teks lain',
+          subtitle:
+              'Perbaiki hasil baca foto, transkrip audio atau video, atau '
+              'teks lain',
           semanticLabel:
               'Ubah teks halaman ${m.title}. Perbaiki hasil baca foto, '
-              'transkrip audio, atau teks lain',
+              'transkrip audio atau video, atau teks lain',
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(

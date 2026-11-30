@@ -62,11 +62,13 @@ from converters.text_file_material import convert_text_file
 from file_formats import (
     MAX_AUDIO_SECONDS,
     MAX_UPLOAD_BYTES,
+    MAX_VIDEO_SECONDS,
     MB,
     UnsupportedFile,
     check_size,
     detect,
 )
+from media_duration import video_duration
 from ai_quiz import generate_quiz
 from PIL import UnidentifiedImageError
 from ai_image import describe_image
@@ -2163,7 +2165,11 @@ STEPS = {
     "md": "Membaca teks Markdown.",
     "image": "Membaca tulisan dan mendeskripsikan foto dengan AI.",
     "audio": "Membuat transkrip audio dengan AI. Bisa sampai beberapa menit.",
+    "video": "Membuat transkrip suara video dengan AI. Bisa sampai beberapa menit.",
 }
+
+# Materi yang file aslinya bisa diputar siswa (GET /materials/{id}/audio).
+PLAYABLE_SOURCES = ("audio", "video")
 
 
 async def save_upload(file: UploadFile) -> tuple[Path, int]:
@@ -2208,6 +2214,31 @@ def audio_duration_seconds(path: Path) -> int:
     return max(1, round(length))
 
 
+def video_duration_seconds(path: Path, extension: str) -> int:
+    length = video_duration(path, extension)
+    if not length:
+        raise UnsupportedFile(
+            "Durasi video tidak bisa dibaca. Simpan ulang sebagai .mp4 lalu "
+            "unggah lagi."
+        )
+    if length > MAX_VIDEO_SECONDS:
+        minutes = round(length / 60)
+        raise UnsupportedFile(
+            f"Video terlalu panjang ({minutes} menit). Maksimal "
+            f"{MAX_VIDEO_SECONDS // 60} menit; potong menjadi beberapa file.",
+            413,
+        )
+    return max(1, round(length))
+
+
+def media_duration_seconds(path: Path, detected) -> int | None:
+    if detected.kind == "audio":
+        return audio_duration_seconds(path)
+    if detected.kind == "video":
+        return video_duration_seconds(path, detected.extension)
+    return None
+
+
 def material_conversion(material) -> dict:
     """Status konversi materi. Materi lama (sebelum migrasi 008) selalu siap."""
     return {
@@ -2243,8 +2274,8 @@ async def upload_material_file(
         path, size = await save_upload(file)
         detected = detect(path, file.filename or "")
         check_size(detected, size)
-        duration = audio_duration_seconds(path) if detected.kind == "audio" else None
-        if detected.kind in ("image", "audio"):
+        duration = media_duration_seconds(path, detected)
+        if detected.kind in ("image", "audio", "video"):
             require_gemini()
     except UnsupportedFile as error:
         if path is not None:
@@ -2288,6 +2319,14 @@ async def upload_material_file(
                     "Server belum siap menerima unggahan: database belum "
                     "memuat migrasi 008_format_materi.sql. Hubungi pengelola "
                     "server."
+                ),
+            ) from None
+        if "materials_source_type_check" in str(error.message or ""):
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Server belum siap menerima video: database belum memuat "
+                    "migrasi 009_video_materi.sql. Hubungi pengelola server."
                 ),
             ) from None
         raise HTTPException(
@@ -2340,7 +2379,8 @@ def _audio_material(path: Path, title: str, content_type: str) -> Converted:
     builder = PageBuilder(title)
     builder.new_page("Transkrip")
     if transcript.strip() == "(tidak ada ucapan)":
-        builder.paragraph("Rekaman ini tidak berisi ucapan.")
+        kind = "Video" if content_type.startswith("video/") else "Rekaman"
+        builder.paragraph(f"{kind} ini tidak berisi ucapan.")
     else:
         for paragraph in re.split(r"\n\s*\n", transcript):
             builder.paragraph(" ".join(paragraph.split()))
@@ -2361,7 +2401,7 @@ def convert_upload(material, detected, path: Path, title: str) -> Converted:
         return convert_text_file(path, title, markdown=kind == "md")
     if kind == "image":
         return _photo_material(path, title)
-    if kind == "audio":
+    if kind in PLAYABLE_SOURCES:
         return _audio_material(path, title, detected.content_type)
     raise ConversionError(f"Jenis file {kind} belum didukung.")
 
@@ -2445,11 +2485,16 @@ def conversion_failure(error) -> str:
             "server untuk memeriksa bucket material-files."
         )
     if "exceeded the maximum allowed size" in text or "payload too large" in text:
-        return "File melebihi batas ukuran penyimpanan Supabase (25 MB)."
+        return "File melebihi batas ukuran penyimpanan Supabase. Hubungi pengelola server untuk memeriksa batas bucket material-files (migrasi 009)."
     if is_missing_column(error):
         return (
             "Database belum memuat migrasi 008_format_materi.sql. Hubungi "
             "pengelola server."
+        )
+    if "materials_source_type_check" in text:
+        return (
+            "Database belum memuat migrasi 009_video_materi.sql, jadi video "
+            "belum bisa disimpan. Hubungi pengelola server."
         )
     if isinstance(error, GeminiKeyMissing):
         return GEMINI_KEY_MISSING_DETAIL
@@ -2666,9 +2711,12 @@ AUDIO_URL_SECONDS = 3600
 
 @app.get("/materials/{material_id}/audio")
 def get_material_audio(material_id: str, auth=Depends(get_current_profile)):
-    """Alamat sementara (1 jam) untuk memutar audio asli materi audio."""
+    """Alamat sementara (1 jam) untuk memutar file asli materi audio atau
+    video. Video diputar dengan pemutar yang sama (tombol Putar/Jeda/Mundur/
+    Maju), jadi namanya tetap /audio supaya APK lama ikut bisa memutarnya."""
     material = get_readable_material(material_id, auth)
-    if material.get("source_type") != "audio" or not material.get("source_path"):
+    source_type = material.get("source_type")
+    if source_type not in PLAYABLE_SOURCES or not material.get("source_path"):
         raise HTTPException(status_code=404, detail="Materi ini tidak punya audio")
     signed = supabase_admin.storage.from_(MATERIAL_FILES_BUCKET).create_signed_url(
         material["source_path"], AUDIO_URL_SECONDS
@@ -2680,6 +2728,7 @@ def get_material_audio(material_id: str, auth=Depends(get_current_profile)):
         "url": url,
         "expires_in": AUDIO_URL_SECONDS,
         "duration_seconds": material.get("audio_duration_seconds"),
+        "media_type": source_type,
     }
 
 
@@ -4699,7 +4748,12 @@ def get_material_sections(material_id: str, auth=Depends(get_current_profile)):
             "source_type": source_type,
             # Layar baca menampilkan pemutar audio kalau true (lihat
             # GET /materials/{id}/audio).
-            "has_audio": source_type == "audio" and bool(material.get("source_path")),
+            # Juga true untuk video, supaya APK lama tetap menampilkan
+            # pemutarnya; media_type membedakan label tombol.
+            "has_audio": source_type in PLAYABLE_SOURCES
+            and bool(material.get("source_path")),
+            "media_type": source_type if source_type in PLAYABLE_SOURCES else None,
+            # Durasi audio atau video (kolom dari migrasi 008).
             "audio_duration_seconds": material.get("audio_duration_seconds"),
         },
         "sections": sections,

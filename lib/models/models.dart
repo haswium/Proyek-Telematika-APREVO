@@ -906,6 +906,7 @@ class MaterialPages {
     required this.sections,
     this.images = const {},
     this.hasAudio = false,
+    this.isVideo = false,
     this.audioSeconds,
     this.sourceType = 'pdf',
   });
@@ -915,8 +916,11 @@ class MaterialPages {
   /// Gambar menurut `imageKey`.
   final Map<String, PageImage> images;
 
-  /// Materi dari rekaman audio: layar baca menampilkan pemutar audio.
+  /// Materi dari rekaman audio atau video: layar baca menampilkan pemutar.
   final bool hasAudio;
+
+  /// Pemutarnya untuk video (label tombol "Putar video").
+  final bool isVideo;
   final int? audioSeconds;
   final String sourceType;
 }

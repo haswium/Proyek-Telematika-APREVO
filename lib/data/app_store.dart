@@ -221,6 +221,7 @@ class AppStore extends ChangeNotifier {
       ],
       images: {for (final image in _images(data)) image.imageKey: image},
       hasAudio: material['has_audio'] == true,
+      isVideo: material['media_type'] == 'video',
       audioSeconds: (material['audio_duration_seconds'] as num?)?.toInt(),
       sourceType: material['source_type'] as String? ?? 'pdf',
     );

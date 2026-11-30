@@ -24,12 +24,16 @@ MAX_BYTES = {
     "md": 2 * MB,
     "image": 10 * MB,
     "audio": 25 * MB,
+    # Batas file tunggal Supabase Storage paket gratis 50 MB. Video tidak
+    # pernah dimuat ke memori saat dicek; hanya diunggah dari disk.
+    "video": 50 * MB,
 }
 # Batas saat menerima unggahan, sebelum jenisnya diketahui.
 MAX_UPLOAD_BYTES = max(MAX_BYTES.values())
 # Total isi ZIP (DOCX/PPTX/XLSX) setelah diekstrak, untuk menolak zip bomb.
 MAX_UNZIPPED_BYTES = 150 * MB
 MAX_AUDIO_SECONDS = 15 * 60
+MAX_VIDEO_SECONDS = 15 * 60
 
 LABELS = {
     "pdf": "PDF",
@@ -41,12 +45,14 @@ LABELS = {
     "md": "Markdown (.md)",
     "image": "gambar",
     "audio": "audio",
+    "video": "video",
 }
 
 # Format yang didukung, untuk pesan error dan teks bantuan.
 SUPPORTED_TEXT = (
     "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), CSV, teks (.txt, "
-    ".md), gambar (.jpg, .png), dan audio (.mp3, .m4a, .wav, .ogg)"
+    ".md), gambar (.jpg, .png), audio (.mp3, .m4a, .wav, .ogg), dan video (.mp4, "
+    ".mov, .webm)"
 )
 
 OLD_OFFICE = {
@@ -166,12 +172,22 @@ def detect(path: Path, filename: str) -> DetectedFile:
     if head[4:8] == b"ftyp":
         brand = head[8:12]
         # M4A/M4B pasti audio. isom/mp42/mp41 juga dipakai video MP4, jadi
-        # hanya diterima kalau namanya memang .m4a.
+        # dianggap audio hanya kalau namanya memang .m4a.
         if brand in (b"M4A ", b"M4B ") or (
             brand in (b"mp42", b"isom", b"mp41", b"dash") and suffix == ".m4a"
         ):
             return DetectedFile("audio", "audio/mp4", "m4a")
-        raise UnsupportedFile("File video tidak didukung. Unggah audionya saja (.m4a atau .mp3).")
+        if brand == b"qt  ":
+            return DetectedFile("video", "video/quicktime", "mov")
+        return DetectedFile("video", "video/mp4", "mp4")
+    if head.startswith(b"\x1a\x45\xdf\xa3"):
+        # Matroska. Hanya WebM yang didukung (DocType "webm" di header).
+        if b"webm" in head[:64]:
+            return DetectedFile("video", "video/webm", "webm")
+        raise UnsupportedFile(
+            "Video .mkv tidak didukung. Simpan ulang sebagai .mp4 atau .webm "
+            "lalu unggah lagi."
+        )
     if _is_mp3(head):
         return DetectedFile("audio", "audio/mpeg", "mp3")
     if _is_text(head):

@@ -211,6 +211,7 @@ class _SectionListState extends State<_SectionList> {
           searchHit: hit,
           audioMaterialId: widget.pages.hasAudio ? widget.materialId : null,
           audioSeconds: widget.pages.audioSeconds,
+          audioIsVideo: widget.pages.isVideo,
         ),
       ),
     );
@@ -331,6 +332,7 @@ class SectionReaderScreen extends StatefulWidget {
     this.searchHit,
     this.audioMaterialId,
     this.audioSeconds,
+    this.audioIsVideo = false,
   });
 
   final String materialTitle;
@@ -339,6 +341,7 @@ class SectionReaderScreen extends StatefulWidget {
   /// Materi audio: pemutar audio asli tampil di atas isi setiap halaman.
   final String? audioMaterialId;
   final int? audioSeconds;
+  final bool audioIsVideo;
 
   /// Gambar menurut kuncinya, untuk baris `[[gambar:...]]` di isi halaman.
   final Map<String, PageImage> images;
@@ -500,6 +503,7 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
                   key: const ValueKey('pemutar-audio'),
                   materialId: widget.audioMaterialId!,
                   durationSeconds: widget.audioSeconds,
+                  isVideo: widget.audioIsVideo,
                 ),
                 const SizedBox(height: 20),
               ],

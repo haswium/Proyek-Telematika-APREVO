@@ -93,10 +93,11 @@ const studentGuide = [
       GuideArt.icon(Icons.import_contacts_outlined),
     ),
     GuidePage(
-      'Gambar dan audio',
+      'Gambar, audio, dan video',
       'Gambar dibacakan sebagai "Gambar:" lalu deskripsinya. Kalau materinya '
           'rekaman suara, tombol Putar audio, Jeda audio, Mundur 10 detik, dan '
-          'Maju 10 detik ada di atas transkrip.',
+          'Maju 10 detik ada di atas transkrip. Materi video memakai tombol '
+          'yang sama: Putar video dan Jeda video.',
       GuideArt.icon(Icons.headphones_outlined),
     ),
     GuidePage(
@@ -243,7 +244,8 @@ const teacherGuide = [
     GuidePage(
       'Memilih file',
       'Di halaman kelas, tekan Unggah materi. Bisa dokumen, presentasi, tabel, '
-          'teks, foto halaman buku, atau rekaman audio.',
+          'teks, foto halaman buku, rekaman audio, atau video. Suara audio dan '
+          'video dibuatkan transkrip.',
       GuideArt.icon(Icons.attach_file),
     ),
     GuidePage(

@@ -313,7 +313,8 @@ class _NewMaterialScreenState extends State<NewMaterialScreen> {
                   const Text(
                     'File diubah menjadi halaman yang bisa dibaca siswa satu '
                     'per satu. Gambar dideskripsikan AI, foto dibaca '
-                    'tulisannya, dan audio dibuatkan transkrip. Materi baru '
+                    'tulisannya, dan audio serta video dibuatkan transkrip. '
+                    'Materi baru '
                     'masuk sebagai draf sampai kamu publikasikan.',
                     style: TextStyle(color: AppColors.white),
                   ),
@@ -428,6 +429,7 @@ IconData _fileIcon(String name) => switch (extensionOf(name)) {
   'xlsx' || 'csv' => Icons.table_chart_outlined,
   'jpg' || 'jpeg' || 'png' => Icons.image_outlined,
   'mp3' || 'm4a' || 'wav' || 'ogg' => Icons.audiotrack_outlined,
+  'mp4' || 'mov' || 'webm' => Icons.movie_outlined,
   _ => Icons.insert_drive_file_outlined,
 };
 

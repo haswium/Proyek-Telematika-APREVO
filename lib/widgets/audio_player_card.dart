@@ -50,7 +50,9 @@ class _AudioPlayersLessonPlayer implements LessonAudioPlayer {
 LessonAudioPlayer Function() createLessonAudioPlayer =
     _AudioPlayersLessonPlayer.new;
 
-/// Pemutar audio asli materi audio, di layar baca siswa dan guru.
+/// Pemutar file asli materi audio atau video, di layar baca siswa dan guru.
+/// Video diputar dengan tombol yang sama; yang penting bagi siswa tunanetra
+/// adalah suaranya, dan transkripnya ada di halaman materi.
 ///
 /// Empat tombol berlabel jelas, tanpa gestur geser: Putar audio / Jeda audio
 /// (satu tombol yang labelnya berganti), Mundur 10 detik, dan Maju 10 detik.
@@ -61,10 +63,14 @@ class AudioPlayerCard extends StatefulWidget {
     super.key,
     required this.materialId,
     this.durationSeconds,
+    this.isVideo = false,
   });
 
   final String materialId;
   final int? durationSeconds;
+
+  /// Label tombol dan pengumuman menyebut "video", bukan "audio".
+  final bool isVideo;
 
   @override
   State<AudioPlayerCard> createState() => _AudioPlayerCardState();
@@ -79,6 +85,10 @@ class _AudioPlayerCardState extends State<AudioPlayerCard> {
   bool _loading = false;
   String? _error;
   int _errorSerial = 0;
+
+  /// "audio" atau "video", untuk label dan pengumuman.
+  String get _noun => (_audio?.isVideo ?? widget.isVideo) ? 'video' : 'audio';
+  String get _nounTitle => _noun == 'video' ? 'Video' : 'Audio';
 
   Duration? get _length {
     final seconds = _audio?.durationSeconds ?? widget.durationSeconds;
@@ -117,7 +127,7 @@ class _AudioPlayerCardState extends State<AudioPlayerCard> {
             _playing = false;
             _position = Duration.zero;
           });
-          announce('Audio selesai.');
+          announce('$_nounTitle selesai.');
         }),
       );
     return _player = player;
@@ -139,7 +149,7 @@ class _AudioPlayerCardState extends State<AudioPlayerCard> {
       await player.pause();
       if (!mounted) return;
       setState(() => _playing = false);
-      announce('Audio dijeda di $_positionText.');
+      announce('$_nounTitle dijeda di $_positionText.');
       return;
     }
     setState(() {
@@ -157,12 +167,14 @@ class _AudioPlayerCardState extends State<AudioPlayerCard> {
       });
     } on ApiException catch (e) {
       if (!mounted) return;
-      _showError('Audio belum bisa diputar. ${e.message}');
+      _showError('$_nounTitle belum bisa diputar. ${e.message}');
     } catch (_) {
       if (!mounted) return;
       // Alamat lama mungkin sudah kedaluwarsa: minta lagi saat dicoba ulang.
       _audio = null;
-      _showError('Audio belum bisa diputar. Periksa internet, lalu coba lagi.');
+      _showError(
+        '$_nounTitle belum bisa diputar. Periksa internet, lalu coba lagi.',
+      );
     }
   }
 
@@ -203,22 +215,22 @@ class _AudioPlayerCardState extends State<AudioPlayerCard> {
   @override
   Widget build(BuildContext context) {
     final playLabel = _loading
-        ? 'Menyiapkan audio'
+        ? 'Menyiapkan $_noun'
         : _playing
-        ? 'Jeda audio'
-        : 'Putar audio';
+        ? 'Jeda $_noun'
+        : 'Putar $_noun';
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
             header: true,
-            child: Text('Audio materi', style: AppType.titleMedium),
+            child: Text('$_nounTitle materi', style: AppType.titleMedium),
           ),
           const SizedBox(height: 4),
           Semantics(
             container: true,
-            label: 'Posisi audio: $_positionText',
+            label: 'Posisi $_noun: $_positionText',
             excludeSemantics: true,
             child: Text(_positionText, style: AppType.bodyMedium),
           ),
