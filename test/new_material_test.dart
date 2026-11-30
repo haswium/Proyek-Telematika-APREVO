@@ -79,10 +79,18 @@ void main() {
         'a.m4a',
         'a.wav',
         'a.ogg',
+        'kelas.mp4',
+        'kelas.MOV',
+        'kelas.webm',
       ]) {
         expect(uploadProblem(name, 1024), isNull, reason: name);
       }
       expect(uploadProblem('a.mp3', 25 * _mb), isNull);
+      expect(uploadProblem('a.mp4', 50 * _mb), isNull);
+      expect(
+        uploadProblem('besar.mp4', 51 * _mb),
+        contains('Batas ukuran video 50 MB'),
+      );
       expect(
         uploadProblem('besar.xlsx', 11 * _mb),
         'File besar.xlsx terlalu besar, 11,0 MB. Batas ukuran Excel 10 MB. '
@@ -103,12 +111,20 @@ void main() {
       );
       expect(uploadProblem('lama.ppt', 1024), contains('sebagai .pptx'));
       expect(uploadProblem('lama.xls', 1024), contains('sebagai .xlsx'));
-      expect(uploadProblem('film.mp4', 1024), contains('tidak didukung'));
+      expect(
+        uploadProblem('film.mkv', 1024),
+        'File film.mkv tidak didukung. Pilih PDF, Word, PowerPoint, Excel, '
+        'CSV, teks, foto JPG atau PNG, audio MP3, M4A, WAV, atau OGG, atau '
+        'video MP4, MOV, atau WEBM.',
+      );
     });
 
     test('content type unggahan sesuai format', () {
       expect(contentTypeFor('a.pdf'), 'application/pdf');
       expect(contentTypeFor('a.m4a'), 'audio/mp4');
+      expect(contentTypeFor('a.mp4'), 'video/mp4');
+      expect(contentTypeFor('a.mov'), 'video/quicktime');
+      expect(contentTypeFor('a.webm'), 'video/webm');
       expect(
         contentTypeFor('a.docx'),
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -124,8 +140,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(_screen(() async => null));
     const help =
-        'Bisa unggah materi dalam bentuk apa pun: dokumen, presentasi, tabel, '
-        'teks, foto, atau audio.';
+        'Bisa unggah dokumen, presentasi, tabel, teks, foto, audio, dan video.';
     expect(kUploadHelp, help);
     expect(find.bySemanticsLabel(help), findsOneWidget);
     expect(find.textContaining('MB'), findsNothing);

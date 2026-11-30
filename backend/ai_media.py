@@ -1,9 +1,10 @@
-"""Gemini untuk foto (membaca teks dan mendeskripsikan gambar) dan audio
-(transkrip). Modelnya sama dengan fitur AI lain (`gemini_model`).
+"""Gemini untuk foto (membaca teks dan mendeskripsikan gambar), audio, dan
+video (transkrip suaranya). Modelnya sama dengan fitur AI lain
+(`gemini_model`).
 
-Audio tidak pernah dimuat utuh ke memori atau dikirim inline: file diunggah
-dari disk lewat Files API Gemini, dirujuk di prompt, lalu dihapus dari Gemini
-setelah selesai (berhasil maupun gagal).
+Audio dan video tidak pernah dimuat utuh ke memori atau dikirim inline: file
+diunggah dari disk lewat Files API Gemini, dirujuk di prompt, lalu dihapus
+dari Gemini setelah selesai (berhasil maupun gagal).
 """
 
 import json
@@ -15,13 +16,18 @@ from pathlib import Path
 
 from PIL import Image
 
-from ai_client import gemini_client, gemini_model
+from ai_client import MATH_FORMAT_RULES, gemini_client, gemini_model
 
 logger = logging.getLogger(__name__)
 
-# Gemini memproses file audio dulu sebelum bisa dirujuk.
+# Gemini memproses file audio dan video dulu sebelum bisa dirujuk. Video
+# 15 menit bisa butuh beberapa menit.
 FILE_READY_TIMEOUT_SECONDS = 180
+VIDEO_READY_TIMEOUT_SECONDS = 600
 FILE_POLL_SECONDS = 2
+
+# Jenis MIME yang dikenali Gemini, kalau berbeda dari yang disimpan di Storage.
+GEMINI_MIME = {"video/quicktime": "video/mov"}
 
 PHOTO_PROMPT = """Ini foto materi pelajaran, misalnya halaman buku, lembar kerja, atau
 papan tulis. Hasilnya dibacakan screen reader untuk siswa tunanetra.
@@ -37,6 +43,18 @@ Kembalikan JSON dengan kunci:
   grafik, tabel, rumus yang digambar), singkat dan jelas, dalam bahasa Indonesia, tanpa
   menyebut warna. Jangan mengulang teks yang sudah ada di "lines". Isi "" kalau fotonya
   hanya tulisan.
+- Rumus di foto (tulisan tangan maupun cetak) ikut ditulis di "lines" dengan format
+  di bawah, termasuk pangkat, pecahan, akar, kurung, dan operatornya.
+
+""" + MATH_FORMAT_RULES
+
+# Rumus yang diucapkan ditulis dengan simbol supaya konsisten dengan materi
+# lain dan dibacakan TalkBack dengan benar (lihat MATH_FORMAT_RULES).
+_SPOKEN_MATH = """
+Angka dan rumus yang diucapkan ditulis dengan angka dan simbol, tanpa mengubah
+maknanya. Misalnya "x kuadrat ditambah satu sama dengan sepuluh" ditulis
+"x² + 1 = 10", dan "setengah" dalam hitungan ditulis "1/2".
+
 """
 
 AUDIO_PROMPT = """Buat transkrip lengkap rekaman ini untuk siswa tunanetra yang
@@ -49,7 +67,24 @@ membacanya dengan screen reader.
 - Tanpa cap waktu, tanpa catatan tambahan, tanpa judul.
 - Bunyi penting yang bukan ucapan boleh ditulis dalam kurung, misalnya (tepuk tangan).
 - Kalau rekamannya tidak berisi ucapan, tulis persis: (tidak ada ucapan)
-"""
+""" + _SPOKEN_MATH + MATH_FORMAT_RULES
+
+
+VIDEO_PROMPT = """Ini video pelajaran. Buat transkrip lengkap suara (ucapan) di video
+ini untuk siswa tunanetra yang membacanya dengan screen reader.
+
+- Tulis kata demi kata dalam bahasa aslinya. Jangan meringkas, jangan menerjemahkan.
+- Pisahkan paragraf dengan satu baris kosong setiap kali topik atau pembicara berganti.
+- Kalau ada lebih dari satu pembicara, awali paragraf dengan "Pembicara 1:",
+  "Pembicara 2:", dan seterusnya. Kalau hanya satu, jangan diberi label.
+- Tanpa cap waktu, tanpa catatan tambahan, tanpa judul.
+- Bunyi penting yang bukan ucapan boleh ditulis dalam kurung, misalnya (tepuk tangan).
+- Kalau videonya tidak berisi ucapan, tulis persis: (tidak ada ucapan)
+""" + _SPOKEN_MATH + MATH_FORMAT_RULES
+
+
+def is_video(mime_type: str) -> bool:
+    return mime_type.startswith("video/")
 
 
 @dataclass
@@ -90,8 +125,8 @@ def read_photo(image_bytes: bytes) -> PhotoReading:
     )
 
 
-def _wait_until_active(client, uploaded):
-    deadline = time.monotonic() + FILE_READY_TIMEOUT_SECONDS
+def _wait_until_active(client, uploaded, timeout=FILE_READY_TIMEOUT_SECONDS):
+    deadline = time.monotonic() + timeout
     current = uploaded
     while True:
         state = getattr(getattr(current, "state", None), "name", None) or str(
@@ -100,26 +135,41 @@ def _wait_until_active(client, uploaded):
         if state in ("ACTIVE", "", "None", "STATE_UNSPECIFIED"):
             return current
         if state == "FAILED":
-            raise ValueError("Gemini gagal memproses file audio")
+            raise ValueError("Gemini gagal memproses file audio atau video")
         if time.monotonic() > deadline:
-            raise TimeoutError("Gemini terlalu lama memproses file audio")
+            raise TimeoutError("Gemini terlalu lama memproses file audio atau video")
         time.sleep(FILE_POLL_SECONDS)
         current = client.files.get(name=uploaded.name)
 
 
 def transcribe_audio(path: Path, mime_type: str) -> str:
-    """Transkrip audio di [path]. File di Gemini selalu dihapus setelahnya."""
+    """Transkrip suara audio atau video di [path]. File di Gemini selalu
+    dihapus setelahnya."""
     client = gemini_client()
+    video = is_video(mime_type)
     uploaded = client.files.upload(
         file=str(path),
-        config={"mime_type": mime_type, "display_name": "aprevo-audio"},
+        config={
+            "mime_type": GEMINI_MIME.get(mime_type, mime_type),
+            "display_name": "aprevo-video" if video else "aprevo-audio",
+        },
     )
     try:
-        ready = _wait_until_active(client, uploaded)
-        response = client.models.generate_content(
-            model=gemini_model(),
-            contents=[ready, AUDIO_PROMPT],
-        )
+        if video:
+            ready = _wait_until_active(client, uploaded, VIDEO_READY_TIMEOUT_SECONDS)
+            # Yang dibutuhkan hanya suaranya: gambar resolusi rendah menghemat
+            # token (video 15 menit tetap jauh di bawah batas konteks).
+            response = client.models.generate_content(
+                model=gemini_model(),
+                contents=[ready, VIDEO_PROMPT],
+                config={"media_resolution": "MEDIA_RESOLUTION_LOW"},
+            )
+        else:
+            ready = _wait_until_active(client, uploaded)
+            response = client.models.generate_content(
+                model=gemini_model(),
+                contents=[ready, AUDIO_PROMPT],
+            )
         text = (response.text or "").strip()
         if not text:
             raise ValueError("Gemini tidak menghasilkan transkrip")
@@ -129,4 +179,4 @@ def transcribe_audio(path: Path, mime_type: str) -> str:
             client.files.delete(name=uploaded.name)
         except Exception:
             # Gemini juga menghapus file sendiri setelah 48 jam.
-            logger.warning("File audio %s gagal dihapus dari Gemini", uploaded.name)
+            logger.warning("File %s gagal dihapus dari Gemini", uploaded.name)

@@ -104,29 +104,18 @@ class StudentProgressTab extends StatelessWidget {
           loadingMessage: 'Memuat progres belajarmu.',
           load: store.studentProgress,
           builder: (context, groups, _) {
-            var stars = 0;
-            var finished = 0;
-            var count = 0;
-            for (final (_, materials) in groups) {
-              for (final m in materials) {
-                count++;
-                final post = m.quiz(TestKind.post)?.latestAttempt;
-                if (post != null) {
-                  finished++;
-                  stars += post.stars;
-                }
-              }
-            }
+            final summary = ProgressSummary([
+              for (final (_, materials) in groups) ...materials,
+            ]);
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
                 MascotBubble(
-                  mood: stars > 0 ? MascotMood.cheer : MascotMood.happy,
+                  mood: summary.stars > 0 ? MascotMood.cheer : MascotMood.happy,
                   text: groups.isEmpty
                       ? 'Belum ada kelas. Buka tab Belajar dan '
                             'masukkan kode dari gurumu.'
-                      : 'Kamu sudah mengumpulkan $stars bintang dan '
-                            'menyelesaikan $finished dari $count materi.',
+                      : summary.sentence,
                 ),
                 const SizedBox(height: 8),
                 for (final (subject, materials) in groups) ...[
@@ -136,11 +125,7 @@ class StudentProgressTab extends StatelessWidget {
                   for (final m in materials)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 14),
-                      child: _ProgressCard(
-                        title: m.title,
-                        pre: m.quiz(TestKind.pre)?.latestAttempt,
-                        post: m.quiz(TestKind.post)?.latestAttempt,
-                      ),
+                      child: _ProgressCard(material: m),
                     ),
                 ],
               ],
@@ -153,35 +138,50 @@ class StudentProgressTab extends StatelessWidget {
 }
 
 class _ProgressCard extends StatelessWidget {
-  const _ProgressCard({
-    required this.title,
-    required this.pre,
-    required this.post,
-  });
+  const _ProgressCard({required this.material});
 
-  final String title;
-  final Attempt? pre;
-  final Attempt? post;
+  final LessonMaterial material;
 
   String _line(String label, Attempt? attempt) => attempt == null
       ? '$label belum dikerjakan'
       : '$label: benar ${attempt.score} dari ${attempt.total}';
 
+  String get _status {
+    final m = material;
+    final source = m.starSource;
+    if (m.finished) return 'Selesai. ${m.stars} dari 3 bintang dari post-test';
+    if (source == TestKind.pre) {
+      return 'Belum selesai, kerjakan post-test. '
+          '${m.stars} dari 3 bintang dari pre-test';
+    }
+    return 'Belum dimulai. 0 dari 3 bintang';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final m = material;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Semantics(
             header: true,
-            child: Text(title, style: AppType.titleLarge),
+            child: Text(m.title, style: AppType.titleLarge),
           ),
           const SizedBox(height: 8),
-          Text(_line('Pre-test', pre), style: AppType.bodyMedium),
-          Text(_line('Post-test', post), style: AppType.bodyMedium),
+          Text(
+            _line('Pre-test', m.quiz(TestKind.pre)?.latestAttempt),
+            style: AppType.bodyMedium,
+          ),
+          Text(
+            _line('Post-test', m.quiz(TestKind.post)?.latestAttempt),
+            style: AppType.bodyMedium,
+          ),
+          const SizedBox(height: 6),
+          Text(_status, style: AppType.bodyMedium),
           const SizedBox(height: 10),
-          StarRow(stars: post?.stars ?? 0, size: 40),
+          // Jumlah bintang sudah dibacakan di kalimat status.
+          ExcludeSemantics(child: StarRow(stars: m.stars, size: 40)),
         ],
       ),
     );

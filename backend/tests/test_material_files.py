@@ -190,10 +190,7 @@ def test_format_office_lama_ditolak_dengan_pesan_jelas(write, name, expected):
     assert "lalu unggah lagi" in str(caught.value)
 
 
-def test_video_dan_biner_tidak_dikenal_ditolak(write):
-    video = b"\x00\x00\x00\x20ftypisom\x00\x00"
-    with pytest.raises(UnsupportedFile, match="video"):
-        detect(write(video, "film.mp4"), "film.mp4")
+def test_biner_tidak_dikenal_ditolak(write):
     with pytest.raises(UnsupportedFile, match="tidak didukung"):
         detect(write(b"\x00\x01\x02\x03" * 100, "a.bin"), "a.bin")
     with pytest.raises(UnsupportedFile, match="tidak didukung"):
@@ -420,6 +417,7 @@ def test_audio_ditranskrip_dan_bisa_diputar(client, kelas, monkeypatch):
         "url": f"https://tanda.test/{material['source_path']}",
         "expires_in": 3600,
         "duration_seconds": 2,
+        "media_type": "audio",
     }
 
 

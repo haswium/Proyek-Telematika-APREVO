@@ -35,36 +35,7 @@ const _odiHappy = GuideArt.odi(MascotMood.happy);
 const _odiCheer = GuideArt.odi(MascotMood.cheer);
 const _odiThinking = GuideArt.odi(MascotMood.thinking);
 
-const _talkBackPage = GuidePage(
-  'Bergerak dengan TalkBack',
-  'Geser satu jari ke kanan untuk pindah ke elemen berikutnya, ke kiri untuk '
-      'kembali. Ketuk dua kali di mana saja untuk menekan. Di laptop, tekan '
-      'Tab untuk pindah dan Enter untuk menekan.',
-  GuideArt.icon(Icons.touch_app_outlined),
-);
-
 const studentGuide = [
-  GuideChapter('Masuk dan daftar', Icons.login, [
-    GuidePage(
-      'Membuka APREVO',
-      'Nyalakan TalkBack, lalu buka APREVO. Layar sambutan membacakan pilihan '
-          'Masuk dan Daftar.',
-      _odiHappy,
-    ),
-    GuidePage(
-      'Daftar akun baru',
-      'Pilih Daftar, isi nama, email, dan password, lalu pilih peran Siswa. '
-          'Peran tidak bisa diganti setelah dipilih.',
-      GuideArt.icon(Icons.person_add_alt_1_outlined),
-    ),
-    GuidePage(
-      'Masuk',
-      'Pilih Masuk, lalu isi email dan password. Tombol mata membuat password '
-          'terlihat supaya bisa dicek. Bisa juga masuk dengan Google.',
-      GuideArt.icon(Icons.key_outlined),
-    ),
-    _talkBackPage,
-  ]),
   GuideChapter('Kelas', Icons.groups_outlined, [
     GuidePage(
       'Bergabung ke kelas',
@@ -93,10 +64,11 @@ const studentGuide = [
       GuideArt.icon(Icons.import_contacts_outlined),
     ),
     GuidePage(
-      'Gambar dan audio',
+      'Gambar, audio, dan video',
       'Gambar dibacakan sebagai "Gambar:" lalu deskripsinya. Kalau materinya '
           'rekaman suara, tombol Putar audio, Jeda audio, Mundur 10 detik, dan '
-          'Maju 10 detik ada di atas transkrip.',
+          'Maju 10 detik ada di atas transkrip. Materi video memakai tombol '
+          'yang sama: Putar video dan Jeda video.',
       GuideArt.icon(Icons.headphones_outlined),
     ),
     GuidePage(
@@ -149,21 +121,6 @@ const studentGuide = [
 ];
 
 const teacherGuide = [
-  GuideChapter('Masuk dan daftar', Icons.login, [
-    GuidePage(
-      'Daftar sebagai guru',
-      'Pilih Daftar, isi nama, email, dan password, lalu pilih peran Guru. '
-          'Peran tidak bisa diganti setelah dipilih.',
-      _odiHappy,
-    ),
-    _talkBackPage,
-    GuidePage(
-      'Memakai di laptop',
-      'APREVO juga bisa dibuka di browser laptop dengan akun yang sama. Tombol '
-          'yang sedang dipilih dengan Tab diberi cincin kuning.',
-      GuideArt.icon(Icons.laptop_outlined),
-    ),
-  ]),
   GuideChapter('Kelas', Icons.groups_outlined, [
     GuidePage(
       'Membuat kelas',
@@ -243,7 +200,8 @@ const teacherGuide = [
     GuidePage(
       'Memilih file',
       'Di halaman kelas, tekan Unggah materi. Bisa dokumen, presentasi, tabel, '
-          'teks, foto halaman buku, atau rekaman audio.',
+          'teks, foto halaman buku, rekaman audio, atau video. Suara audio dan '
+          'video dibuatkan transkrip.',
       GuideArt.icon(Icons.attach_file),
     ),
     GuidePage(

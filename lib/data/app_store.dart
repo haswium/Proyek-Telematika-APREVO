@@ -221,6 +221,7 @@ class AppStore extends ChangeNotifier {
       ],
       images: {for (final image in _images(data)) image.imageKey: image},
       hasAudio: material['has_audio'] == true,
+      isVideo: material['media_type'] == 'video',
       audioSeconds: (material['audio_duration_seconds'] as num?)?.toInt(),
       sourceType: material['source_type'] as String? ?? 'pdf',
     );
@@ -466,11 +467,15 @@ class AppStore extends ChangeNotifier {
         await api.get('/teacher/materials/$materialId/conversion'),
       );
 
-  /// Hanya untuk materi yang gagal diproses.
-  Future<void> deleteFailedMaterial(String materialId) async {
+  /// Menghapus materi draf atau materi yang gagal diproses, beserta halaman,
+  /// gambar, soal, dan filenya. Materi yang sudah terbit ditolak server.
+  Future<void> deleteMaterial(String materialId) async {
     await api.delete('/teacher/materials/$materialId');
     notifyListeners();
   }
+
+  Future<void> deleteFailedMaterial(String materialId) =>
+      deleteMaterial(materialId);
 
   /// Guru memperbaiki judul dan teks satu halaman.
   Future<MaterialSection> updateSectionText(

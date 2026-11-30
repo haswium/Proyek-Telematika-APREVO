@@ -172,6 +172,19 @@ format lama.
 | Teks lain | `txt` | 2 MB | Aturan tempel teks |
 | JPEG / PNG | `image` | 10 MB | Gemini membaca tulisan dan mendeskripsikan foto; foto disimpan sebagai gambar berdeskripsi |
 | MP3 / M4A / WAV / OGG | `audio` | 25 MB, 15 menit | Transkrip Gemini (Files API); audio asli bisa diputar |
+| MP4 / MOV (`ftyp`, bukan `.m4a`) / WebM | `video` | 50 MB, 15 menit | Transkrip suara oleh Gemini (Files API, gambar resolusi rendah); video asli bisa diputar dengan tombol yang sama seperti audio |
+
+Durasi video dibaca dari isi file tanpa ffmpeg: kotak `moov/mvhd` untuk MP4 dan
+MOV, `Info/Duration` untuk WebM (atau cap waktu blok terakhir kalau rekaman
+browser tidak punya `Duration`), lihat `backend/media_duration.py`. Batas 50 MB
+mengikuti batas file tunggal Supabase paket gratis. Durasi video disimpan di
+kolom `audio_duration_seconds`. Video butuh migrasi `009_video_materi.sql`.
+
+Semua prompt Gemini (foto, deskripsi gambar, transkrip audio dan video,
+pembuatan soal) memuat `MATH_FORMAT_RULES` di `backend/ai_client.py`: rumus
+tidak dihilangkan dan ditulis dalam satu baris dengan simbol Unicode (`x²`,
+`1/2`, `(a + b)/2`, `√(x + 1)`, `3 × 4`, `-5`), format yang dibaca `mathSpeech`
+di aplikasi.
 
 Gambar di DOCX/PPTX memakai teks alternatif dari Office sebagai deskripsi awal
 (nama file seperti `image.png` diabaikan); sisanya dideskripsikan job deskripsi
@@ -180,12 +193,19 @@ gambar yang sudah ada. Gambar EMF/WMF/SVG dilewati dengan catatan.
 Ditolak langsung (tidak ada materi yang dibuat):
 
 - `400` format Office lama (`.doc`, `.ppt`, `.xls`): "Format .ppt lama tidak
-  didukung. Simpan ulang sebagai .pptx lalu unggah lagi."; video, ZIP lain, atau
-  biner tidak dikenal; durasi audio tidak terbaca.
-- `413` melewati batas per format atau 25 MB saat diterima ("Ukuran file Excel
-  (.xlsx) maksimal 10 MB."), audio lebih dari 15 menit, atau isi ZIP lebih dari
+  didukung. Simpan ulang sebagai .pptx lalu unggah lagi."; video `.mkv`
+  ("Video .mkv tidak didukung. Simpan ulang sebagai .mp4 atau .webm..."), ZIP
+  lain, atau biner tidak dikenal ("Jenis file tidak didukung. Gunakan PDF, Word
+  (.docx), ..., audio (.mp3, .m4a, .wav, .ogg), dan video (.mp4, .mov, .webm)");
+  durasi audio atau video tidak terbaca.
+- `413` melewati batas per format atau 50 MB saat diterima ("Ukuran file Excel
+  (.xlsx) maksimal 10 MB."), audio atau video lebih dari 15 menit ("Video
+  terlalu panjang (16 menit). Maksimal 15 menit..."), atau isi ZIP lebih dari
   150 MB setelah diekstrak.
-- `503` foto dan audio kalau `GEMINI_API_KEY` belum diatur.
+- `503` foto, audio, dan video kalau `GEMINI_API_KEY` belum diatur.
+- `503` "Server belum siap menerima video: database belum memuat migrasi
+  009_video_materi.sql..." kalau constraint `source_type` belum mengenal
+  `video`.
 - `503` "Server belum siap menerima unggahan: database belum memuat migrasi
   008_format_materi.sql..." kalau kolom migrasi 008 tidak ada (PostgREST
   `PGRST204` atau Postgres `42703`).
@@ -247,10 +267,21 @@ Daftar materi guru (`GET /teacher/subjects/{subject_id}/materials`) juga berisi
 
 ### DELETE `/teacher/materials/{material_id}`
 
-Hanya guru pemilik, dan **hanya untuk materi yang `failed`**. Menghapus materi,
-halaman, gambar, dan file aslinya. Materi lain: `409`. Aplikasi memanggilnya
-sendiri setelah menampilkan pesan gagal di layar unggah, dan lewat tombol
-"Hapus materi ini" di kartu materi yang gagal.
+Hanya guru pemilik materi dan kelasnya. Untuk **materi draf** (`is_published`
+false) dan materi yang `failed`. Menghapus halaman, gambar, akses, kuis, soal,
+percobaan dan jawaban siswa, file di Storage (`material-images`,
+`materials-pdf`, `material-files`), lalu materinya; proses AI materi itu
+dihentikan. Respons: `{"message": "Materi dihapus", "material_id", "title"}`.
+
+Error: `409` "Materi yang sudah terbit tidak bisa dihapus..." (jadikan draf
+dulu) atau "Materi masih diproses..."; `404` materi bukan milik guru atau kelas
+dihapus; `403` bukan guru; `500` "Materi belum terhapus sepenuhnya. Coba lagi"
+(bisa diulang).
+
+Aplikasi memanggilnya dari tombol "Hapus materi draf" di layar Kelola materi
+(konfirmasi dua langkah, fokus awal di Batal; setelah berhasil halaman kelas
+menampilkan liveRegion "Materi (judul) dihapus"), setelah pesan gagal di layar
+unggah, dan dari tombol "Hapus materi ini" di kartu materi yang gagal.
 
 ### PATCH `/teacher/materials/{material_id}/sections/{section_id}`
 
@@ -270,14 +301,16 @@ Respons: `{"section": {id, title, content}}`.
 ### GET `/materials/{material_id}/audio`
 
 Hak akses sama dengan `GET /materials/{material_id}/sections` (siswa: `410` kalau
-kelas dihapus). Hanya materi `source_type` `audio`; lainnya `404` "Materi ini
+kelas dihapus). Untuk materi `source_type` `audio` dan `video` (namanya tetap
+`/audio` supaya APK lama bisa memutar video juga); lainnya `404` "Materi ini
 tidak punya audio".
 
 ```json
-{ "url": "https://...signed...", "expires_in": 3600, "duration_seconds": 300 }
+{ "url": "https://...signed...", "expires_in": 3600, "duration_seconds": 300, "media_type": "video" }
 ```
 
-Alamat berlaku 1 jam, jadi aplikasi memintanya saat siswa menekan Putar audio.
+Alamat berlaku 1 jam, jadi aplikasi memintanya saat siswa menekan Putar audio
+atau Putar video. `media_type` `audio` atau `video` menentukan label tombol.
 
 ### POST `/teacher/materials/text/preview`
 
@@ -365,6 +398,12 @@ Body `{"available_from", "deadline_at"}`. Respons: `{"message", "quiz"}`.
 ### POST `/teacher/materials/{material_id}/generate-questions`
 
 Memulai pembuatan draf soal oleh AI di latar belakang, dari teks halaman materi.
+Prompt meminta jawaban soal hitungan dihitung ulang dan pembahasan berisi langkah
+hitung, dengan format rumus `MATH_FORMAT_RULES`. Server juga menghitung ulang
+soal yang memuat tepat satu hitungan angka murni dengan jawaban angka
+(`backend/math_check.py`, tanpa eval): kalau kunci pilihan ganda, isian, atau
+benar/salah tidak cocok, satu panggilan itu ditolak dan Gemini diminta lagi
+(sampai batas gagal). Soal cerita dan soal bervariabel tidak dihitung ulang.
 Body: `{"test_kind": "pre", "quiz_type": "multiple_choice", "total_questions": 5}`
 (1 sampai 30). Sampai 10 soal memakai satu panggilan Gemini; lebih dari itu dipecah
 per 10. Kalau proses kuis ini masih berjalan, tidak dimulai proses kedua. Respons:
@@ -583,15 +622,29 @@ beserta status kuis:
 }
 ```
 
+`latest_attempt` (`attempt_id`, `correct_count`, `total_questions`,
+`submitted_at`) adalah percobaan terakhir yang sudah dikumpulkan. Tab Progres
+siswa dan kartu materi menghitung dari data ini dengan aturan yang sama
+(`LessonMaterial.stars`, `finished`, dan `ProgressSummary` di
+`lib/models/models.dart`):
+
+- Bintang materi memakai `starsFor`: dari post-test terakhir kalau sudah ada,
+  kalau belum dari pre-test terakhir.
+- Materi **selesai** kalau post-test sudah dikumpulkan.
+- Ringkasan: "Kamu sudah mengumpulkan N bintang. X dari Y materi selesai.
+  Materi selesai kalau post-test sudah dikerjakan. ..." Dimuat ulang setiap
+  store berubah, termasuk setelah kuis dikumpulkan.
+
 ### GET `/materials/{material_id}/sections`
 
 Untuk guru pemilik materi, atau siswa yang punya akses ke materi yang sudah
 dipublikasikan. Respons: `{"material": {id, title, source_type, has_audio,
-audio_duration_seconds}, "sections": [{id, position, title, content,
-image_description, image_count, page_start, page_end}]}`, diurutkan dari
-`position`. `image_description` masih `null` sampai deskripsi gambar diisi.
-`has_audio` `true` untuk materi audio: layar baca menampilkan pemutar (lihat
-`GET /materials/{material_id}/audio`).
+media_type, audio_duration_seconds}, "sections": [{id, position, title,
+content, image_description, image_count, page_start, page_end}]}`, diurutkan
+dari `position`. `image_description` masih `null` sampai deskripsi gambar
+diisi. `has_audio` `true` untuk materi audio dan video: layar baca menampilkan
+pemutar (lihat `GET /materials/{material_id}/audio`). `media_type` `audio`,
+`video`, atau `null`; `audio_duration_seconds` berisi durasi audio atau video.
 
 Baris `[[tabel:{json}]]` di `content` adalah tabel, dengan kunci `title`,
 `columns`, dan `rows`. Baris pertama tabel di PDF menjadi `columns`.

@@ -14,10 +14,10 @@ import 'student_space_screen.dart';
 
 /// Kemajuan siswa di satu materi, dalam satu kalimat.
 String materialProgress(LessonMaterial m) {
-  final post = m.quiz(TestKind.post)?.latestAttempt;
-  if (post != null) return 'Selesai, ${post.stars} dari 3 bintang';
-  if (m.quiz(TestKind.pre)?.latestAttempt != null) {
-    return 'Pre-test selesai, lanjut baca materi';
+  if (m.finished) return 'Selesai, ${m.stars} dari 3 bintang';
+  if (m.starSource == TestKind.pre) {
+    return 'Pre-test selesai, ${m.stars} dari 3 bintang. '
+        'Lanjut baca materi lalu kerjakan post-test';
   }
   return '${m.sectionCount} sub bab, belum dimulai';
 }

@@ -137,6 +137,37 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('teks 10.000 huruf: tinggi kolom tetap, gulir di kolom saja', (
+      tester,
+    ) async {
+      await open(tester);
+      final field = find.widgetWithText(TextField, 'Teks halaman');
+      final before = tester.getSize(field);
+      final page = tester.getSize(find.byType(ListView));
+
+      final long = List.generate(
+        200,
+        (i) => 'Kalimat transkrip nomor $i yang cukup panjang ya.',
+      ).join('\n');
+      expect(long.length, greaterThanOrEqualTo(10000));
+      await tester.enterText(field, '$long\n[Gambar 1]');
+      await tester.pump();
+
+      expect(tester.getSize(field), before, reason: 'kolom tidak memanjang');
+      expect(tester.getSize(find.byType(ListView)), page);
+      expect(before.height, pageTextFieldHeight(2400 - 56));
+      final text = tester.widget<TextField>(field);
+      expect(text.expands, isTrue);
+      expect(text.maxLines, isNull);
+
+      // Teks panjang tetap bisa digulir di dalam kolomnya sendiri.
+      final scroll = text.scrollController!;
+      expect(scroll.position.maxScrollExtent, greaterThan(0));
+      await tester.drag(field, const Offset(0, -300));
+      await tester.pump();
+      expect(scroll.offset, greaterThan(0));
+    });
+
     testWidgets('baris gambar dihapus: error, tidak dikirim', (tester) async {
       final server = await open(tester);
       final handle = tester.ensureSemantics();
@@ -314,6 +345,66 @@ void main() {
     expect(find.byType(AudioPlayerCard), findsOneWidget);
     expect(find.text('0 detik dari 1 menit 5 detik'), findsOneWidget);
     expect(find.text('Selamat pagi anak-anak.'), findsOneWidget);
+  });
+
+  testWidgets('materi video: pemutar yang sama, label menyebut video', (
+    tester,
+  ) async {
+    final player = _installPlayer();
+    tallScreen(tester);
+    FakeServer({
+      'GET /materials/m1/sections': (_) => {
+        'material': {
+          'id': 'm1',
+          'title': 'Video pecahan',
+          'source_type': 'video',
+          'has_audio': true,
+          'media_type': 'video',
+          'audio_duration_seconds': 90,
+        },
+        'sections': [
+          {
+            'id': 's1',
+            'position': 1,
+            'title': 'Transkrip',
+            'content': 'Hari ini kita belajar pecahan.',
+          },
+        ],
+        'images': [],
+      },
+      'GET /materials/m1/audio': (_) => {
+        'url': 'https://tanda.test/v.mp4',
+        'expires_in': 3600,
+        'duration_seconds': 90,
+        'media_type': 'video',
+      },
+    }).install();
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      testApp(
+        const MaterialSectionsScreen(
+          materialId: 'm1',
+          materialTitle: 'Video pecahan',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapAndPump(tester, find.text('Halaman 1: Transkrip'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Video materi'), findsOneWidget);
+    for (final label in ['Putar video', 'Mundur 10 detik', 'Maju 10 detik']) {
+      expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+    }
+    expect(
+      find.bySemanticsLabel('Posisi video: 0 detik dari 1 menit 30 detik'),
+      findsOneWidget,
+    );
+    await tapAndPump(tester, find.text('Putar video'));
+    await tester.pumpAndSettle();
+    expect(player.calls, contains(startsWith('play https://tanda.test/v.mp4')));
+    expect(find.text('Jeda video'), findsOneWidget);
+    handle.dispose();
   });
 
   testWidgets('materi bukan audio: tanpa pemutar', (tester) async {

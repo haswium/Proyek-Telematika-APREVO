@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 
 import '../../data/app_store.dart';
 import '../../models/models.dart';
+import '../../services/math_speech.dart';
 import '../../services/a11y_focus.dart';
 import '../../services/announce.dart';
 import '../../services/api_client.dart';
@@ -211,6 +212,7 @@ class _SectionListState extends State<_SectionList> {
           searchHit: hit,
           audioMaterialId: widget.pages.hasAudio ? widget.materialId : null,
           audioSeconds: widget.pages.audioSeconds,
+          audioIsVideo: widget.pages.isVideo,
         ),
       ),
     );
@@ -331,6 +333,7 @@ class SectionReaderScreen extends StatefulWidget {
     this.searchHit,
     this.audioMaterialId,
     this.audioSeconds,
+    this.audioIsVideo = false,
   });
 
   final String materialTitle;
@@ -339,6 +342,7 @@ class SectionReaderScreen extends StatefulWidget {
   /// Materi audio: pemutar audio asli tampil di atas isi setiap halaman.
   final String? audioMaterialId;
   final int? audioSeconds;
+  final bool audioIsVideo;
 
   /// Gambar menurut kuncinya, untuk baris `[[gambar:...]]` di isi halaman.
   final Map<String, PageImage> images;
@@ -432,7 +436,7 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
 
   void _announce() {
     if (!mounted) return;
-    announce(_position);
+    announce(mathSpeech(_position));
   }
 
   void _go(int delta) {
@@ -489,7 +493,11 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
                   focusNode: _headerFocus,
                   child: Semantics(
                     header: true,
-                    child: Text(_position, style: AppType.headlineMedium),
+                    child: Text(
+                      _position,
+                      semanticsLabel: mathLabel(_position),
+                      style: AppType.headlineMedium,
+                    ),
                   ),
                 ),
               ),
@@ -500,6 +508,7 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
                   key: const ValueKey('pemutar-audio'),
                   materialId: widget.audioMaterialId!,
                   durationSeconds: widget.audioSeconds,
+                  isVideo: widget.audioIsVideo,
                 ),
                 const SizedBox(height: 20),
               ],
@@ -625,7 +634,7 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
                 i,
                 items.length,
                 items[i].marker,
-                items[i].text,
+                mathSpeech(items[i].text),
               ),
               excludeSemantics: true,
               child: _marked(
@@ -669,7 +678,11 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
           container: true,
           child: _marked(
             _isHit(line),
-            Text(table.summary, style: AppType.titleMedium),
+            Text(
+              table.summary,
+              semanticsLabel: mathLabel(table.summary),
+              style: AppType.titleMedium,
+            ),
           ),
         ),
         const SizedBox(height: 10),
@@ -680,7 +693,7 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
           Semantics(
             key: _isHit(line, i) ? _hitKey : null,
             container: true,
-            label: table.rowLabel(i),
+            label: mathSpeech(table.rowLabel(i)),
             excludeSemantics: true,
             child: _tableRow(
               table.rows[i],
@@ -738,7 +751,13 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
             children: [
               const ExcludeSemantics(child: Icon(Icons.image_outlined)),
               const SizedBox(width: 10),
-              Expanded(child: Text(text, style: AppType.bodyLarge)),
+              Expanded(
+                child: Text(
+                  text,
+                  semanticsLabel: mathLabel(text),
+                  style: AppType.bodyLarge,
+                ),
+              ),
             ],
           ),
         ),
@@ -753,6 +772,9 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
           hit,
           Text(
             line.substring(_subheadingPrefix.length).trim(),
+            semanticsLabel: mathLabel(
+              line.substring(_subheadingPrefix.length).trim(),
+            ),
             style: AppType.titleLarge,
           ),
         ),
@@ -761,7 +783,10 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
     return Semantics(
       key: key,
       container: true,
-      child: _marked(hit, Text(line, style: AppType.bodyLarge)),
+      child: _marked(
+        hit,
+        Text(line, semanticsLabel: mathLabel(line), style: AppType.bodyLarge),
+      ),
     );
   }
 }

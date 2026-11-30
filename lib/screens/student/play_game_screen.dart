@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 
 import '../../data/app_store.dart';
 import '../../models/models.dart';
+import '../../services/math_speech.dart';
 import '../../services/api_client.dart';
 import '../../services/a11y_focus.dart';
 import '../../services/announce.dart';
@@ -233,10 +234,25 @@ class _QuizRunnerState extends State<_QuizRunner> {
     }
   }
 
+  /// [_yourAnswer] untuk TalkBack, simbol matematika dibaca sebagai kata.
+  String _yourAnswerSpoken() {
+    switch (_type) {
+      case GameType.quiz:
+        return 'Pilihan ${_letter(_picked!)}, '
+            '${mathSpeech(_choices[_picked!].text)}';
+      case GameType.trueFalse:
+        return _choices[_picked!].text;
+      case GameType.shortAnswer:
+        return mathSpeech(_answer.text.trim());
+      case GameType.ordering:
+        return _order.map((c) => mathSpeech(c.text)).join(', lalu ');
+    }
+  }
+
   /// Saat mengerjakan, siswa hanya diberi tahu benar atau salah. Jawaban
   /// benar dan pembahasan baru terbuka setelah tenggat.
   String _feedbackLabel() {
-    final b = StringBuffer('$_headline Jawabanmu: ${_yourAnswer()}. ');
+    final b = StringBuffer('$_headline Jawabanmu: ${_yourAnswerSpoken()}. ');
     if (!_correct) b.write('Tetap semangat, kamu pasti bisa!');
     return b.toString();
   }
@@ -297,7 +313,7 @@ class _QuizRunnerState extends State<_QuizRunner> {
       final item = _order.removeAt(from);
       _order.insert(to, item);
     });
-    announce('${_order[to].text} pindah ke urutan ${to + 1}.');
+    announce('${mathSpeech(_order[to].text)} pindah ke urutan ${to + 1}.');
   }
 
   // `container: true` supaya tiap bagian menjadi node sendiri; sortKey
@@ -367,6 +383,7 @@ class _QuizRunnerState extends State<_QuizRunner> {
             child: Text(
               _q.prompt,
               key: _promptKey,
+              semanticsLabel: mathLabel(_q.prompt),
               style: AppType.headlineMedium,
             ),
           ),
@@ -475,7 +492,8 @@ class _QuizRunnerState extends State<_QuizRunner> {
                 child: _OptionTile(
                   badge: _letter(i),
                   label: _choices[i].text,
-                  semanticLabel: 'Pilihan ${_letter(i)}, ${_choices[i].text}',
+                  semanticLabel:
+                      'Pilihan ${_letter(i)}, ${mathSpeech(_choices[i].text)}',
                   selected: _picked == i,
                   onTap: locked ? null : () => setState(() => _picked = i),
                 ),
@@ -641,6 +659,7 @@ class _OrderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final spoken = mathSpeech(label);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: AppCard(
@@ -648,7 +667,7 @@ class _OrderRow extends StatelessWidget {
         child: Column(
           children: [
             Semantics(
-              label: 'Posisi $position dari $total: $label',
+              label: 'Posisi $position dari $total: $spoken',
               excludeSemantics: true,
               child: Row(
                 children: [
@@ -690,7 +709,7 @@ class _OrderRow extends StatelessWidget {
               children: [
                 Expanded(
                   child: Semantics(
-                    label: 'Naikkan $label',
+                    label: 'Naikkan $spoken',
                     button: true,
                     enabled: onUp != null,
                     onTap: onUp,
@@ -706,7 +725,7 @@ class _OrderRow extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Semantics(
-                    label: 'Turunkan $label',
+                    label: 'Turunkan $spoken',
                     button: true,
                     enabled: onDown != null,
                     onTap: onDown,

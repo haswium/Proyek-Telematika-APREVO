@@ -43,6 +43,9 @@ const Map<String, UploadFormat> kUploadFormats = {
   'm4a': UploadFormat('audio', 25 * _mb, 'audio/mp4'),
   'wav': UploadFormat('audio', 25 * _mb, 'audio/wav'),
   'ogg': UploadFormat('audio', 25 * _mb, 'audio/ogg'),
+  'mp4': UploadFormat('video', 50 * _mb, 'video/mp4'),
+  'mov': UploadFormat('video', 50 * _mb, 'video/quicktime'),
+  'webm': UploadFormat('video', 50 * _mb, 'video/webm'),
 };
 
 /// Format Office lama dan penggantinya.
@@ -57,8 +60,7 @@ const Map<String, String> kOldOfficeFormats = {
 /// lama tidak disebut di sini; keduanya baru disebutkan di pesan error kalau
 /// filenya memang ditolak ([uploadProblem] dan pesan dari backend).
 const String kUploadHelp =
-    'Bisa unggah materi dalam bentuk apa pun: dokumen, presentasi, tabel, '
-    'teks, foto, atau audio.';
+    'Bisa unggah dokumen, presentasi, tabel, teks, foto, audio, dan video.';
 
 String extensionOf(String fileName) {
   final dot = fileName.lastIndexOf('.');
@@ -86,7 +88,8 @@ String? uploadProblem(String fileName, int? size) {
   final format = kUploadFormats[extension];
   if (format == null) {
     return 'File $fileName tidak didukung. Pilih PDF, Word, PowerPoint, '
-        'Excel, CSV, teks, gambar, atau audio.';
+        'Excel, CSV, teks, foto JPG atau PNG, audio MP3, M4A, WAV, atau OGG, '
+        'atau video MP4, MOV, atau WEBM.';
   }
   if (size == null) {
     return 'Ukuran file $fileName tidak bisa dibaca. Coba pilih ulang.';
@@ -152,17 +155,24 @@ class MaterialConversion {
   };
 }
 
-/// Alamat sementara untuk memutar audio materi (`GET /materials/{id}/audio`).
+/// Alamat sementara untuk memutar audio atau video materi
+/// (`GET /materials/{id}/audio`).
 class MaterialAudio {
-  const MaterialAudio({required this.url, this.durationSeconds});
+  const MaterialAudio({
+    required this.url,
+    this.durationSeconds,
+    this.isVideo = false,
+  });
 
   factory MaterialAudio.fromJson(Map<String, dynamic> json) => MaterialAudio(
     url: json['url'] as String? ?? '',
     durationSeconds: (json['duration_seconds'] as num?)?.toInt(),
+    isVideo: json['media_type'] == 'video',
   );
 
   final String url;
   final int? durationSeconds;
+  final bool isVideo;
 }
 
 /// "1 menit 20 detik", "45 detik", "5 menit". Untuk dibaca TalkBack.
