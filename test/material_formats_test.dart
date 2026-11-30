@@ -137,6 +137,37 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('teks 10.000 huruf: tinggi kolom tetap, gulir di kolom saja', (
+      tester,
+    ) async {
+      await open(tester);
+      final field = find.widgetWithText(TextField, 'Teks halaman');
+      final before = tester.getSize(field);
+      final page = tester.getSize(find.byType(ListView));
+
+      final long = List.generate(
+        200,
+        (i) => 'Kalimat transkrip nomor $i yang cukup panjang ya.',
+      ).join('\n');
+      expect(long.length, greaterThanOrEqualTo(10000));
+      await tester.enterText(field, '$long\n[Gambar 1]');
+      await tester.pump();
+
+      expect(tester.getSize(field), before, reason: 'kolom tidak memanjang');
+      expect(tester.getSize(find.byType(ListView)), page);
+      expect(before.height, pageTextFieldHeight(2400 - 56));
+      final text = tester.widget<TextField>(field);
+      expect(text.expands, isTrue);
+      expect(text.maxLines, isNull);
+
+      // Teks panjang tetap bisa digulir di dalam kolomnya sendiri.
+      final scroll = text.scrollController!;
+      expect(scroll.position.maxScrollExtent, greaterThan(0));
+      await tester.drag(field, const Offset(0, -300));
+      await tester.pump();
+      expect(scroll.offset, greaterThan(0));
+    });
+
     testWidgets('baris gambar dihapus: error, tidak dikirim', (tester) async {
       final server = await open(tester);
       final handle = tester.ensureSemantics();

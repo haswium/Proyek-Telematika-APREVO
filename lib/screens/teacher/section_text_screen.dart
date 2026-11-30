@@ -162,57 +162,119 @@ class _SectionTextEditorScreenState extends State<SectionTextEditorScreen> {
     return PurpleScaffold(
       appBar: aprevoAppBar('Halaman ${widget.number}'),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _title,
-                    enabled: !_saving,
-                    style: AppType.bodyLarge,
-                    decoration: fieldDecoration('Judul halaman'),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _text,
-                    enabled: !_saving,
-                    minLines: 8,
-                    maxLines: 20,
-                    keyboardType: TextInputType.multiline,
-                    style: AppType.bodyLarge,
-                    decoration: fieldDecoration('Teks halaman'),
-                  ),
-                  const SizedBox(height: 12),
-                  // Tiap keterangan satu fokus TalkBack sendiri.
-                  Semantics(
-                    container: true,
-                    child: Text(kSectionTextHelp, style: AppType.bodySmall),
-                  ),
-                  if (_editable.hasMarkers) ...[
-                    const SizedBox(height: 8),
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _title,
+                      enabled: !_saving,
+                      style: AppType.bodyLarge,
+                      decoration: fieldDecoration('Judul halaman'),
+                    ),
+                    const SizedBox(height: 16),
+                    // Transkrip bisa sangat panjang. Kolomnya bertinggi tetap
+                    // dan menggulir sendiri, jadi halaman tidak ikut memanjang
+                    // dan tidak ada dua gulir bertumpuk yang saling berebut.
+                    SizedBox(
+                      height: pageTextFieldHeight(constraints.maxHeight),
+                      child: PageTextField(
+                        controller: _text,
+                        enabled: !_saving,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Tiap keterangan satu fokus TalkBack sendiri.
                     Semantics(
                       container: true,
-                      child: Text(kSectionMarkerHelp, style: AppType.bodySmall),
+                      child: Text(kSectionTextHelp, style: AppType.bodySmall),
                     ),
+                    if (_editable.hasMarkers) ...[
+                      const SizedBox(height: 8),
+                      Semantics(
+                        container: true,
+                        child: Text(
+                          kSectionMarkerHelp,
+                          style: AppType.bodySmall,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            if (_error != null) ...[
-              ErrorCard(key: ErrorCard.keyFor(_errorSerial), message: _error!),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
+              if (_error != null) ...[
+                ErrorCard(
+                  key: ErrorCard.keyFor(_errorSerial),
+                  message: _error!,
+                ),
+                const SizedBox(height: 12),
+              ],
+              PrimaryButton(
+                label: _saving ? 'Menyimpan...' : 'Simpan halaman',
+                icon: Icons.save_outlined,
+                onPressed: _saving ? null : _save,
+              ),
             ],
-            PrimaryButton(
-              label: _saving ? 'Menyimpan...' : 'Simpan halaman',
-              icon: Icons.save_outlined,
-              onPressed: _saving ? null : _save,
-            ),
-          ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Tinggi kolom teks halaman: sekitar 60% layar, minimal 220 dan maksimal
+/// 560, supaya judul dan tombol Simpan tetap dekat.
+double pageTextFieldHeight(double screenHeight) =>
+    (screenHeight * 0.6).clamp(220.0, 560.0);
+
+/// Kolom teks panjang yang mengisi tinggi induknya dan menggulir sendiri.
+///
+/// Dibungkus [RepaintBoundary] supaya ketikan dan gulir di dalamnya tidak
+/// melukis ulang bagian layar lain. Layar induk tidak memanggil `setState`
+/// saat mengetik, jadi hanya kolom ini yang dibangun ulang.
+class PageTextField extends StatefulWidget {
+  const PageTextField({
+    super.key,
+    required this.controller,
+    this.enabled = true,
+  });
+
+  final TextEditingController controller;
+  final bool enabled;
+
+  @override
+  State<PageTextField> createState() => _PageTextFieldState();
+}
+
+class _PageTextFieldState extends State<PageTextField> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: TextField(
+        controller: widget.controller,
+        enabled: widget.enabled,
+        scrollController: _scroll,
+        scrollPhysics: const ClampingScrollPhysics(),
+        expands: true,
+        minLines: null,
+        maxLines: null,
+        textAlignVertical: TextAlignVertical.top,
+        keyboardType: TextInputType.multiline,
+        style: AppType.bodyLarge,
+        decoration: fieldDecoration('Teks halaman'),
       ),
     );
   }
