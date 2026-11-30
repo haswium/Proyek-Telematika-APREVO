@@ -605,6 +605,48 @@ class LessonMaterial {
     }
     return null;
   }
+
+  /// Percobaan yang menentukan bintang materi: post-test terakhir kalau
+  /// sudah dikerjakan, kalau belum pre-test terakhir.
+  Attempt? get starAttempt =>
+      quiz(TestKind.post)?.latestAttempt ?? quiz(TestKind.pre)?.latestAttempt;
+
+  /// Tes asal [starAttempt], atau `null` kalau belum ada tes yang dikerjakan.
+  TestKind? get starSource {
+    if (quiz(TestKind.post)?.latestAttempt != null) return TestKind.post;
+    if (quiz(TestKind.pre)?.latestAttempt != null) return TestKind.pre;
+    return null;
+  }
+
+  /// Bintang materi menurut [starsFor], dari [starAttempt].
+  int get stars => starAttempt?.stars ?? 0;
+
+  /// Materi dianggap selesai kalau post-test sudah dikumpulkan.
+  bool get finished => quiz(TestKind.post)?.latestAttempt != null;
+}
+
+/// Ringkasan progres beberapa materi, dihitung dari data kuis yang sama
+/// dengan kartu materi.
+class ProgressSummary {
+  ProgressSummary(Iterable<LessonMaterial> materials) {
+    for (final m in materials) {
+      count++;
+      stars += m.stars;
+      if (m.finished) finished++;
+    }
+  }
+
+  int count = 0;
+  int stars = 0;
+  int finished = 0;
+
+  /// Kalimat untuk maskot dan TalkBack.
+  String get sentence =>
+      'Kamu sudah mengumpulkan $stars bintang. '
+      '$finished dari $count materi selesai. '
+      'Materi selesai kalau post-test sudah dikerjakan. '
+      'Bintang diambil dari post-test, atau dari pre-test kalau post-test '
+      'belum dikerjakan.';
 }
 
 /// Satu sub-bab materi hasil pemecahan PDF.

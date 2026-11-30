@@ -106,6 +106,10 @@ List<_StudentSummary> _students(List<SubjectResults> overview) {
   final byId = <String, _StudentSummary>{};
   for (final r in overview) {
     for (final m in r.materials) {
+      // Sama dengan sisi siswa: bintang dari post-test kalau sudah,
+      // kalau belum dari pre-test. Selesai berarti post-test dikerjakan.
+      final pre = <String, Attempt>{};
+      final post = <String, Attempt>{};
       for (final q in m.quizzes) {
         for (final s in q.students) {
           final summary = byId.putIfAbsent(
@@ -114,11 +118,15 @@ List<_StudentSummary> _students(List<SubjectResults> overview) {
           );
           summary.subjects.add(r.subject.id);
           final latest = s.latest;
-          if (q.kind == TestKind.post && latest != null) {
-            summary.finished++;
-            summary.stars += latest.stars;
-          }
+          if (latest == null) continue;
+          (q.kind == TestKind.post ? post : pre)[s.studentId] = latest;
         }
+      }
+      for (final id in {...pre.keys, ...post.keys}) {
+        final summary = byId[id]!;
+        final attempt = post[id] ?? pre[id]!;
+        summary.stars += attempt.stars;
+        if (post.containsKey(id)) summary.finished++;
       }
     }
   }
