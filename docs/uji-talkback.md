@@ -204,9 +204,11 @@ Periksa sambil mengerjakan layar-layar di bawah. Isi sekali di akhir.
 
 | No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
 |---|---|---|---|---|
-| 13.1 | Buka tab Progres | Balon Odi berisi jumlah bintang dan materi selesai | | |
+| 13.1 | Buka tab Progres | Balon Odi: "Kamu sudah mengumpulkan N bintang. X dari Y materi selesai. Materi selesai kalau post-test sudah dikerjakan. Bintang diambil dari post-test, atau dari pre-test kalau post-test belum dikerjakan." | | |
 | 13.2 | Nama kelas | Terbaca sebagai judul, materi dikelompokkan per kelas | | |
-| 13.3 | Kartu tiap materi | Judul materi sebagai judul, lalu status pre-test, status post-test, "... dari 3 bintang" | | |
+| 13.3 | Kartu tiap materi | Judul materi sebagai judul, lalu "Pre-test: benar 2 dari 5", status post-test, lalu satu kalimat status, misalnya "Belum selesai, kerjakan post-test. 1 dari 3 bintang dari pre-test". Barisan ikon bintang tidak dibacakan terpisah | | |
+| 13.4 | Kerjakan pre-test saja (benar 2 dari 5), kembali ke tab Progres | Tanpa memuat ulang manual: ringkasan "1 bintang", "0 dari ... materi selesai", kartu 1 bintang | | |
+| 13.5 | Kerjakan post-test materi itu, kembali ke tab Progres (web dan Android) | Ringkasan dan kartu langsung berubah: materi itu selesai, bintang dari post-test | | |
 
 ## 14. Tab Profil (siswa dan guru)
 
@@ -487,7 +489,8 @@ Siapkan teks dari Word atau situs dengan beberapa judul bagian tanpa tanda `#`.
 | No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
 |---|---|---|---|---|
 | 31.1 | Jawab benar | Dua nada naik pendek, lalu TalkBack membaca kartu benar. Suara TalkBack tidak terpotong | | |
-| 31.2 | Jawab salah | Satu nada rendah pendek, lalu kartu salah dibacakan | | |
+| 31.2 | Jawab salah | Dua nada turun pendek, sama jelasnya dengan bunyi benar (volume media sama), lalu kartu salah dibacakan. Suara TalkBack tidak terpotong | | |
+| 31.2a | Bandingkan bunyi benar dan salah di speaker HP tanpa earphone | Keduanya terdengar sama keras, tidak ada yang nyaris hilang | | |
 | 31.3 | Profil siswa dan Profil guru | Ada saklar "Efek bunyi", aktif. Keterangannya menyebut bunyi menjawab soal (siswa) dan membalik halaman panduan | | |
 | 31.4 | Matikan saklar, jawab soal | Tidak ada bunyi, kartu tetap dibacakan | | |
 | 31.5 | Masuk pertama kali di HP ini | Dialog "Mau membaca panduan dulu?" dibacakan setelah beranda tampil | | |
@@ -496,12 +499,15 @@ Siapkan teks dari Word atau situs dengan beberapa judul bagian tanpa tanda `#`.
 ## 32. Unggah materi semua format (guru)
 
 Siapkan satu file kecil per format: PDF, Word (.docx), PowerPoint (.pptx),
-Excel (.xlsx), CSV, .txt, .md, foto halaman buku (.jpg), dan rekaman suara
-pendek (.m4a atau .mp3, kurang dari 1 menit). Siapkan juga satu file .doc lama.
+Excel (.xlsx), CSV, .txt, .md, foto halaman buku (.jpg), rekaman suara
+pendek (.m4a atau .mp3, kurang dari 1 menit), dan video pendek berisi ucapan
+(.mp4 dari HP, .mov, dan .webm, kurang dari 1 menit dan di bawah 50 MB).
+Siapkan juga satu file .doc lama dan satu video .mkv. Migrasi
+`009_video_materi.sql` harus sudah dijalankan.
 
 | No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
 |---|---|---|---|---|
-| 32.1 | Halaman kelas, Unggah materi | Judul "Unggah materi". Teks bantuan satu kalimat: "Bisa unggah materi dalam bentuk apa pun: dokumen, presentasi, tabel, teks, foto, atau audio." Tidak ada rincian ukuran | | |
+| 32.1 | Halaman kelas, Unggah materi | Judul "Unggah materi". Teks bantuan satu kalimat: "Bisa unggah dokumen, presentasi, tabel, teks, foto, audio, dan video." Tidak ada rincian ukuran | | |
 | 32.2 | Pilih file materi | Pemilih file Android menampilkan file semua format di atas | | |
 | 32.3 | Pilih file .doc lama | "Format .doc lama tidak didukung. Simpan ulang ... sebagai .docx lalu unggah lagi." | | |
 | 32.4 | Pilih file .docx | "File dipilih: [nama], [ukuran]". Baris file dibaca "File Word: ..." | | |
@@ -517,6 +523,10 @@ pendek (.m4a atau .mp3, kurang dari 1 menit). Siapkan juga satu file .doc lama.
 | 32.14 | Audio lebih dari 15 menit | Ditolak dengan pesan durasi maksimal 15 menit | | |
 | 32.15 | Pilih file yang terlalu besar (misalnya foto 12 MB) | Baru sekarang batasnya disebut: "File ... terlalu besar, ... Batas ukuran gambar 10 MB." | | |
 | 32.16 | Versi web: unggah MP3 4–5 MB | Status diproses sampai selesai. Kalau gagal, pesannya menyebut penyebab (misalnya migrasi 008 belum terpasang), bukan "Server mengalami kesalahan" | | |
+| 32.17 | Ulangi untuk video .mp4 | Baris file dibaca "File video: ...". "Membuat transkrip suara video dengan AI. Bisa sampai beberapa menit." Hasil satu halaman "Transkrip" | | |
+| 32.18 | Ulangi untuk .mov dan .webm | Sama seperti .mp4 | | |
+| 32.19 | Pilih video .mkv | "File ... tidak didukung. Pilih PDF, Word, ..., atau video MP4, MOV, atau WEBM." | | |
+| 32.20 | Video lebih dari 15 menit atau lebih dari 50 MB | Ditolak dengan pesan durasi atau ukuran maksimal yang jelas | | |
 
 ## 33. Pemutar audio dan edit teks halaman
 
@@ -532,6 +542,21 @@ pendek (.m4a atau .mp3, kurang dari 1 menit). Siapkan juga satu file .doc lama.
 | 33.8 | Guru: Kelola materi, Ubah teks halaman, pilih halaman | Kolom judul dan teks berisi teks halaman. Gambar dan tabel tampil sebagai baris [Gambar 1] dan [Tabel 1], dengan keterangan yang dibacakan | | |
 | 33.9 | Perbaiki satu kata, Simpan halaman | Kembali ke daftar, terdengar "Halaman 1 disimpan." Siswa membaca teks yang sudah diperbaiki | | |
 | 33.10 | Hapus baris [Gambar 1], Simpan halaman | Pesan error dibacakan, halaman tidak tersimpan | | |
+| 33.11 | Siswa membuka materi video | Kartu "Video materi" dengan tombol "Putar video", "Mundur 10 detik", "Maju 10 detik". Posisi dibaca "Posisi video: ..." | | |
+| 33.12 | Putar, jeda, dan biarkan video sampai habis | Suara video terdengar. "Video dijeda di ...", lalu "Video selesai." Coba juga file .mov di Android | | |
+| 33.13 | Guru: edit halaman berisi transkrip panjang (sekitar 10.000 huruf), di HP Android dan di web HP | Kolom "Teks halaman" setinggi tetap dan menggulir sendiri dengan lancar. Halaman tidak ikut memanjang. Mengetik tidak tersendat | | |
+| 33.14 | Gulir halaman di luar kolom teks | Judul, keterangan, dan tombol Simpan halaman tetap bisa dicapai | | |
+
+## 33a. Hapus materi draf (guru)
+
+| No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 33a.1 | Kelola materi draf, geser sampai bawah | Tombol "Hapus materi draf" paling bawah, berjarak dari saklar Publikasikan. Materi terbit tidak punya tombol ini | | |
+| 33a.2 | Ketuk dua kali Hapus materi draf | Dialog "Hapus materi [judul]?" dibacakan (bukan "Peringatan"). Fokus awal di Batal. Isinya menyebut halaman, gambar, soal, dan file ikut terhapus | | |
+| 33a.3 | Ketuk dua kali Batal | Dialog tertutup, materi tetap ada | | |
+| 33a.4 | Ulangi, pilih Lanjutkan | Dialog kedua "Yakin hapus [judul]?", fokus awal di Batal | | |
+| 33a.5 | Ketuk dua kali Ya, hapus materi | Terdengar "Sedang menghapus materi.", lalu kembali ke halaman kelas: "Materi [judul] dihapus" dibacakan sekali dan fokus ada di pesan itu. Kartu materinya hilang | | |
+| 33a.6 | Siswa | Materi draf yang dihapus memang tidak pernah terlihat siswa | | |
 
 ## 34. Panduan sebagai buku interaktif
 
@@ -540,10 +565,10 @@ Buka Profil > Panduan, sekali sebagai siswa dan sekali sebagai guru.
 | No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
 |---|---|---|---|---|
 | 34.1 | Buka Panduan | Judul layar "Panduan Siswa" atau "Panduan Guru". Halaman 1 berjudul "Daftar isi" (judul) | | |
-| 34.2 | Geser kanan di daftar isi | Satu fokus per bab: "Bab 1: Masuk dan daftar. 4 halaman, mulai halaman 2", lalu "tombol". Siswa 5 bab; guru 8 bab termasuk Unggah materi, Buat soal, Progres siswa | | |
-| 34.3 | Ketuk dua kali Bab 4: Kuis | Bunyi membalik halaman pendek. Terdengar "Halaman 12 dari N: Pre-test dan post-test", lalu fokus berada di judul halaman itu | | |
+| 34.2 | Geser kanan di daftar isi | Satu fokus per bab: "Bab 1: Kelas. 2 halaman, mulai halaman 2", lalu "tombol". Tidak ada bab Masuk dan daftar. Siswa 4 bab; guru 7 bab termasuk Unggah materi, Buat soal, Progres siswa | | |
+| 34.3 | Ketuk dua kali Bab 3: Kuis | Bunyi membalik halaman pendek. Terdengar "Halaman 8 dari N: Pre-test dan post-test", lalu fokus berada di judul halaman itu | | |
 | 34.4 | Geser kanan dari judul | Penjelasan langkah dalam satu kartu. Odi atau ilustrasi tidak dibacakan | | |
-| 34.5 | Navigasi Judul TalkBack | Bab ("Bab 4: Kuis") dan judul halaman sama-sama judul | | |
+| 34.5 | Navigasi Judul TalkBack | Bab ("Bab 3: Kuis") dan judul halaman sama-sama judul | | |
 | 34.6 | Ketuk dua kali Halaman berikutnya | Pengumuman nomor halaman dan judulnya, fokus pindah ke judul. Suara TalkBack tidak terpotong oleh bunyi membalik halaman | | |
 | 34.7 | Ketuk dua kali Halaman sebelumnya, lalu Daftar isi | Sama, dan Daftar isi kembali ke halaman 1 | | |
 | 34.8 | Halaman terakhir | Tombol "Selesai membaca panduan" menggantikan Halaman berikutnya, lalu kembali ke Profil | | |
@@ -551,6 +576,24 @@ Buka Profil > Panduan, sekali sebagai siswa dan sekali sebagai guru.
 | 34.10 | Nyalakan Hapus animasi (Setelan > Aksesibilitas) | Halaman langsung berganti tanpa animasi membalik | | |
 | 34.11 | Tanpa TalkBack: lihat layar | Animasi membalik halaman singkat. Geser kiri dan kanan juga bisa membalik halaman | | |
 | 34.12 | Laptop: buka Panduan di browser, tekan panah kanan dan kiri | Halaman berganti. Dengan NVDA, nomor dan judul halaman dibacakan, tekan H untuk lompat antarjudul | | |
+
+## 35. Simbol matematika
+
+Siapkan materi tempel teks dan kuis berisi rumus, misalnya halaman
+"Luas persegi L = s²", butir "- 1/2 + 1/4 = 3/4", paragraf "x = -2 dan
+√(x + 7) = √5", dan soal pilihan ganda "Berapa 3² + 4²?" dengan pilihan "25",
+"49", "-7", pembahasan "3² + 4² = 9 + 16 = 25".
+
+| No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 35.1 | Siswa membaca halaman itu | Di layar tetap simbol. TalkBack: "Luas persegi L sama dengan s pangkat dua" | | |
+| 35.2 | Butir daftar pecahan | "Butir 1 dari 1: satu per dua tambah satu per empat sama dengan tiga per empat" | | |
+| 35.3 | Paragraf negatif dan akar | "x sama dengan negatif 2 dan akar buka kurung x tambah 7 tutup kurung sama dengan akar 5" | | |
+| 35.4 | Kata biasa | "anak-anak", "dan/atau", "17/08/1945", dan "(misalnya Januari)" dibaca seperti biasa, tanpa "kurang", "bagi", atau "buka kurung" | | |
+| 35.5 | Soal dan pilihan | Soal: "Berapa 3 pangkat dua tambah 4 pangkat dua?". Pilihan: "Pilihan C, negatif 7" | | |
+| 35.6 | Jawab, dengar umpan balik | "Jawabanmu: Pilihan A, 25" | | |
+| 35.7 | Lihat ulang jawaban dan pembahasan (setelah tenggat) | Pembahasan: "3 pangkat dua tambah 4 pangkat dua sama dengan 9 tambah 16 sama dengan 25", tanpa simbol yang dibaca sebagai tanda baca | | |
+| 35.8 | Guru: unggah foto rumus dan buat soal matematika dengan AI | Rumus tetap ada di teks halaman dengan simbol (x², 1/2, √). Kunci soal hitungan benar, pembahasan menunjukkan langkah hitung | | |
 
 ## Tanpa TalkBack
 
