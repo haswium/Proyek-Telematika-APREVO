@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/app_store.dart';
 import '../../models/models.dart';
+import '../../services/math_speech.dart';
 import '../../services/time_format.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -52,15 +53,16 @@ class _ReviewScreenState extends State<ReviewScreen> {
   String _itemText(AttemptReview review, int i) {
     final item = review.items[i];
     final b = StringBuffer(
-      'Soal ${i + 1}. ${item.prompt} Jawabanmu: ${item.yourAnswer}. '
+      'Soal ${i + 1}. ${mathSpeech(item.prompt)} '
+      'Jawabanmu: ${mathSpeech(item.yourAnswer)}. '
       '${item.isCorrect ? 'Benar' : 'Salah'}.',
     );
     if (review.withKey) {
       final right = item.rightAnswer;
-      if (right != null) b.write(' Jawaban benar: $right.');
+      if (right != null) b.write(' Jawaban benar: ${mathSpeech(right)}.');
       final why = item.explanation;
       if (why != null && why.trim().isNotEmpty) {
-        b.write(' Penjelasan: ${why.trim()}');
+        b.write(' Penjelasan: ${mathSpeech(why.trim())}');
       }
     }
     return b.toString();
