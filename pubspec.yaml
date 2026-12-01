@@ -116,14 +116,16 @@ flutter:
 
 # Ikon launcher Android: logo APREVO (assets/logo_aprevo.png, sama dengan
 # layar pembuka dan ikon web). foreground.png berisi logo yang sudah diberi
-# ruang aman (muat di lingkaran 60% kanvas), icon.png logo di atas ungu tua.
-# Buat ulang dengan: dart run flutter_launcher_icons
+# ruang aman sekitar 20%, monochrome.png siluetnya untuk themed icon Android 13,
+# icon.png logo di atas ungu tua untuk ikon legacy.
+# Buat ulang dengan: python tool/icons.py, lalu dart run flutter_launcher_icons
 flutter_launcher_icons:
   android: true
   ios: false
   image_path: assets/icon/icon.png
   adaptive_icon_background: "#2A1580" # AppColors.bgBottom
   adaptive_icon_foreground: assets/icon/foreground.png
+  adaptive_icon_monochrome: assets/icon/monochrome.png
   # Ruang aman sudah ada di foreground.png, jadi tanpa inset tambahan.
   adaptive_icon_foreground_inset: 0
   min_sdk_android: 21
