@@ -381,6 +381,9 @@ Error: `403` bukan guru; `404` kelas bukan milik guru atau sudah dihapus;
 Daftar materi guru (`GET /teacher/subjects/{subject_id}/materials`) juga
 berisi `hidden_image_count`: jumlah gambar yang disembunyikan dari siswa di
 materi yang sudah terbit karena belum punya deskripsi. Draf selalu `0`.
+Daftar itu juga berisi `ai_generated` dan `curriculum_cp_kode` (migrasi 010)
+untuk materi yang disusun AI dari kurikulum; lihat bagian Kurikulum dan bank
+materi.
 
 ### PATCH `/teacher/materials/{material_id}`
 
@@ -880,3 +883,219 @@ Hanya siswa anggota, tanpa body. Mencatat `hadir` dengan jam server. Respons:
 Error: `403` bukan anggota; `404` sesi tidak ditemukan; `409` "Sesi presensi
 belum dibuka", "Sesi presensi sudah ditutup", atau "Kamu sudah tercatat hadir di
 Pertemuan 3" (ditambah "oleh guru" kalau guru yang mencatat); `410` kelas dihapus.
+
+## Kurikulum dan bank materi
+
+Semua endpoint di bagian ini hanya untuk guru (`403` untuk siswa). Migrasi
+`010_bank_materi.sql` wajib sebelum deploy: tanpa migrasi itu, membuat materi
+dari kurikulum dan semua endpoint bank menjawab `503` dengan pesan yang
+menyebut migrasi 010.
+
+### Data Capaian Pembelajaran
+
+CP Kurikulum Merdeka disimpan di `backend/curriculum/cp/<mapel>.json`, satu
+file per mata pelajaran, dibuat dari PDF resmi Keputusan Kepala BSKAP Nomor
+046/H/KR/2025 oleh `tool/cp_extract.py`. Isinya: Pendidikan Pancasila,
+Bahasa Indonesia, Matematika, Bahasa Inggris (Fase B–F), IPAS (Fase B–C), IPA
+(Fase D–E), dan IPS (Fase D–E), 103 CP. Kode CP buatan APREVO, misalnya
+`MAT.D.ALJ` (Matematika, Fase D, Aljabar), karena CP resmi tidak punya kode
+per elemen. Kode yang sudah dipakai materi jangan diubah. Perbedaan kecil
+dari dokumen (kelas yang salah ketik, contoh bergambar) ada di `catatan`.
+
+### GET `/curriculum/subjects`
+
+```json
+{
+  "subjects": [
+    {
+      "mapel": "matematika",
+      "nama": "Matematika",
+      "fase": [ { "fase": "D", "kelas": [7, 8, 9] }, { "fase": "E", "kelas": [10, 11] } ],
+      "kelas": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    }
+  ]
+}
+```
+
+### GET `/curriculum/cp?mapel=<mapel>&fase=<A-F>&kelas=<1-12>`
+
+`fase` dan `kelas` boleh dikosongkan. Satu kelas bisa punya CP dari dua fase
+kalau dokumennya begitu (Matematika kelas 11: Fase E dan F).
+
+```json
+{
+  "mapel": "matematika",
+  "nama": "Matematika",
+  "sumber": { "dokumen": "...", "nomor": "046/H/KR/2025", "url": "https://...", "bab": "IV.1", "halaman_pdf": [106, 120], "sha256": "..." },
+  "cp": [
+    {
+      "kode": "MAT.D.ALJ", "mapel": "matematika", "mapel_nama": "Matematika",
+      "fase": "D", "kelas": [7, 8, 9], "elemen": "Aljabar",
+      "deskripsi": "...", "halaman_pdf": [116, 117]
+    }
+  ]
+}
+```
+
+CP Bahasa Inggris juga punya `deskripsi_inggris`. Error: `404` mapel tidak
+ada; `422` fase atau kelas tidak valid.
+
+### GET `/curriculum/cp/{kode}`
+
+`{"cp": {...}, "sumber": {...}}`, atau `404`.
+
+### GET `/curriculum/books?mapel=<mapel>&kelas=<1-12>`
+
+Tautan buku teks resmi di SIBI (`buku.kemendikdasmen.go.id`; alamat lama
+`buku.kemdikbud.go.id` sudah tidak aktif). Data di
+`backend/curriculum/buku.json`. Server tidak mengunduh atau menyimpan buku.
+
+```json
+{
+  "mapel": "matematika", "nama": "Matematika", "kelas": 7,
+  "sumber": "SIBI (Sistem Informasi Perbukuan Indonesia)",
+  "tautan": [
+    { "judul": "Buku teks Matematika kelas 7 di SIBI", "url": "https://buku.kemendikdasmen.go.id/pencarian?q=Matematika+Kelas+VII&jenis=kurmer", "kata_kunci": "Matematika Kelas VII" },
+    { "judul": "Semua Buku Teks Kurikulum Merdeka di SIBI", "url": "https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka", "kata_kunci": null }
+  ]
+}
+```
+
+Error: `404` mapel tidak ada atau kelas itu tidak punya CP; `422` kelas di
+luar 1–12.
+
+### POST `/teacher/materials/curriculum`
+
+Gemini menyusun materi baru dari satu CP di latar belakang
+(`backend/ai_materi.py`). Hanya guru pemilik kelas.
+
+Body:
+
+```json
+{ "subject_id": "...", "cp_kode": "MAT.D.ALJ", "panjang": "sedang", "topik": "persamaan linear", "judul": "" }
+```
+
+`panjang`: `singkat` (2–3 halaman), `sedang` (4–6, bawaan), atau `lengkap`
+(7–10), termasuk halaman ringkasan. `topik` (maks. 200 huruf) dan `judul`
+boleh kosong; tanpa judul, judul dari AI dipakai.
+
+Jawaban `202`, sama dengan unggah file:
+
+```json
+{
+  "material": { "id": "...", "title": "Matematika Fase D: Aljabar", "is_published": false, "source_type": "curriculum", "ai_generated": true, "curriculum_cp_kode": "MAT.D.ALJ", "section_count": 0 },
+  "conversion": { "material_id": "...", "source_type": "curriculum", "status": "processing", "step": "Menunggu giliran diproses.", "error": null }
+}
+```
+
+Pantau dengan `GET /teacher/materials/{id}/conversion`. Selesai:
+`status: "ready"`, `step: "Selesai: 4 halaman."`, judul diganti judul dari AI.
+Gagal: `status: "failed"` dengan `error` untuk guru, misalnya "Halaman
+terakhir dari AI bukan ringkasan. Coba buat lagi." Hasil ditolak kalau masih
+merujuk gambar ("perhatikan gambar berikut"), jumlah halamannya tidak sesuai,
+tanpa ringkasan, tabelnya tidak lengkap, atau JSON-nya rusak.
+
+Prompt meminta bahasa sesuai usia fase, halaman dengan judul, penjelasan,
+contoh, daftar, dan tabel kalau perlu, `MATH_FORMAT_RULES`, tanpa bergantung
+pada gambar atau warna (konsep visual dijelaskan lewat suara, sentuhan, dan
+perumpamaan), dan tanpa menyalin buku atau situs. Gemini hanya menerima teks
+CP, tanpa pencarian web.
+
+Error: `404` kelas bukan milik guru atau kode CP tidak ada; `422` panjang tidak
+valid; `503` kunci Gemini belum diatur atau migrasi 010 belum dijalankan.
+
+Daftar materi guru juga berisi `ai_generated` dan `curriculum_cp_kode`.
+Editor menampilkan "Dibuat AI berdasarkan CP <kode>, periksa kembali sebelum
+terbit" untuk materi ini. Siswa tidak melihat tanda itu.
+
+### Bank materi
+
+Entri bank adalah salinan (snapshot) materi terbit: halaman, gambar (bucket
+`material-images`, folder `bank/<entry_id>/images/`), dan file audio/video
+(bucket `material-files`, `bank/<entry_id>/source.<ext>`). Mengubah materi
+asal tidak mengubah bank, kecuali pembuat memakai "Perbarui isi". Menyalin
+ke kelas membuat materi draf baru dengan berkasnya sendiri.
+
+Satu entri di hasil pencarian dan detail:
+
+```json
+{
+  "id": "...", "title": "Persamaan Linear", "description": "Untuk pemula",
+  "mapel": "matematika", "mapel_nama": "Matematika", "kelas": 7,
+  "cp_kode": "MAT.D.ALJ", "elemen": "Aljabar",
+  "owner_name": "Bu Rina", "is_mine": false,
+  "use_count": 3, "page_count": 5, "source_type": "pdf", "ai_generated": false,
+  "created_at": "...", "updated_at": "..."
+}
+```
+
+`owner_name` hanya nama, tidak pernah email; nama yang berupa alamat email
+diganti "Guru APREVO". `use_count` naik setiap kali entri disalin ke kelas.
+
+### POST `/teacher/bank`
+
+Membagikan materi sendiri ke bank. Body:
+`{"material_id": "...", "cp_kode": "MAT.D.ALJ", "kelas": 7, "title": "...", "description": "..."}`
+(`title` kosong memakai judul materi, `description` maks. 1000 huruf).
+Jawaban `201`: `{"entry": {...}}`.
+
+Error: `404` materi bukan milik guru, atau kode CP tidak ada; `409` materi
+masih draf, belum selesai diproses, belum punya halaman, atau sudah ada di
+bank (satu entri aktif per materi); `422` CP bukan untuk kelas itu; `500`
+berkas gagal disalin (tidak ada entri setengah jadi).
+
+### GET `/teacher/bank?mapel=&kelas=&elemen=&q=&mine=true`
+
+Semua saringan boleh kosong. `elemen` dicocokkan dengan nama elemen (tanpa
+beda huruf besar kecil). `q`: semua kata harus ada di judul, deskripsi,
+mata pelajaran, elemen, kode CP, judul halaman, atau awal isi materi.
+`mine=true` hanya entri sendiri. Entri yang sudah ditarik tidak ikut.
+Urut dari `use_count` terbesar, lalu yang terbaru. Paling banyak 50 entri.
+
+```json
+{ "total": 12, "entries": [ { "...": "..." } ] }
+```
+
+### GET `/teacher/bank/{entry_id}`
+
+`{"entry": {...}, "sections": [{"id", "position", "title", "content", "image_count"}], "images": [{"id", "image_key", "page_number", "description", "is_decorative", "needs_description"}]}`.
+Tanpa alamat gambar. `404` kalau tidak ada atau sudah ditarik.
+
+### PATCH `/teacher/bank/{entry_id}`
+
+Hanya pembuat (`403` untuk guru lain). Body (semua opsional):
+`{"title": "...", "description": "...", "cp_kode": "...", "kelas": 8}`.
+`422` kalau CP bukan untuk kelas itu.
+
+### POST `/teacher/bank/{entry_id}/refresh`
+
+Hanya pembuat. Mengganti isi entri dengan isi terbaru materi asal. `409`
+kalau materi asal sudah dihapus atau tidak lagi terbit.
+
+### DELETE `/teacher/bank/{entry_id}`
+
+Hanya pembuat. Menarik entri: `withdrawn_at` diisi, isi snapshot dan
+berkasnya dihapus. Materi asal dan salinan guru lain tidak berubah. Materi
+yang sama boleh dibagikan lagi setelahnya.
+`{"message": "Materi ditarik dari bank", "entry_id": "...", "title": "..."}`.
+
+### POST `/teacher/bank/{entry_id}/copy`
+
+Body `{"subject_id": "..."}`, kelas milik guru sendiri (`404` kalau bukan).
+Jawaban `201`:
+
+```json
+{ "material": { "id": "...", "title": "...", "is_published": false, "copied_from_bank_id": "...", "section_count": 5, "conversion": { "status": "ready" } }, "entry_id": "..." }
+```
+
+Salinan menyimpan `curriculum_cp_kode` dan `ai_generated` dari entri. `500`
+kalau berkas gagal disalin; tidak ada materi setengah jadi.
+
+### Tabel dan RLS (migrasi 010)
+
+- `materials`: kolom `curriculum_cp_kode`, `ai_generated`,
+  `copied_from_bank_id`, dan `source_type` `'curriculum'`.
+- `material_bank_entries`, `material_bank_sections`, `material_bank_images`.
+- RLS aktif tanpa policy, dan hak `anon`/`authenticated` dicabut: hanya
+  backend (service role) yang bisa membaca dan menulis. Backend memeriksa
+  peran guru, pemilik entri, dan pemilik kelas.

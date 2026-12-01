@@ -1,0 +1,17 @@
+{
+  "nama": "SIBI (Sistem Informasi Perbukuan Indonesia)",
+  "situs": "https://buku.kemendikdasmen.go.id",
+  "katalog": "https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka",
+  "pencarian": "https://buku.kemendikdasmen.go.id/pencarian",
+  "jenis": "kurmer",
+  "catatan": "Alamat lama buku.kemdikbud.go.id sudah tidak aktif. Halaman pencarian membaca parameter q (kata kunci) dan jenis=kurmer (Buku Teks Kurikulum Merdeka) dari URL. Judul buku di SIBI menulis kelas dengan angka Romawi, misalnya \"Matematika untuk SMA/MA/SMK/MAK Kelas XI\".",
+  "mapel": {
+    "pendidikan-pancasila": {"kata_kunci": "Pendidikan Pancasila"},
+    "bahasa-indonesia": {"kata_kunci": "Bahasa Indonesia"},
+    "matematika": {"kata_kunci": "Matematika"},
+    "bahasa-inggris": {"kata_kunci": "Bahasa Inggris"},
+    "ipas": {"kata_kunci": "Ilmu Pengetahuan Alam dan Sosial"},
+    "ipa": {"kata_kunci": "Ilmu Pengetahuan Alam"},
+    "ips": {"kata_kunci": "Ilmu Pengetahuan Sosial"}
+  }
+}

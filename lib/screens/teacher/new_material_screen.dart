@@ -10,7 +10,9 @@ import '../../models/models.dart';
 import '../../services/a11y_focus.dart';
 import '../../services/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../models/curriculum.dart';
 import '../../widgets/common.dart';
+import '../../widgets/official_books.dart';
 import '../../widgets/playful.dart';
 import 'material_editor_screen.dart';
 
@@ -343,6 +345,18 @@ class _NewMaterialScreenState extends State<NewMaterialScreen> {
               padding: const EdgeInsets.only(top: 6, bottom: 12),
               child: Text(kUploadHelp, style: AppType.bodySmall),
             ),
+            if (!_locked) ...[
+              const OfficialBooksCard(
+                title: 'Pakai buku teks resmi',
+                links: [
+                  BookLink(
+                    title: 'Buku Teks Kurikulum Merdeka di SIBI',
+                    url: kSibiCatalogUrl,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
             KeyedSubtree(
               key: _statusKey,
               child: _status == null

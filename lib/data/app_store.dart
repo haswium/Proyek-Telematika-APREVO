@@ -6,6 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, Supabase, User;
 
 import '../models/attendance.dart';
+import '../models/bank.dart';
+import '../models/curriculum.dart';
 import '../models/material_file.dart';
 import '../models/models.dart';
 import '../models/pasted_text.dart';
@@ -531,6 +533,155 @@ class AppStore extends ChangeNotifier {
       ...material,
       'section_count': sections.length,
     });
+  }
+
+  /// Mata pelajaran yang punya data Capaian Pembelajaran.
+  Future<List<CurriculumSubject>> curriculumSubjects() async {
+    final data = await api.get('/curriculum/subjects');
+    return [
+      for (final s in data['subjects'] as List? ?? const [])
+        CurriculumSubject.fromJson(s as Map<String, dynamic>),
+    ];
+  }
+
+  /// CP satu mata pelajaran, untuk satu kelas kalau [kelas] diisi. Satu
+  /// kelas bisa punya CP dari dua fase kalau dokumen resminya begitu.
+  Future<List<CurriculumCp>> curriculumCps(String mapel, [int? kelas]) async {
+    final data = await api.get(
+      '/curriculum/cp?mapel=${Uri.encodeQueryComponent(mapel)}'
+      '${kelas == null ? '' : '&kelas=$kelas'}',
+    );
+    final source = (data['sumber'] as Map?)?['nomor'] as String? ?? '';
+    return [
+      for (final cp in data['cp'] as List? ?? const [])
+        CurriculumCp.fromJson(cp as Map<String, dynamic>, source: source),
+    ];
+  }
+
+  /// Tautan buku teks resmi di SIBI untuk satu mata pelajaran dan kelas.
+  /// Server tidak mengunduh bukunya; guru membuka tautannya di browser.
+  Future<List<BookLink>> curriculumBooks(String mapel, int kelas) async {
+    final data = await api.get(
+      '/curriculum/books?mapel=${Uri.encodeQueryComponent(mapel)}'
+      '&kelas=$kelas',
+    );
+    return [
+      for (final link in data['tautan'] as List? ?? const [])
+        BookLink.fromJson(link as Map<String, dynamic>),
+    ];
+  }
+
+  /// Materi draf baru yang disusun AI dari satu CP. Server langsung
+  /// menjawab; penyusunan berjalan di latar belakang dan dipantau dengan
+  /// [materialConversion].
+  Future<LessonMaterial> createCurriculumMaterial(
+    Subject subject, {
+    required CurriculumCp cp,
+    required MaterialLength length,
+    String topic = '',
+    String title = '',
+  }) async {
+    final data = await api.post('/teacher/materials/curriculum', {
+      'subject_id': subject.id,
+      'cp_kode': cp.code,
+      'panjang': length.apiValue,
+      if (topic.trim().isNotEmpty) 'topik': topic.trim(),
+      if (title.trim().isNotEmpty) 'judul': title.trim(),
+    });
+    final material = data['material'] as Map<String, dynamic>? ?? const {};
+    notifyListeners();
+    return LessonMaterial.fromJson({
+      ...material,
+      'conversion': data['conversion'],
+    });
+  }
+
+  /// Satu CP menurut kodenya, misalnya untuk mengisi awal pilihan elemen.
+  Future<CurriculumCp> curriculumCp(String code) async {
+    final data = await api.get('/curriculum/cp/${Uri.encodeComponent(code)}');
+    final source = (data['sumber'] as Map?)?['nomor'] as String? ?? '';
+    return CurriculumCp.fromJson(
+      data['cp'] as Map<String, dynamic>,
+      source: source,
+    );
+  }
+
+  // ---- Bank materi.
+
+  Future<BankSearchResult> bankSearch(
+    BankFilter filter, {
+    String keyword = '',
+  }) async {
+    final query = [
+      if (filter.query.isNotEmpty) filter.query,
+      if (keyword.trim().isNotEmpty)
+        'q=${Uri.encodeQueryComponent(keyword.trim())}',
+    ].join('&');
+    return BankSearchResult.fromJson(
+      await api.get('/teacher/bank${query.isEmpty ? '' : '?$query'}'),
+    );
+  }
+
+  Future<BankEntryDetail> bankEntry(String entryId) async =>
+      BankEntryDetail.fromJson(await api.get('/teacher/bank/$entryId'));
+
+  /// Membagikan materi terbit ke bank sebagai salinan.
+  Future<BankEntry> shareToBank(
+    String materialId, {
+    required CurriculumCp cp,
+    required int kelas,
+    String title = '',
+    String description = '',
+  }) async {
+    final data = await api.post('/teacher/bank', {
+      'material_id': materialId,
+      'cp_kode': cp.code,
+      'kelas': kelas,
+      if (title.trim().isNotEmpty) 'title': title.trim(),
+      'description': description.trim(),
+    });
+    notifyListeners();
+    return BankEntry.fromJson(data['entry'] as Map<String, dynamic>);
+  }
+
+  /// Pembuat mengubah judul, deskripsi, kelas, atau elemen CP.
+  Future<BankEntry> updateBankEntry(
+    String entryId, {
+    required CurriculumCp cp,
+    required int kelas,
+    required String title,
+    required String description,
+  }) async {
+    final data = await api.patch('/teacher/bank/$entryId', {
+      'cp_kode': cp.code,
+      'kelas': kelas,
+      'title': title.trim(),
+      'description': description.trim(),
+    });
+    notifyListeners();
+    return BankEntry.fromJson(data['entry'] as Map<String, dynamic>);
+  }
+
+  /// Pembuat mengganti isi entri dengan isi terbaru materi asalnya.
+  Future<BankEntry> refreshBankEntry(String entryId) async {
+    final data = await api.post('/teacher/bank/$entryId/refresh');
+    notifyListeners();
+    return BankEntry.fromJson(data['entry'] as Map<String, dynamic>);
+  }
+
+  /// Pembuat menarik entri dari bank. Salinan guru lain tetap ada.
+  Future<void> withdrawBankEntry(String entryId) async {
+    await api.delete('/teacher/bank/$entryId');
+    notifyListeners();
+  }
+
+  /// Menyalin entri bank ke kelas sendiri sebagai materi draf baru.
+  Future<LessonMaterial> copyBankEntry(String entryId, Subject subject) async {
+    final data = await api.post('/teacher/bank/$entryId/copy', {
+      'subject_id': subject.id,
+    });
+    notifyListeners();
+    return LessonMaterial.fromJson(data['material'] as Map<String, dynamic>);
   }
 
   /// Gambar materi dengan tautan pratinjau, untuk diperiksa guru.

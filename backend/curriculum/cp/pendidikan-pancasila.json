@@ -1,0 +1,353 @@
+{
+  "mapel": "pendidikan-pancasila",
+  "nama": "Pendidikan Pancasila",
+  "sumber": {
+    "dokumen": "Keputusan Kepala Badan Standar, Kurikulum, dan Asesmen Pendidikan Kementerian Pendidikan Dasar dan Menengah Nomor 046/H/KR/2025 tentang Capaian Pembelajaran pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+    "nomor": "046/H/KR/2025",
+    "url": "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/KepKaBSKAP-046_2025-ttg-CP.pdf",
+    "bab": "II",
+    "halaman_pdf": [
+      76,
+      88
+    ],
+    "sha256": "45809d2c88a612f90ee5adbd60d71a8952527d6924c626d126ea6926ae3d3394"
+  },
+  "cp": [
+    {
+      "kode": "PP.A.PAN",
+      "fase": "A",
+      "kelas": [
+        1,
+        2
+      ],
+      "elemen": "Pancasila",
+      "deskripsi": "Mengenal bendera negara, lagu kebangsaan, simbol dan sila-sila Pancasila dalam lambang negara Garuda Pancasila dan simbol Pancasila beserta sila-sila Pancasila; menerapkan nilai-nilai Pancasila di lingkungan keluarga.",
+      "halaman_pdf": [
+        82,
+        82
+      ]
+    },
+    {
+      "kode": "PP.A.UUD",
+      "fase": "A",
+      "kelas": [
+        1,
+        2
+      ],
+      "elemen": "Undang-Undang Dasar Negara Republik Indonesia Tahun 1945",
+      "deskripsi": "Mengenal aturan di lingkungan keluarga; menunjukkan dan menceritakan sikap mematuhi aturan di lingkungan keluarga.",
+      "halaman_pdf": [
+        82,
+        83
+      ]
+    },
+    {
+      "kode": "PP.A.BTI",
+      "fase": "A",
+      "kelas": [
+        1,
+        2
+      ],
+      "elemen": "Bhinneka Tunggal Ika",
+      "deskripsi": "Mengenal semboyan Bhinneka Tunggal Ika; mengidentifikasi dan menghargai identitas dirinya sesuai dengan jenis kelamin, hobi, bahasa, serta agama dan kepercayaan di lingkungan sekitar.",
+      "halaman_pdf": [
+        83,
+        83
+      ]
+    },
+    {
+      "kode": "PP.A.NKRI",
+      "fase": "A",
+      "kelas": [
+        1,
+        2
+      ],
+      "elemen": "Negara Kesatuan Republik Indonesia",
+      "deskripsi": "Mengenal karakteristik lingkungan tempat tinggal dan sekolah, sebagai bagian dari wilayah Negara Kesatuan Republik Indonesia; menceritakan dan mempraktikkan bekerja sama menjaga lingkungan sekitar dalam keberagaman.",
+      "halaman_pdf": [
+        83,
+        83
+      ]
+    },
+    {
+      "kode": "PP.B.PAN",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Pancasila",
+      "deskripsi": "Mengidentifikasi makna sila-sila Pancasila, dan penerapannya dalam kehidupan sehari-hari; mengenal karakter para perumus Pancasila; menunjukkan sikap bangga menjadi anak Indonesia yang memiliki bahasa Indonesia sebagai bahasa persatuan di lingkungan sekitar.",
+      "halaman_pdf": [
+        83,
+        83
+      ]
+    },
+    {
+      "kode": "PP.B.UUD",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Undang-Undang Dasar Negara Republik Indonesia Tahun 1945",
+      "deskripsi": "Mengidentifikasi dan melaksanakan aturan di sekolah dan lingkungan tempat tinggal; mengidentifikasi dan menerapkan hak yang didapat dan kewajiban sebagai anggota keluarga dan sebagai warga sekolah.",
+      "halaman_pdf": [
+        83,
+        83
+      ]
+    },
+    {
+      "kode": "PP.B.BTI",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Bhinneka Tunggal Ika",
+      "deskripsi": "Membedakan dan menghargai identitas, keluarga, dan teman-temannya sesuai budaya, suku bangsa, bahasa, agama dan kepercayaannya di lingkungan sekitar.",
+      "halaman_pdf": [
+        83,
+        84
+      ]
+    },
+    {
+      "kode": "PP.B.NKRI",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Negara Kesatuan Republik Indonesia",
+      "deskripsi": "Mengidentifikasi lingkungan tempat tinggal (RT, RW, desa atau kelurahan, dan kecamatan) sebagai bagian dari wilayah Negara Kesatuan Republik Indonesia; menunjukkan perilaku bekerja sama dalam berbagai bentuk keberagaman suku bangsa, sosial, dan budaya di Indonesia yang terikat persatuan dan kesatuan di lingkungan sekitar.",
+      "halaman_pdf": [
+        84,
+        84
+      ]
+    },
+    {
+      "kode": "PP.C.PAN",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Pancasila",
+      "deskripsi": "Memahami kronologi sejarah kelahiran Pancasila; meneladani sikap para perumus Pancasila dan menerapkan di lingkungan masyarakat; menghubungkan sila-sila dalam Pancasila sebagai suatu kesatuan yang utuh; menguraikan makna nilai-nilai Pancasila sebagai dasar negara, dan pandangan hidup bangsa.",
+      "halaman_pdf": [
+        84,
+        84
+      ]
+    },
+    {
+      "kode": "PP.C.UUD",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Undang-Undang Dasar Negara Republik Indonesia Tahun 1945",
+      "deskripsi": "Mengimplementasikan bentuk-bentuk norma, hak, dan kewajiban dalam kedudukannya sebagai warga negara; mengenal Pembukaan Undang-Undang Dasar Negara Republik Indonesia tahun 1945; mempraktikkan musyawarah untuk membuat kesepakatan dan aturan bersama, serta menerapkannya dalam lingkungan keluarga dan sekolah.",
+      "halaman_pdf": [
+        84,
+        84
+      ]
+    },
+    {
+      "kode": "PP.C.BTI",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Bhinneka Tunggal Ika",
+      "deskripsi": "Menyajikan hasil identifikasi sikap menghormati, menjaga, dan melestarikan keberagaman budaya sesuai semboyan dalam bingkai Bhinneka Tunggal Ika di lingkungan sekitar.",
+      "halaman_pdf": [
+        84,
+        85
+      ]
+    },
+    {
+      "kode": "PP.C.NKRI",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Negara Kesatuan Republik Indonesia",
+      "deskripsi": "Mengenal wilayahnya dalam konteks kabupaten/kota, dan provinsi sebagai bagian dari wilayah Negara Kesatuan Republik Indonesia; menunjukkan perilaku gotong royong untuk menjaga persatuan di lingkungan sekolah dan sekitar sebagai wujud bela negara.",
+      "halaman_pdf": [
+        85,
+        85
+      ]
+    },
+    {
+      "kode": "PP.D.PAN",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Pancasila",
+      "deskripsi": "Memahami sejarah kelahiran Pancasila; memahami kedudukan Pancasila sebagai dasar negara, pandangan hidup bangsa, dan ideologi negara serta penerapannya dalam kehidupan sehari-hari; memahami makna keterkaitan Pancasila dengan Undang-Undang Dasar Negara Republik Indonesia Tahun 1945, Bhinneka Tunggal Ika, dan Negara Kesatuan Republik Indonesia.",
+      "halaman_pdf": [
+        85,
+        85
+      ]
+    },
+    {
+      "kode": "PP.D.UUD",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Undang-Undang Dasar Negara Republik Indonesia Tahun 1945",
+      "deskripsi": "Menerapkan norma dan aturan; memahami tata urutan peraturan perundang-undangan yang berlaku di Indonesia; menggunakan hak dan menerapkan kewajiban sebagai warga negara; memahami sejarah, fungsi, dan kedudukan Undang-Undang Dasar Negara Republik Indonesia Tahun 1945; mempraktikkan kemerdekaan berpendapat sebagai warga negara dalam era keterbukaan informasi.",
+      "halaman_pdf": [
+        85,
+        85
+      ]
+    },
+    {
+      "kode": "PP.D.BTI",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Bhinneka Tunggal Ika",
+      "deskripsi": "Mengidentifikasi keberagaman suku bangsa, agama dan kepercayaan, ras, dan antargolongan dalam bingkai Bhinneka Tunggal Ika dan menerima keberagaman dalam kehidupan bermasyarakat; memahami pentingnya pelestarian tradisi, kearifan lokal, dan budaya daerah sebagai identitas nasional; menumbuhkan sikap tanggung jawab dan berperan aktif melestarikan praktik tradisi, kearifan lokal, dan budaya daerah dalam masyarakat global.",
+      "halaman_pdf": [
+        85,
+        86
+      ]
+    },
+    {
+      "kode": "PP.D.NKRI",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Negara Kesatuan Republik Indonesia",
+      "deskripsi": "Memahami Proklamasi Kemerdekaan Republik Indonesia; memahami wilayah Negara Kesatuan Republik Indonesia dalam konteks wawasan nusantara; berpartisipasi aktif untuk menjaga keutuhan wilayah Negara Kesatuan Republik Indonesia.",
+      "halaman_pdf": [
+        86,
+        86
+      ]
+    },
+    {
+      "kode": "PP.E.PAN",
+      "fase": "E",
+      "kelas": [
+        10
+      ],
+      "elemen": "Pancasila",
+      "deskripsi": "Menganalisis cara pandang para perumus Pancasila tentang dasar negara; menganalisis kedudukan Pancasila sebagai dasar negara, pandangan hidup bangsa, dan ideologi negara.",
+      "halaman_pdf": [
+        86,
+        86
+      ]
+    },
+    {
+      "kode": "PP.E.UUD",
+      "fase": "E",
+      "kelas": [
+        10
+      ],
+      "elemen": "Undang-Undang Dasar Negara Republik Indonesia Tahun 1945",
+      "deskripsi": "Menerapkan perilaku taat hukum berdasarkan peraturan yang berlaku untuk mewujudkan harmoni dengan sesama manusia dan lingkungan; menganalisis tata urutan peraturan perundang - undangan di Indonesia; menganalisis makna kedudukan Pancasila sebagai sumber dari segala sumber hukum negara.",
+      "halaman_pdf": [
+        86,
+        86
+      ]
+    },
+    {
+      "kode": "PP.E.BTI",
+      "fase": "E",
+      "kelas": [
+        10
+      ],
+      "elemen": "Bhinneka Tunggal Ika",
+      "deskripsi": "Menyajikan makna semboyan Bhinneka Tunggal Ika sebagai modal sosial; dan memahami prinsip gotong royong sebagai perwujudan sistem ekonomi Pancasila yang inklusif dan berkeadilan.",
+      "halaman_pdf": [
+        87,
+        87
+      ]
+    },
+    {
+      "kode": "PP.E.NKRI",
+      "fase": "E",
+      "kelas": [
+        10
+      ],
+      "elemen": "Negara Kesatuan Republik Indonesia",
+      "deskripsi": "Memahami peran dan kedudukannya sebagai warga Negara Indonesia; memahami sistem pertahanan dan keamanan negara; menganalisis peran Indonesia dalam hubungan antarnegara; serta memahami nilai-nilai Pancasila dalam konteks pembangunan nasional.",
+      "halaman_pdf": [
+        87,
+        87
+      ]
+    },
+    {
+      "kode": "PP.F.PAN",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Pancasila",
+      "deskripsi": "Mendeskripsikan rumusan dan keterkaitan sila-sila dalam Pancasila; menganalisis peluang dan tantangan penerapan nilai-nilai Pancasila dalam kehidupan global dalam konteks Pancasila sebagai ideologi negara dan membiasakan perilaku yang sesuai dengan nilai-nilai Pancasila sebagai identitas nasional dalam kehidupan sehari-hari.",
+      "halaman_pdf": [
+        87,
+        87
+      ]
+    },
+    {
+      "kode": "PP.F.UUD",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Undang-Undang Dasar Negara Republik Indonesia Tahun 1945",
+      "deskripsi": "Menganalisis dinamika pemberlakuan Undang-Undang Dasar 1945; menunjukkan sikap demokratis berdasarkan Undang-Undang Dasar Negara Republik Indonesia Tahun 1945 dalam era keterbukaan informasi; menganalisis kasus pelanggaran hak dan pengingkaran kewajiban warga negara dan merumuskan solusi dari permasalahan tersebut sebagai upaya perlindungan hukum; menganalisis makna kesatuan Pancasila dengan Undang-Undang Dasar Negara Republik Indonesia Tahun 1945.",
+      "halaman_pdf": [
+        87,
+        88
+      ]
+    },
+    {
+      "kode": "PP.F.BTI",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Bhinneka Tunggal Ika",
+      "deskripsi": "Menganalisis potensi konflik dan memberi solusi yang berkeadilan terhadap permasalahan keberagaman di masyarakat; merancang kegiatan bersama dengan prinsip gotong royong dalam praktik hidup sehari-hari.",
+      "halaman_pdf": [
+        88,
+        88
+      ]
+    },
+    {
+      "kode": "PP.F.NKRI",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Negara Kesatuan Republik Indonesia",
+      "deskripsi": "Mendemonstrasikan praktik demokrasi berlandaskan Pancasila dalam kehidupan berbangsa dan bernegara; menganalisis dan merumuskan solusi terkait ancaman, tantangan, hambatan, dan gangguan (ATHG) yang dihadapi Indonesia; menganalisis sistem pemerintahan Indonesia, dan peran lembaga-lembaga negara dalam bidang politik, ekonomi, sosial, budaya, pertahanan dan keamanan.",
+      "halaman_pdf": [
+        88,
+        88
+      ]
+    }
+  ]
+}

@@ -216,6 +216,28 @@ const teacherGuide = [
           'periksa pratinjau pembagian halaman sebelum menyimpan.',
       GuideArt.icon(Icons.content_paste),
     ),
+    GuidePage(
+      'Materi dari kurikulum',
+      'Tekan Buat materi dari kurikulum, lalu pilih mata pelajaran, kelas, '
+          'elemen Capaian Pembelajaran, dan panjang materi. AI menyusun draf '
+          'materi baru tanpa gambar. Periksa isinya sebelum terbit.',
+      GuideArt.icon(Icons.school_outlined),
+    ),
+    GuidePage(
+      'Buku teks resmi',
+      'Di layar Unggah materi atau setelah memilih kelas di Buat materi dari '
+          'kurikulum, buka tautan buku di SIBI, unduh PDF buku siswa, lalu '
+          'unggah lewat Unggah materi.',
+      GuideArt.icon(Icons.open_in_new),
+    ),
+    GuidePage(
+      'Bank materi',
+      'Tekan Bank materi di halaman kelas untuk mencari materi guru lain '
+          'menurut mata pelajaran, kelas, elemen, atau kata kunci, lalu Salin '
+          'ke kelas. Materimu yang sudah terbit bisa dibagikan lewat Bagikan '
+          'ke bank materi di Kelola materi.',
+      GuideArt.icon(Icons.library_books_outlined),
+    ),
   ]),
   GuideChapter('Buat soal', Icons.edit_outlined, [
     GuidePage(

@@ -16,6 +16,7 @@ import 'question_form_screen.dart';
 import 'quiz_schedule_screen.dart';
 import 'results_screen.dart';
 import 'section_text_screen.dart';
+import 'share_to_bank_screen.dart';
 
 /// Data editor: materi beserta soal tersimpan pre-test dan post-test, dan
 /// gambarnya.
@@ -87,6 +88,15 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       TestKind.pre: quizzes[0],
       TestKind.post: quizzes[1],
     }, images);
+  }
+
+  Future<void> _shareToBank(LessonMaterial m) async {
+    final message = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => ShareToBankScreen(material: m)),
+    );
+    if (message == null || !mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => announce(message));
   }
 
   void _toast(String message) {
@@ -267,6 +277,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        if (m.aiNotice != null) ...[
+          AiNoticeCard(message: m.aiNotice!),
+          const SizedBox(height: 16),
+        ],
         if (m.hiddenImages > 0) ...[
           HiddenImagesWarning(material: m),
           const SizedBox(height: 16),
@@ -384,6 +398,16 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
             ),
           ),
         ),
+        if (m.published)
+          ListRow(
+            icon: Icons.share_outlined,
+            title: 'Bagikan ke bank materi',
+            subtitle: 'Guru lain bisa membaca dan menyalinnya',
+            semanticLabel:
+                'Bagikan ${m.title} ke bank materi. Guru lain bisa membaca '
+                'dan menyalinnya',
+            onTap: () => _shareToBank(m),
+          ),
         ListRow(
           icon: Icons.insights_outlined,
           title: 'Hasil siswa',
@@ -722,4 +746,29 @@ class _DeleteDraftConfirmDialogState extends State<DeleteDraftConfirmDialog> {
       ],
     );
   }
+}
+
+/// Peringatan untuk materi yang disusun AI. Tampil paling atas dan dibaca
+/// pertama oleh TalkBack, supaya guru memeriksa isinya sebelum terbit.
+class AiNoticeCard extends StatelessWidget {
+  const AiNoticeCard({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: message,
+    excludeSemantics: true,
+    child: AppCard(
+      color: AppColors.highlight,
+      child: Row(
+        children: [
+          const Icon(Icons.auto_awesome, color: AppColors.primary),
+          const SizedBox(width: 12),
+          Expanded(child: Text(message, style: AppType.bodyMedium)),
+        ],
+      ),
+    ),
+  );
 }

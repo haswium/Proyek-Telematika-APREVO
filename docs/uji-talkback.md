@@ -599,6 +599,62 @@ Siapkan materi tempel teks dan kuis berisi rumus, misalnya halaman
 | 35.7 | Lihat ulang jawaban dan pembahasan (setelah tenggat) | Pembahasan: "3 pangkat dua tambah 4 pangkat dua sama dengan 9 tambah 16 sama dengan 25", tanpa simbol yang dibaca sebagai tanda baca | | |
 | 35.8 | Guru: unggah foto rumus dan buat soal matematika dengan AI | Rumus tetap ada di teks halaman dengan simbol (x², 1/2, √). Kunci soal hitungan benar, pembahasan menunjukkan langkah hitung | | |
 
+## 36. Materi dari kurikulum (guru)
+
+Siapkan akun guru dengan satu kelas, dan pastikan migrasi
+`010_bank_materi.sql` sudah dijalankan dan kunci Gemini terisi di backend.
+Uji dengan TalkBack di HP, lalu ulangi 36.1 sampai 36.6 dengan NVDA di versi
+web (Tab, panah, Enter, Spasi).
+
+| No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 36.1 | Di halaman kelas, buka "Buat materi dari kurikulum" | Judul "Buat materi dari kurikulum" dibaca sebagai judul. Bagian "1. Mata pelajaran" berisi pilihan seperti tombol radio | | |
+| 36.2 | Pilih Matematika | Terdengar label utuh "Matematika. Kelas 1 sampai 12" dan status tidak dicentang, lalu setelah dipilih "Matematika dipilih. Berikutnya pilih kelas." Bagian "2. Kelas" muncul tepat di bawahnya | | |
+| 36.3 | Pilih Kelas 7 | "Kelas 7. Fase D", lalu "5 elemen Capaian Pembelajaran Matematika kelas 7. Pilih satu." Kartu "Buku teks resmi Matematika kelas 7" muncul | | |
+| 36.4 | Pilih Kelas 11 | Subjudul pilihan "Fase E dan F", dan elemen dari kedua fase muncul | | |
+| 36.5 | Pilih elemen Aljabar | Kartu "Capaian Pembelajaran Aljabar, Fase D" berisi deskripsi CP dan sumber "Keputusan Kepala BSKAP Nomor 046/H/KR/2025". Simbol matematika dibacakan sebagai kata | | |
+| 36.6 | Pilih panjang Singkat, isi topik, tekan "Buat materi dengan AI" | Status dibacakan: "Meminta AI menyusun materi", lalu langkahnya, lalu "Selesai: N halaman. Materi draf ... dibuat AI berdasarkan CP MAT.D.ALJ. Periksa kembali isinya sebelum terbit." Fokus pindah ke status | | |
+| 36.7 | Tekan "Lanjut periksa materi, jadwal, dan soal" | Editor terbuka. Hal pertama yang dibaca setelah judul layar: "Dibuat AI berdasarkan CP MAT.D.ALJ, periksa kembali sebelum terbit." | | |
+| 36.8 | Baca halaman materi | Tiap halaman punya judul, penjelasan, contoh, dan halaman terakhir "Ringkasan". Tidak ada kalimat "lihat gambar". Rumus dibacakan sebagai kata | | |
+| 36.9 | Buat soal dengan AI dari materi ini | Draf soal terbentuk seperti materi lain | | |
+| 36.10 | Matikan internet di backend atau kosongkan kunci Gemini, lalu buat materi lagi | Pesan error dibacakan, tombol bisa ditekan lagi, tidak ada draf kosong yang tertinggal di daftar materi | | |
+| 36.11 | Siswa membuka materi ini setelah terbit | Siswa tidak melihat atau mendengar tanda "Dibuat AI" | | |
+
+## 37. Buku teks resmi (SIBI)
+
+| No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 37.1 | Di layar kurikulum setelah memilih kelas, fokus ke kartu "Buku teks resmi" | Judul kartu dibaca sebagai judul. Tautan dibaca "Buku teks Matematika kelas 7 di SIBI. Membuka browser", dengan peran tautan | | |
+| 37.2 | Ketuk dua kali tautan | "Membuka ... di browser." Browser terbuka di halaman pencarian SIBI dengan kata kunci "Matematika Kelas VII" dan saringan Kurikulum Merdeka | | |
+| 37.3 | Ulangi untuk Bahasa Inggris kelas 4 dan IPAS kelas 5 | Hasil pencarian SIBI memuat buku yang sesuai. Catat mapel yang hasilnya kosong atau salah | | |
+| 37.4 | Kembali ke APREVO | Layar kurikulum masih di pilihan yang sama | | |
+| 37.5 | Di layar Unggah materi, buka "Buku Teks Kurikulum Merdeka di SIBI" | Katalog SIBI terbuka. Petunjuk 3 langkah (buka, unduh PDF buku siswa, unggah) terbaca berurutan | | |
+
+## 38. Bank materi (guru)
+
+Siapkan dua akun guru, A dan B, masing-masing dengan satu kelas. Guru A punya
+satu materi yang sudah terbit. Uji dengan TalkBack di HP, lalu ulangi 38.4
+sampai 38.8 dengan NVDA di versi web.
+
+| No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 38.1 | Guru A: di Kelola materi yang sudah terbit, buka "Bagikan ke bank materi" | Layar "Bagikan ke bank materi". Materi dari kurikulum langsung terisi mata pelajaran, kelas, dan elemennya | | |
+| 38.2 | Materi draf | Baris "Bagikan ke bank materi" tidak ada | | |
+| 38.3 | Pilih mata pelajaran, kelas, elemen, isi deskripsi, tekan "Bagikan ke bank materi" | Kembali ke editor, terdengar "... masuk bank materi. Guru lain sekarang bisa menyalinnya." | | |
+| 38.4 | Guru B: di halaman kelas, buka "Bank materi" | Judul "Bank materi". Saringan dibaca "Mata pelajaran: semua, tertutup", dan seterusnya. Judul hasil "1 materi ditemukan." | | |
+| 38.5 | Buka saringan mata pelajaran, pilih Matematika | "Matematika dipilih", lalu jumlah hasil diumumkan, misalnya "1 materi ditemukan." Judul saringan berubah menjadi "Mata pelajaran: Matematika" | | |
+| 38.6 | Ketik kata kunci yang tidak ada, tekan Cari | "Tidak ada materi yang cocok." | | |
+| 38.7 | Fokus ke satu hasil | Satu label utuh: "Judul. Matematika kelas 7, Aljabar. Oleh Bu Rina. Dipakai N kali. M halaman." Tidak ada email | | |
+| 38.8 | Buka hasil, lalu "Baca isi" | Isi dibaca per halaman dengan tombol Halaman sebelumnya dan Halaman berikutnya, tanpa geser | | |
+| 38.9 | Kembali, tekan "Salin ke kelas ..." | Pesan dibacakan: "... disalin ke kelas ... sebagai draf. Salinan ini bisa kamu ubah tanpa mengubah aslinya." Tombol berganti "Buka materi salinan" | | |
+| 38.10 | Buka salinan, ubah teks satu halaman | Tersimpan. Guru A membuka entri bank: isinya tidak berubah. Jumlah "Dipakai" bertambah satu | | |
+| 38.11 | Guru B membuka entri milik Guru A | Tombol "Ubah info", "Perbarui isi dari materi asli", dan "Tarik dari bank" tidak ada | | |
+| 38.12 | Guru A: buka entrinya, "Ubah info", ganti kelas dan elemen, simpan | "Info ... disimpan." dibacakan | | |
+| 38.13 | Guru A: ubah materi aslinya, lalu "Perbarui isi dari materi asli" | "Isi ... diperbarui dari materi asli." Isi bank sekarang sama dengan materi asli | | |
+| 38.14 | Guru A: "Tarik dari bank" | Dialog "Tarik dari bank?" dibaca dengan judulnya (bukan "Peringatan"). Fokus awal di Batal | | |
+| 38.15 | Pilih Batal, lalu ulangi dan pilih "Tarik dari bank" | Batal tidak mengubah apa pun. Setelah ditarik, kembali ke daftar dan terdengar "Materi ... ditarik dari bank." Entri hilang dari hasil | | |
+| 38.16 | Guru B membuka salinannya | Salinan masih ada dan bisa dibaca | | |
+
 ## Tanpa TalkBack
 
 Matikan TalkBack, lalu ulangi beberapa langkah ini. APREVO tidak punya
