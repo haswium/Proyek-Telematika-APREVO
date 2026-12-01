@@ -14,6 +14,10 @@ Repo ini publik. Jangan menulis kunci, kata sandi, atau keystore di repo.
   (private) beserta policy-nya, jadi bucket itu tidak perlu dibuat manual.
   Jalankan migrasi ini **sebelum** backend yang memuat unggah semua format
   di-deploy; tanpa kolom barunya, unggah lewat tombol "Unggah materi" gagal.
+- `010_bank_materi.sql` menambah kolom materi dari kurikulum (AI) dan tabel bank
+  materi. Jalankan sebelum backend dengan fitur itu di-deploy; tanpa migrasi ini
+  "Buat materi dari kurikulum" dan "Bank materi" menjawab 503 dengan pesan yang
+  menyebut migrasi 010. Fitur lain tetap jalan.
 
 ## 2. Buat akun Render dan sambungkan repo
 
