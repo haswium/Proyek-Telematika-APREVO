@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config/app_version.dart';
 import '../config/api_config.dart';
 import '../data/app_store.dart';
 import '../services/announce.dart';
@@ -183,7 +184,8 @@ class AboutAprevoRow extends StatefulWidget {
 }
 
 class _AboutAprevoRowState extends State<AboutAprevoRow> {
-  static const String _about = 'APREVO, aplikasi belajar untuk siswa tunanetra.';
+  static const String _about =
+      'APREVO, aplikasi belajar untuk siswa tunanetra. $kAppVersionLabel.';
 
   /// Lebih longgar dari biasanya, karena TalkBack memakai ketukan dua kali.
   static const Duration _maxGap = Duration(seconds: 5);
@@ -217,6 +219,7 @@ class _AboutAprevoRowState extends State<AboutAprevoRow> {
   Widget build(BuildContext context) => ListRow(
     icon: Icons.info_outline,
     title: 'Tentang APREVO',
+    subtitle: kAppVersionLabel,
     onTap: _tapped,
   );
 }
