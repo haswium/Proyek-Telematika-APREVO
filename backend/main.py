@@ -54,6 +54,7 @@ from pdf_sections import (
 )
 from ai_client import GeminiKeyMissing, gemini_client
 from text_material import MAX_PAGES, MAX_TEXT_LENGTH, preview_of, split_pasted_text
+import ai_materi
 import curriculum
 from ai_media import read_photo, transcribe_audio
 from converters import ConversionError, Converted, PageBuilder, require_content
@@ -2657,6 +2658,122 @@ def run_conversion(material, detected, path: Path, teacher_id):
         path.unlink(missing_ok=True)
 
 
+# ---- Materi dari kurikulum (AI) ------------------------------------------------
+#
+# Gemini menyusun materi baru dari satu CP (ai_materi.py). Memakai jalur
+# konversi yang sama dengan unggah file: materi draf berstatus "processing",
+# background job satu per satu, dan status dipantau lewat
+# GET /teacher/materials/{id}/conversion.
+
+CURRICULUM_STEP = "Menyusun materi dengan AI dari Capaian Pembelajaran. Bisa sampai satu menit."
+MIGRATION_010_MISSING = (
+    "Server belum siap membuat materi dari kurikulum: database belum memuat "
+    "migrasi 010_bank_materi.sql. Hubungi pengelola server."
+)
+
+
+class CurriculumMaterialRequest(BaseModel):
+    subject_id: str
+    cp_kode: str
+    panjang: Literal["singkat", "sedang", "lengkap"] = "sedang"
+    topik: Optional[str] = Field(default=None, max_length=ai_materi.MAX_TOPIC_LENGTH)
+    # Kosong: judul dari AI.
+    judul: Optional[str] = Field(default=None, max_length=200)
+
+
+def curriculum_placeholder_title(cp) -> str:
+    return f"{cp.mapel_nama} Fase {cp.fase}: {cp.elemen}"
+
+
+@app.post("/teacher/materials/curriculum", status_code=202)
+def create_curriculum_material(
+    data: CurriculumMaterialRequest,
+    background_tasks: BackgroundTasks,
+    auth=Depends(require_teacher),
+):
+    teacher_id = auth["user_id"]
+    get_owned_subject(data.subject_id, teacher_id)
+    cp = curriculum.CP_BY_CODE.get(data.cp_kode)
+    if cp is None:
+        raise HTTPException(status_code=404, detail="Capaian Pembelajaran tidak ditemukan")
+    require_gemini()
+    custom_title = " ".join((data.judul or "").split())
+    try:
+        material = (
+            supabase_admin.table("materials")
+            .insert(
+                {
+                    "title": custom_title or curriculum_placeholder_title(cp),
+                    "file_url": "",
+                    "teacher_id": teacher_id,
+                    "subject_id": data.subject_id,
+                    "is_published": False,
+                    "source_type": "curriculum",
+                    "conversion_status": "processing",
+                    "conversion_step": STEP_WAITING,
+                    "curriculum_cp_kode": cp.kode,
+                    "ai_generated": True,
+                }
+            )
+            .execute()
+        ).data[0]
+    except APIError as error:
+        if is_missing_column(error) or "materials_source_type_check" in str(
+            error.message or ""
+        ):
+            raise HTTPException(status_code=503, detail=MIGRATION_010_MISSING) from None
+        raise
+    background_tasks.add_task(
+        run_curriculum_material,
+        material,
+        cp,
+        data.panjang,
+        data.topik or "",
+        teacher_id,
+        keep_title=bool(custom_title),
+    )
+    return {
+        "material": {**material, "section_count": 0},
+        "conversion": material_conversion(material),
+    }
+
+
+def run_curriculum_material(material, cp, length, topic, teacher_id, keep_title):
+    material_id = material["id"]
+    try:
+        with CONVERSION_SEMAPHORE:
+            if not material_still_wanted(material):
+                return
+            set_conversion(material_id, step=CURRICULUM_STEP)
+            title, converted = ai_materi.generate_material(cp, length, topic)
+            if not material_still_wanted(material):
+                return
+            store_converted(material_id, teacher_id, converted, [])
+            changes = {
+                "conversion_status": "ready",
+                "conversion_step": conversion_summary(len(converted.sections), 0, []),
+                "conversion_error": None,
+            }
+            if not keep_title:
+                changes["title"] = title[:200]
+            supabase_admin.table("materials").update(changes).eq(
+                "id", material_id
+            ).execute()
+    except Exception as error:
+        if not isinstance(error, ConversionError):
+            logger.exception(
+                "KONVERSI_GAGAL materi kurikulum %s (%s): %s",
+                material_id,
+                cp.kode,
+                " ".join(str(error).split())[:300],
+            )
+        discard_partial(material_id, [], None)
+        try:
+            set_conversion(material_id, status="failed", step=None, error=conversion_failure(error))
+        except Exception:
+            logger.exception("Status gagal materi %s tidak tersimpan", material_id)
+
+
 def mark_interrupted_conversions():
     """File sementara hilang saat backend menyala ulang, jadi konversi yang
     tertinggal "processing" tidak bisa dilanjutkan."""
@@ -3031,6 +3148,9 @@ def list_teacher_subject_materials(subject_id: str, auth=Depends(require_teacher
                     for key in ("id", "title", "is_published", "created_at")
                 },
                 "source_type": material.get("source_type") or "pdf",
+                # Kolom migrasi 010. Materi dari AI ditandai di editor guru.
+                "ai_generated": bool(material.get("ai_generated")),
+                "curriculum_cp_kode": material.get("curriculum_cp_kode"),
                 "conversion": material_conversion(material),
                 "section_count": counts.get(material["id"], 0),
                 "hidden_image_count": (

@@ -216,6 +216,13 @@ const teacherGuide = [
           'periksa pratinjau pembagian halaman sebelum menyimpan.',
       GuideArt.icon(Icons.content_paste),
     ),
+    GuidePage(
+      'Materi dari kurikulum',
+      'Tekan Buat materi dari kurikulum, lalu pilih mata pelajaran, kelas, '
+          'elemen Capaian Pembelajaran, dan panjang materi. AI menyusun draf '
+          'materi baru tanpa gambar. Periksa isinya sebelum terbit.',
+      GuideArt.icon(Icons.school_outlined),
+    ),
   ]),
   GuideChapter('Buat soal', Icons.edit_outlined, [
     GuidePage(

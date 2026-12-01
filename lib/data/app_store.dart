@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, Supabase, User;
 
 import '../models/attendance.dart';
+import '../models/curriculum.dart';
 import '../models/material_file.dart';
 import '../models/models.dart';
 import '../models/pasted_text.dart';
@@ -530,6 +531,53 @@ class AppStore extends ChangeNotifier {
     return LessonMaterial.fromJson({
       ...material,
       'section_count': sections.length,
+    });
+  }
+
+  /// Mata pelajaran yang punya data Capaian Pembelajaran.
+  Future<List<CurriculumSubject>> curriculumSubjects() async {
+    final data = await api.get('/curriculum/subjects');
+    return [
+      for (final s in data['subjects'] as List? ?? const [])
+        CurriculumSubject.fromJson(s as Map<String, dynamic>),
+    ];
+  }
+
+  /// CP satu mata pelajaran untuk satu kelas. Satu kelas bisa punya CP dari
+  /// dua fase kalau dokumen resminya begitu.
+  Future<List<CurriculumCp>> curriculumCps(String mapel, int kelas) async {
+    final data = await api.get(
+      '/curriculum/cp?mapel=${Uri.encodeQueryComponent(mapel)}&kelas=$kelas',
+    );
+    final source = (data['sumber'] as Map?)?['nomor'] as String? ?? '';
+    return [
+      for (final cp in data['cp'] as List? ?? const [])
+        CurriculumCp.fromJson(cp as Map<String, dynamic>, source: source),
+    ];
+  }
+
+  /// Materi draf baru yang disusun AI dari satu CP. Server langsung
+  /// menjawab; penyusunan berjalan di latar belakang dan dipantau dengan
+  /// [materialConversion].
+  Future<LessonMaterial> createCurriculumMaterial(
+    Subject subject, {
+    required CurriculumCp cp,
+    required MaterialLength length,
+    String topic = '',
+    String title = '',
+  }) async {
+    final data = await api.post('/teacher/materials/curriculum', {
+      'subject_id': subject.id,
+      'cp_kode': cp.code,
+      'panjang': length.apiValue,
+      if (topic.trim().isNotEmpty) 'topik': topic.trim(),
+      if (title.trim().isNotEmpty) 'judul': title.trim(),
+    });
+    final material = data['material'] as Map<String, dynamic>? ?? const {};
+    notifyListeners();
+    return LessonMaterial.fromJson({
+      ...material,
+      'conversion': data['conversion'],
     });
   }
 

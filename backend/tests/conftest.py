@@ -51,6 +51,9 @@ DEFAULTS = {
         "conversion_step": None,
         "conversion_error": None,
         "audio_duration_seconds": None,
+        # Kolom dari migrasi 010.
+        "curriculum_cp_kode": None,
+        "ai_generated": False,
     },
 }
 
@@ -218,6 +221,8 @@ def no_gemini(monkeypatch):
     monkeypatch.setattr(main, "generate_quiz", blocked)
     monkeypatch.setattr(main, "read_photo", blocked)
     monkeypatch.setattr(main, "transcribe_audio", blocked)
+    # Materi dari kurikulum: tes ai_materi memasang Gemini tiruannya sendiri.
+    monkeypatch.setattr(main.ai_materi, "gemini_client", blocked)
     # Tanpa jeda antar panggilan, dan progres tidak terbawa antar tes.
     monkeypatch.setattr(main, "GEMINI_DELAY_SECONDS", 0)
     monkeypatch.setattr(main, "GEMINI_RATE_LIMIT_PAUSE_SECONDS", 0)

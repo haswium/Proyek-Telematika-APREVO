@@ -267,6 +267,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        if (m.aiNotice != null) ...[
+          AiNoticeCard(message: m.aiNotice!),
+          const SizedBox(height: 16),
+        ],
         if (m.hiddenImages > 0) ...[
           HiddenImagesWarning(material: m),
           const SizedBox(height: 16),
@@ -722,4 +726,29 @@ class _DeleteDraftConfirmDialogState extends State<DeleteDraftConfirmDialog> {
       ],
     );
   }
+}
+
+/// Peringatan untuk materi yang disusun AI. Tampil paling atas dan dibaca
+/// pertama oleh TalkBack, supaya guru memeriksa isinya sebelum terbit.
+class AiNoticeCard extends StatelessWidget {
+  const AiNoticeCard({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: message,
+    excludeSemantics: true,
+    child: AppCard(
+      color: AppColors.highlight,
+      child: Row(
+        children: [
+          const Icon(Icons.auto_awesome, color: AppColors.primary),
+          const SizedBox(width: 12),
+          Expanded(child: Text(message, style: AppType.bodyMedium)),
+        ],
+      ),
+    ),
+  );
 }

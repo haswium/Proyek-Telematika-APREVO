@@ -570,6 +570,8 @@ class LessonMaterial {
     this.hiddenImages = 0,
     this.quizzes = const [],
     this.conversion = const MaterialConversion(),
+    this.aiGenerated = false,
+    this.curriculumCode,
   });
 
   factory LessonMaterial.fromJson(Map<String, dynamic> json) => LessonMaterial(
@@ -583,6 +585,8 @@ class LessonMaterial {
     conversion: MaterialConversion.fromJson(
       json['conversion'] as Map<String, dynamic>?,
     ),
+    aiGenerated: json['ai_generated'] == true,
+    curriculumCode: json['curriculum_cp_kode'] as String?,
   );
 
   final String id;
@@ -598,6 +602,20 @@ class LessonMaterial {
   /// Status pengubahan file ke halaman (hanya untuk guru). Materi lama dan
   /// materi siswa selalu siap.
   final MaterialConversion conversion;
+
+  /// Materi disusun AI dari Capaian Pembelajaran [curriculumCode]. Hanya
+  /// dikirim untuk guru, supaya diperiksa sebelum terbit.
+  final bool aiGenerated;
+  final String? curriculumCode;
+
+  /// Peringatan untuk guru di editor materi, atau `null`.
+  String? get aiNotice {
+    if (!aiGenerated) return null;
+    final code = curriculumCode;
+    return code == null
+        ? 'Dibuat AI, periksa kembali sebelum terbit.'
+        : 'Dibuat AI berdasarkan CP $code, periksa kembali sebelum terbit.';
+  }
 
   QuizInfo? quiz(TestKind kind) {
     for (final q in quizzes) {
