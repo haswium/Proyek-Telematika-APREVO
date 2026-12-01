@@ -5559,3 +5559,611 @@ def mark_present(session_id: str, auth=Depends(require_student)):
             "marked_at": record["marked_at"],
         }
     }
+
+
+# ---- Bank materi bersama ----------------------------------------------------------
+#
+# Guru membagikan materi terbit ke bank sebagai salinan (snapshot): halaman,
+# gambar, dan file audio/video disalin ke tabel material_bank_* dan ke
+# folder bank/<entry_id>/ di Storage. Guru lain mencari, membaca, lalu
+# menyalin entri ke kelasnya sebagai draf baru dengan berkasnya sendiri,
+# jadi salinan bisa diubah tanpa mengubah bank dan sebaliknya. Hanya pemilik
+# entri yang bisa mengubah, memperbarui isi, atau menarik entrinya.
+# Migrasi 010_bank_materi.sql wajib.
+
+BANK_IMAGES_BUCKET = "material-images"
+BANK_RESULT_LIMIT = 50
+BANK_SEARCH_CONTENT_CHARS = 4000
+BANK_MIGRATION_MISSING = (
+    "Bank materi belum siap: database belum memuat migrasi 010_bank_materi.sql. "
+    "Hubungi pengelola server."
+)
+
+
+class BankShareRequest(BaseModel):
+    material_id: str
+    cp_kode: str
+    kelas: int = Field(ge=1, le=12)
+    title: Optional[str] = Field(default=None, max_length=200)
+    description: str = Field(default="", max_length=1000)
+
+
+class BankUpdateRequest(BaseModel):
+    cp_kode: Optional[str] = None
+    kelas: Optional[int] = Field(default=None, ge=1, le=12)
+    title: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    description: Optional[str] = Field(default=None, max_length=1000)
+
+
+class BankCopyRequest(BaseModel):
+    subject_id: str
+
+
+def bank_cp(cp_kode: str, kelas: int):
+    """CP yang dipilih harus ada dan berlaku untuk kelas itu."""
+    cp = curriculum.CP_BY_CODE.get(cp_kode)
+    if cp is None:
+        raise HTTPException(status_code=404, detail="Capaian Pembelajaran tidak ditemukan")
+    if kelas not in cp.kelas:
+        raise HTTPException(
+            status_code=422,
+            detail=f"CP {cp.kode} bukan untuk kelas {kelas}. Pilih elemen lain.",
+        )
+    return cp
+
+
+def bank_missing_migration(error) -> bool:
+    code = str(getattr(error, "code", "") or "")
+    text = str(getattr(error, "message", "") or error).lower()
+    return (
+        is_missing_column(error)
+        or code in ("42P01", "PGRST205")
+        or ("material_bank" in text and ("does not exist" in text or "schema cache" in text))
+    )
+
+
+def bank_query(run):
+    """Menjalankan query bank; tabel yang belum ada (migrasi 010 belum
+    dijalankan) dijawab 503 dengan pesan jelas."""
+    try:
+        return run()
+    except APIError as error:
+        if bank_missing_migration(error):
+            raise HTTPException(status_code=503, detail=BANK_MIGRATION_MISSING) from None
+        raise
+
+
+def bank_table(name):
+    return supabase_admin.table(name)
+
+
+def get_bank_entry(entry_id: str):
+    entry = bank_query(
+        lambda: (
+            bank_table("material_bank_entries")
+            .select("*")
+            .eq("id", entry_id)
+            .maybe_single()
+            .execute()
+            or EMPTY_RESPONSE
+        ).data
+    )
+    if entry is None or entry.get("withdrawn_at"):
+        raise HTTPException(status_code=404, detail="Materi bank tidak ditemukan")
+    return entry
+
+
+def get_owned_bank_entry(entry_id: str, teacher_id: str):
+    entry = get_bank_entry(entry_id)
+    if entry["owner_id"] != teacher_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Hanya pembuat materi ini yang bisa mengubah atau menariknya.",
+        )
+    return entry
+
+
+def bank_owner_names(owner_ids) -> dict:
+    """Nama pembuat saja, tanpa email. Nama yang berupa alamat email diganti
+    "Guru APREVO"."""
+    ids = sorted(set(owner_ids))
+    if not ids:
+        return {}
+    rows = (
+        supabase_admin.table("users").select("id, name").in_("id", ids).execute()
+    ).data or []
+    names = {}
+    for row in rows:
+        name = " ".join((row.get("name") or "").split())
+        names[row["id"]] = name if name and "@" not in name else "Guru APREVO"
+    return names
+
+
+def bank_summary(entry, names, teacher_id):
+    subject = curriculum.SUBJECTS.get(entry["mapel"])
+    return {
+        "id": entry["id"],
+        "title": entry["title"],
+        "description": entry.get("description") or "",
+        "mapel": entry["mapel"],
+        "mapel_nama": subject.nama if subject else entry["mapel"],
+        "kelas": entry["kelas"],
+        "cp_kode": entry["cp_kode"],
+        "elemen": entry["elemen"],
+        "owner_name": names.get(entry["owner_id"], "Guru APREVO"),
+        "is_mine": entry["owner_id"] == teacher_id,
+        "use_count": entry.get("use_count") or 0,
+        "page_count": entry.get("page_count") or 0,
+        "source_type": entry.get("source_type") or "pdf",
+        "ai_generated": bool(entry.get("ai_generated")),
+        "created_at": entry.get("created_at"),
+        "updated_at": entry.get("updated_at"),
+    }
+
+
+def bank_search_text(title, description, cp, sections) -> str:
+    content = " ".join(plain_text(s.get("content") or "") for s in sections)
+    parts = [
+        title,
+        description,
+        cp.mapel_nama,
+        cp.elemen,
+        cp.kode,
+        " ".join(s.get("title") or "" for s in sections),
+        content[:BANK_SEARCH_CONTENT_CHARS],
+    ]
+    return " ".join(" ".join(parts).lower().split())
+
+
+def storage_extension(path: str) -> str:
+    name = path.rsplit("/", 1)[-1]
+    return name.rsplit(".", 1)[-1] if "." in name else "bin"
+
+
+def snapshot_images(rows, prefix, copied):
+    """Menyalin gambar ke `prefix`/images/ dan mengembalikan baris gambar baru
+    (tanpa kolom pemilik). Path yang sudah disalin dicatat di `copied`
+    [(bucket, path)] supaya bisa dibersihkan kalau langkah lain gagal."""
+    images = []
+    for row in rows:
+        path = f"{prefix}/images/{row['image_key']}.{storage_extension(row['image_url'])}"
+        supabase_admin.storage.from_(BANK_IMAGES_BUCKET).copy(row["image_url"], path)
+        copied.append((BANK_IMAGES_BUCKET, path))
+        images.append(
+            {
+                "image_key": row["image_key"],
+                "page_number": row.get("page_number"),
+                "image_url": path,
+                "description": row.get("description"),
+                "is_decorative": bool(row.get("is_decorative")),
+            }
+        )
+    return images
+
+
+def snapshot_source(source_path, prefix, copied):
+    """Menyalin file audio/video asli, kalau ada."""
+    if not source_path:
+        return None
+    path = f"{prefix}/source.{storage_extension(source_path)}"
+    supabase_admin.storage.from_(MATERIAL_FILES_BUCKET).copy(source_path, path)
+    copied.append((MATERIAL_FILES_BUCKET, path))
+    return path
+
+
+def remove_copied(copied):
+    for bucket in {bucket for bucket, _ in copied}:
+        try:
+            remove_from_storage(bucket, [path for b, path in copied if b == bucket])
+        except Exception:
+            logger.exception("Gagal membersihkan salinan berkas di %s", bucket)
+
+
+def material_section_rows(material_id):
+    return (
+        supabase_admin.table("material_sections")
+        .select("position, title, content, image_count")
+        .eq("material_id", material_id)
+        .order("position")
+        .execute()
+    ).data or []
+
+
+def bank_section_rows(entry_id):
+    return (
+        bank_table("material_bank_sections")
+        .select("id, position, title, content, image_count")
+        .eq("entry_id", entry_id)
+        .order("position")
+        .execute()
+    ).data or []
+
+
+def bank_image_rows(entry_id):
+    rows = (
+        bank_table("material_bank_images")
+        .select("id, image_key, page_number, image_url, description, is_decorative")
+        .eq("entry_id", entry_id)
+        .execute()
+    ).data or []
+    return sorted(rows, key=lambda row: (row.get("page_number") or 0, row["image_key"]))
+
+
+def shareable_material(material_id, teacher_id):
+    """Materi sendiri yang sudah terbit, selesai diproses, dan punya halaman."""
+    material = get_owned_material(material_id, teacher_id)
+    if material.get("subject_id"):
+        get_owned_subject(material["subject_id"], teacher_id)
+    if not material.get("is_published"):
+        raise HTTPException(
+            status_code=409,
+            detail="Terbitkan materi ini dulu sebelum membagikannya ke bank materi.",
+        )
+    if (material.get("conversion_status") or "ready") != "ready":
+        raise HTTPException(status_code=409, detail="Materi ini belum selesai diproses.")
+    sections = material_section_rows(material_id)
+    if not sections:
+        raise HTTPException(status_code=409, detail="Materi ini belum punya halaman.")
+    return material, sections
+
+
+def store_bank_content(entry_id, sections, images):
+    if sections:
+        bank_table("material_bank_sections").insert(
+            [
+                {
+                    "entry_id": entry_id,
+                    "position": position,
+                    "title": section.get("title") or "",
+                    "content": section.get("content") or "",
+                    "image_count": section.get("image_count") or 0,
+                }
+                for position, section in enumerate(sections, start=1)
+            ]
+        ).execute()
+    if images:
+        bank_table("material_bank_images").insert(
+            [{**image, "entry_id": entry_id} for image in images]
+        ).execute()
+
+
+def clear_bank_content(entry):
+    """Menghapus isi snapshot (baris dan berkas) satu entri."""
+    images = bank_image_rows(entry["id"])
+    remove_from_storage(
+        BANK_IMAGES_BUCKET, [row["image_url"] for row in images if row.get("image_url")]
+    )
+    if entry.get("source_path"):
+        remove_from_storage(MATERIAL_FILES_BUCKET, [entry["source_path"]])
+    bank_table("material_bank_images").delete().eq("entry_id", entry["id"]).execute()
+    bank_table("material_bank_sections").delete().eq("entry_id", entry["id"]).execute()
+
+
+def snapshot_material(entry_id, material, sections):
+    """Menyalin isi materi ke entri bank. Berkas yang sudah tersalin
+    dibersihkan kalau ada langkah yang gagal."""
+    copied: list = []
+    prefix = f"bank/{entry_id}"
+    try:
+        images = snapshot_images(material_image_rows(material["id"]), prefix, copied)
+        source_path = snapshot_source(material.get("source_path"), prefix, copied)
+        store_bank_content(entry_id, sections, images)
+    except Exception:
+        remove_copied(copied)
+        bank_table("material_bank_images").delete().eq("entry_id", entry_id).execute()
+        bank_table("material_bank_sections").delete().eq("entry_id", entry_id).execute()
+        raise
+    return source_path
+
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+
+@app.post("/teacher/bank", status_code=201)
+def share_to_bank(data: BankShareRequest, auth=Depends(require_teacher)):
+    teacher_id = auth["user_id"]
+    material, sections = shareable_material(data.material_id, teacher_id)
+    cp = bank_cp(data.cp_kode, data.kelas)
+    title = " ".join((data.title or "").split()) or material["title"]
+    description = " ".join(data.description.split())
+    active = bank_query(
+        lambda: (
+            bank_table("material_bank_entries")
+            .select("id")
+            .eq("source_material_id", material["id"])
+            .is_("withdrawn_at", "null")
+            .execute()
+        ).data
+        or []
+    )
+    if active:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Materi ini sudah ada di bank materi. Buka bank materi untuk "
+                "memperbarui isinya."
+            ),
+        )
+    entry = (
+        bank_table("material_bank_entries")
+        .insert(
+            {
+                "owner_id": teacher_id,
+                "source_material_id": material["id"],
+                "title": title,
+                "description": description,
+                "mapel": cp.mapel,
+                "kelas": data.kelas,
+                "cp_kode": cp.kode,
+                "elemen": cp.elemen,
+                "source_type": material.get("source_type") or "pdf",
+                "source_path": None,
+                "audio_duration_seconds": material.get("audio_duration_seconds"),
+                "ai_generated": bool(material.get("ai_generated")),
+                "page_count": len(sections),
+                "search_text": bank_search_text(title, description, cp, sections),
+                "use_count": 0,
+                "withdrawn_at": None,
+            }
+        )
+        .execute()
+    ).data[0]
+    try:
+        source_path = snapshot_material(entry["id"], material, sections)
+    except Exception as error:
+        logger.exception("Gagal menyalin materi %s ke bank", material["id"])
+        bank_table("material_bank_entries").delete().eq("id", entry["id"]).execute()
+        raise HTTPException(
+            status_code=500, detail="Materi belum masuk bank materi. Coba lagi."
+        ) from error
+    if source_path:
+        entry = (
+            bank_table("material_bank_entries")
+            .update({"source_path": source_path})
+            .eq("id", entry["id"])
+            .execute()
+        ).data[0]
+    return {"entry": bank_summary(entry, bank_owner_names([teacher_id]), teacher_id)}
+
+
+@app.get("/teacher/bank")
+def search_bank(
+    mapel: Optional[str] = None,
+    kelas: Optional[int] = Query(None, ge=1, le=12),
+    elemen: Optional[str] = None,
+    q: Optional[str] = Query(None, max_length=200),
+    mine: bool = False,
+    auth=Depends(require_teacher),
+):
+    """Materi di bank, disaring mata pelajaran, kelas, elemen CP, dan kata
+    kunci (semua kata harus ada di judul, deskripsi, elemen, atau isi).
+    Urut dari yang paling sering dipakai, lalu yang terbaru."""
+    teacher_id = auth["user_id"]
+
+    def run():
+        query = (
+            bank_table("material_bank_entries").select("*").is_("withdrawn_at", "null")
+        )
+        if mapel:
+            query = query.eq("mapel", mapel)
+        if kelas:
+            query = query.eq("kelas", kelas)
+        if mine:
+            query = query.eq("owner_id", teacher_id)
+        return query.execute().data or []
+
+    rows = bank_query(run)
+    wanted_element = " ".join((elemen or "").split()).lower()
+    words = (q or "").lower().split()
+    rows = [
+        row
+        for row in rows
+        if (not wanted_element or row["elemen"].lower() == wanted_element)
+        and all(word in (row.get("search_text") or "") for word in words)
+    ]
+    rows.sort(key=lambda row: str(row.get("updated_at") or ""), reverse=True)
+    rows.sort(key=lambda row: row.get("use_count") or 0, reverse=True)
+    total = len(rows)
+    rows = rows[:BANK_RESULT_LIMIT]
+    names = bank_owner_names(row["owner_id"] for row in rows)
+    return {
+        "total": total,
+        "entries": [bank_summary(row, names, teacher_id) for row in rows],
+    }
+
+
+@app.get("/teacher/bank/{entry_id}")
+def read_bank_entry(entry_id: str, auth=Depends(require_teacher)):
+    entry = get_bank_entry(entry_id)
+    sections = bank_section_rows(entry_id)
+    for section in sections:
+        section["content"] = normalize_content(section.get("content") or "")
+    return {
+        "entry": bank_summary(entry, bank_owner_names([entry["owner_id"]]), auth["user_id"]),
+        "sections": sections,
+        "images": [public_image(row) for row in bank_image_rows(entry_id)],
+    }
+
+
+@app.patch("/teacher/bank/{entry_id}")
+def update_bank_entry(entry_id: str, data: BankUpdateRequest, auth=Depends(require_teacher)):
+    teacher_id = auth["user_id"]
+    entry = get_owned_bank_entry(entry_id, teacher_id)
+    kelas = data.kelas or entry["kelas"]
+    cp = bank_cp(data.cp_kode or entry["cp_kode"], kelas)
+    title = " ".join((data.title or entry["title"]).split())
+    description = (
+        " ".join(data.description.split())
+        if data.description is not None
+        else entry.get("description") or ""
+    )
+    sections = bank_section_rows(entry_id)
+    updated = (
+        bank_table("material_bank_entries")
+        .update(
+            {
+                "title": title,
+                "description": description,
+                "mapel": cp.mapel,
+                "kelas": kelas,
+                "cp_kode": cp.kode,
+                "elemen": cp.elemen,
+                "search_text": bank_search_text(title, description, cp, sections),
+                "updated_at": now_iso(),
+            }
+        )
+        .eq("id", entry_id)
+        .execute()
+    ).data[0]
+    return {"entry": bank_summary(updated, bank_owner_names([teacher_id]), teacher_id)}
+
+
+@app.post("/teacher/bank/{entry_id}/refresh")
+def refresh_bank_entry(entry_id: str, auth=Depends(require_teacher)):
+    """Mengganti isi entri dengan isi terbaru materi asalnya."""
+    teacher_id = auth["user_id"]
+    entry = get_owned_bank_entry(entry_id, teacher_id)
+    if not entry.get("source_material_id"):
+        raise HTTPException(
+            status_code=409,
+            detail="Materi asal sudah dihapus, jadi isinya tidak bisa diperbarui.",
+        )
+    material, sections = shareable_material(entry["source_material_id"], teacher_id)
+    clear_bank_content(entry)
+    try:
+        source_path = snapshot_material(entry_id, material, sections)
+    except Exception as error:
+        logger.exception("Gagal memperbarui isi bank %s", entry_id)
+        bank_table("material_bank_entries").update(
+            {"source_path": None, "page_count": 0}
+        ).eq("id", entry_id).execute()
+        raise HTTPException(
+            status_code=500, detail="Isi materi bank belum diperbarui. Coba lagi."
+        ) from error
+    changes = {
+        "source_path": source_path,
+        "source_type": material.get("source_type") or "pdf",
+        "audio_duration_seconds": material.get("audio_duration_seconds"),
+        "ai_generated": bool(material.get("ai_generated")),
+        "page_count": len(sections),
+        "updated_at": now_iso(),
+    }
+    cp = curriculum.CP_BY_CODE.get(entry["cp_kode"])
+    if cp is not None:
+        changes["search_text"] = bank_search_text(
+            entry["title"], entry.get("description") or "", cp, sections
+        )
+    updated = (
+        bank_table("material_bank_entries").update(changes).eq("id", entry_id).execute()
+    ).data[0]
+    return {"entry": bank_summary(updated, bank_owner_names([teacher_id]), teacher_id)}
+
+
+@app.delete("/teacher/bank/{entry_id}")
+def withdraw_bank_entry(entry_id: str, auth=Depends(require_teacher)):
+    """Menarik entri dari bank. Isi snapshot dihapus; materi asal dan salinan
+    yang sudah dibuat guru lain tidak berubah."""
+    entry = get_owned_bank_entry(entry_id, auth["user_id"])
+    bank_table("material_bank_entries").update({"withdrawn_at": now_iso()}).eq(
+        "id", entry_id
+    ).execute()
+    try:
+        clear_bank_content(entry)
+        bank_table("material_bank_entries").update({"source_path": None}).eq(
+            "id", entry_id
+        ).execute()
+    except Exception:
+        # Entri sudah tidak tampil; sisa berkas tidak mengganggu guru.
+        logger.exception("Isi bank %s belum terhapus sepenuhnya", entry_id)
+    return {
+        "message": "Materi ditarik dari bank",
+        "entry_id": entry_id,
+        "title": entry["title"],
+    }
+
+
+@app.post("/teacher/bank/{entry_id}/copy", status_code=201)
+def copy_bank_entry(entry_id: str, data: BankCopyRequest, auth=Depends(require_teacher)):
+    """Menyalin entri bank ke kelas sendiri sebagai materi draf baru dengan
+    halaman, gambar, dan berkas sendiri."""
+    teacher_id = auth["user_id"]
+    entry = get_bank_entry(entry_id)
+    get_owned_subject(data.subject_id, teacher_id)
+    sections = bank_section_rows(entry_id)
+    if not sections:
+        raise HTTPException(status_code=409, detail="Materi bank ini tidak punya halaman.")
+    material = (
+        supabase_admin.table("materials")
+        .insert(
+            {
+                "title": entry["title"],
+                "file_url": "",
+                "teacher_id": teacher_id,
+                "subject_id": data.subject_id,
+                "is_published": False,
+                "source_type": entry.get("source_type") or "pdf",
+                "conversion_status": "ready",
+                "conversion_step": None,
+                "audio_duration_seconds": entry.get("audio_duration_seconds"),
+                "curriculum_cp_kode": entry["cp_kode"],
+                "ai_generated": bool(entry.get("ai_generated")),
+                "copied_from_bank_id": entry_id,
+            }
+        )
+        .execute()
+    ).data[0]
+    copied: list = []
+    prefix = f"{teacher_id}/{material['id']}"
+    try:
+        images = snapshot_images(bank_image_rows(entry_id), prefix, copied)
+        source_path = snapshot_source(entry.get("source_path"), prefix, copied)
+        supabase_admin.table("material_sections").insert(
+            [
+                {
+                    "material_id": material["id"],
+                    "position": section["position"],
+                    "title": section["title"],
+                    "content": section["content"],
+                    "image_count": section.get("image_count") or 0,
+                    "page_start": section["position"],
+                    "page_end": section["position"],
+                }
+                for section in sections
+            ]
+        ).execute()
+        if images:
+            supabase_admin.table("material_images").insert(
+                [
+                    {**image, "material_id": material["id"], "audio_url": None}
+                    for image in images
+                ]
+            ).execute()
+        if source_path:
+            supabase_admin.table("materials").update({"source_path": source_path}).eq(
+                "id", material["id"]
+            ).execute()
+            material["source_path"] = source_path
+    except Exception as error:
+        logger.exception("Gagal menyalin bank %s ke kelas", entry_id)
+        remove_copied(copied)
+        delete_rows("material_images", "material_id", [material["id"]], ())
+        delete_rows("material_sections", "material_id", [material["id"]], ())
+        delete_rows("materials", "id", [material["id"]], ())
+        raise HTTPException(
+            status_code=500, detail="Materi belum tersalin ke kelasmu. Coba lagi."
+        ) from error
+    # Baca lalu tulis: dua salinan yang benar-benar bersamaan bisa terhitung
+    # satu. Untuk angka "dipakai N kali" itu tidak masalah.
+    fresh = get_bank_entry(entry_id)
+    bank_table("material_bank_entries").update(
+        {"use_count": (fresh.get("use_count") or 0) + 1}
+    ).eq("id", entry_id).execute()
+    return {
+        "material": {
+            **material,
+            "section_count": len(sections),
+            "conversion": material_conversion(material),
+        },
+        "entry_id": entry_id,
+    }

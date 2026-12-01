@@ -12,6 +12,7 @@ import '../../widgets/playful.dart';
 import '../../widgets/reload_timer.dart';
 import '../../widgets/search_box.dart';
 import 'attendance_screen.dart';
+import 'bank_screen.dart';
 import 'curriculum_material_screen.dart';
 import 'generate_questions_screen.dart';
 import 'material_editor_screen.dart';
@@ -193,6 +194,17 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                         MaterialPageRoute(
                           builder: (_) =>
                               CurriculumMaterialScreen(subject: subject),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.library_books_outlined),
+                      label: const Text('Bank materi'),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => BankScreen(subject: subject),
                         ),
                       ),
                     ),

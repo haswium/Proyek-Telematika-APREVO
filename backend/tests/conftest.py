@@ -54,6 +54,7 @@ DEFAULTS = {
         # Kolom dari migrasi 010.
         "curriculum_cp_kode": None,
         "ai_generated": False,
+        "copied_from_bank_id": None,
     },
 }
 

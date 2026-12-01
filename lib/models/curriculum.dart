@@ -48,6 +48,7 @@ class CurriculumSubject {
 class CurriculumCp {
   const CurriculumCp({
     required this.code,
+    this.mapel = '',
     required this.subjectName,
     required this.fase,
     required this.kelas,
@@ -63,6 +64,7 @@ class CurriculumCp {
     String source = '',
   }) => CurriculumCp(
     code: '${json['kode'] ?? ''}',
+    mapel: '${json['mapel'] ?? ''}',
     subjectName: '${json['mapel_nama'] ?? ''}',
     fase: '${json['fase'] ?? ''}',
     kelas: _ints(json['kelas']),
@@ -74,6 +76,9 @@ class CurriculumCp {
 
   /// Kode buatan APREVO, misalnya `MAT.D.ALJ`.
   final String code;
+
+  /// Kunci mata pelajaran di backend, misalnya `matematika`.
+  final String mapel;
   final String subjectName;
   final String fase;
   final List<int> kelas;

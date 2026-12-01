@@ -230,6 +230,14 @@ const teacherGuide = [
           'unggah lewat Unggah materi.',
       GuideArt.icon(Icons.open_in_new),
     ),
+    GuidePage(
+      'Bank materi',
+      'Tekan Bank materi di halaman kelas untuk mencari materi guru lain '
+          'menurut mata pelajaran, kelas, elemen, atau kata kunci, lalu Salin '
+          'ke kelas. Materimu yang sudah terbit bisa dibagikan lewat Bagikan '
+          'ke bank materi di Kelola materi.',
+      GuideArt.icon(Icons.library_books_outlined),
+    ),
   ]),
   GuideChapter('Buat soal', Icons.edit_outlined, [
     GuidePage(
