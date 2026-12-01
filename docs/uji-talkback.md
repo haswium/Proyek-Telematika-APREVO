@@ -365,7 +365,7 @@ Uji dengan APK release (`docs/deploy.md`), bukan `flutter run`.
 | 25.8 | Guru: unggah PDF sebesar mungkin sampai 20 MB saat server sudah bangun | Berhasil tanpa spanduk. Cek menu Logs di Render: layanan tidak restart | | |
 | 25.9 | Ketuk dua kali "Tentang APREVO" | Terdengar penjelasan singkat APREVO beserta nomor versi | | |
 | 25.10 | Lanjutkan sampai 7 kali | Dari ketukan ke-4 terdengar "Ketuk 3 kali lagi untuk membuka menu pengembang". Ketukan ke-7 membuka "Menu pengembang" | | |
-| 25.11 | Fokus ke baris "Tentang APREVO" di Profil | Terdengar "Tentang APREVO. Versi 1.1.0 (build 2)", sama dengan `version` di `pubspec.yaml` | | |
+| 25.11 | Fokus ke baris "Tentang APREVO" di Profil | Terdengar "Tentang APREVO. Versi 1.2.0 (build 3)", sama dengan `version` di `pubspec.yaml` | | |
 | 25.12 | Pasang APK baru di atas APK lama tanpa uninstall | Terpasang sebagai update, akun tetap masuk, versi di Tentang APREVO berubah | | |
 | 25.13 | Lihat ikon di layar utama HP dan buka aplikasi | Ikon logo APREVO (huruf A pita) di atas ungu tua, tidak terpotong; nama "APREVO". Splash memakai logo yang sama di atas ungu tua, tanpa logo Flutter dan tanpa kilatan putih | | |
 | 25.14 | Android 13 ke atas: nyalakan Ikon bertema (Wallpaper & gaya) | Ikon APREVO ikut berwarna tema, bentuk huruf A tetap jelas | | |
