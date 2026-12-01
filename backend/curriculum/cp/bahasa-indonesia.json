@@ -1,0 +1,353 @@
+{
+  "mapel": "bahasa-indonesia",
+  "nama": "Bahasa Indonesia",
+  "sumber": {
+    "dokumen": "Keputusan Kepala Badan Standar, Kurikulum, dan Asesmen Pendidikan Kementerian Pendidikan Dasar dan Menengah Nomor 046/H/KR/2025 tentang Capaian Pembelajaran pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+    "nomor": "046/H/KR/2025",
+    "url": "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/KepKaBSKAP-046_2025-ttg-CP.pdf",
+    "bab": "III.1",
+    "halaman_pdf": [
+      88,
+      100
+    ],
+    "sha256": "45809d2c88a612f90ee5adbd60d71a8952527d6924c626d126ea6926ae3d3394"
+  },
+  "cp": [
+    {
+      "kode": "BIN.A.SIM",
+      "fase": "A",
+      "kelas": [
+        1,
+        2
+      ],
+      "elemen": "Menyimak",
+      "deskripsi": "Memahami informasi dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan) berupa percakapan yang berkaitan dengan diri, keluarga, dan/atau lingkungan sekitar; dan memahami pesan teks sastra berbentuk teks aural.",
+      "halaman_pdf": [
+        94,
+        94
+      ]
+    },
+    {
+      "kode": "BIN.A.BAC",
+      "fase": "A",
+      "kelas": [
+        1,
+        2
+      ],
+      "elemen": "Membaca dan Memirsa",
+      "deskripsi": "Membaca kata-kata sederhana dengan fasih dari bacaan dan/atau tayangan yang dipirsa tentang diri, keluarga, kesehatan, dan/atau lingkungan sekitar; dan memahami isi bacaan dan/atau tayangan yang dipirsa tentang diri, keluarga, kesehatan, dan/atau lingkungan sekitar.",
+      "halaman_pdf": [
+        94,
+        94
+      ]
+    },
+    {
+      "kode": "BIN.A.BIC",
+      "fase": "A",
+      "kelas": [
+        1,
+        2
+      ],
+      "elemen": "Berbicara dan Mempresentasikan",
+      "deskripsi": "Merespons dengan bertanya tentang sesuatu, menjawab, dan menanggapi komentar orang lain (teman, pendidik, dan/atau orang dewasa) dengan baik dan santun dalam suatu percakapan tentang diri, keluarga, kesehatan, dan/atau lingkungan sekitar; mengungkapkan perasaan dan gagasan secara lisan dengan atau tanpa bantuan gambar; dan menceritakan kembali isi berbagai tipe teks yang dibaca, dipirsa, atau didengar tentang diri, keluarga, kesehatan, dan/atau lingkungan sekitar.",
+      "halaman_pdf": [
+        94,
+        94
+      ]
+    },
+    {
+      "kode": "BIN.A.TUL",
+      "fase": "A",
+      "kelas": [
+        1,
+        2
+      ],
+      "elemen": "Menulis",
+      "deskripsi": "Menulis permulaan dengan benar di atas kertas dan/atau melalui media digital; mengembangkan tulisan tangan yang semakin baik; dan menulis berbagai tipe teks sederhana tentang diri, keluarga, dan/atau lingkungan sekitar dengan beberapa kalimat sederhana.",
+      "halaman_pdf": [
+        94,
+        95
+      ]
+    },
+    {
+      "kode": "BIN.B.SIM",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Menyimak",
+      "deskripsi": "Memahami ide pokok suatu informasi dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan memahami isi teks sastra berbentuk teks aural.",
+      "halaman_pdf": [
+        95,
+        95
+      ]
+    },
+    {
+      "kode": "BIN.B.BAC",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Membaca dan Memirsa",
+      "deskripsi": "Membaca kata-kata baru dengan fasih dari bacaan dan/atau tayangan yang dipirsa; dan memahami ide pokok, ide pendukung, pesan, dan informasi dalam teks sastra dan nonsastra berbentuk cetak dan/atau elektronik.",
+      "halaman_pdf": [
+        95,
+        95
+      ]
+    },
+    {
+      "kode": "BIN.B.BIC",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Berbicara dan Mempresentasikan",
+      "deskripsi": "Menyajikan pendapat dengan pilihan kata dan sikap tubuh/gestur yang sesuai, menggunakan volume dan intonasi yang tepat sesuai konteks; menanggapi diskusi sesuai tata cara; dan menceritakan kembali isi dan/atau informasi dari berbagai tipe teks yang dibaca, dipirsa, atau didengar.",
+      "halaman_pdf": [
+        95,
+        95
+      ]
+    },
+    {
+      "kode": "BIN.B.TUL",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Menulis",
+      "deskripsi": "Menulis berbagai tipe teks sederhana dengan rangkaian kalimat yang beragam; dan menggunakan kaidah kebahasaan dan kosakata baru yang memiliki makna denotatif untuk menulis teks sesuai dengan konteks.",
+      "halaman_pdf": [
+        95,
+        95
+      ]
+    },
+    {
+      "kode": "BIN.C.SIM",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Menyimak",
+      "deskripsi": "Menganalisis informasi dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan; dan menganalisis isi teks sastra berbentuk teks aural.",
+      "halaman_pdf": [
+        96,
+        96
+      ]
+    },
+    {
+      "kode": "BIN.C.BAC",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Membaca dan Memirsa",
+      "deskripsi": "Membaca kata-kata dengan berbagai pola kombinasi huruf dengan fasih dari bacaan dan/atau tayangan yang dipirsa; dan menganalisis informasi serta nilai-nilai dalam teks sastra dan nonsastra berwujud teks visual dan/atau audiovisual.",
+      "halaman_pdf": [
+        96,
+        96
+      ]
+    },
+    {
+      "kode": "BIN.C.BIC",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Berbicara dan Mempresentasikan",
+      "deskripsi": "Mempresentasikan gagasan dari berbagai tipe teks dengan efektif dan santun; dan menyampaikan perasaan berdasarkan fakta, imajinasi (dari diri sendiri dan orang lain) secara indah dan menarik dalam bentuk teks sastra dengan penggunaan kosakata secara kreatif.",
+      "halaman_pdf": [
+        96,
+        96
+      ]
+    },
+    {
+      "kode": "BIN.C.TUL",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Menulis",
+      "deskripsi": "Menulis berbagai tipe teks sederhana berdasarkan gagasan, hasil pengamatan, pengalaman, dan/atau imajinasi dengan rangkaian kalimat kompleks secara kreatif, menarik, dan/atau indah; dan menggunakan kaidah kebahasaan dan kosakata baru yang memiliki makna denotatif dan konotatif.",
+      "halaman_pdf": [
+        96,
+        96
+      ]
+    },
+    {
+      "kode": "BIN.D.SIM",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Menyimak",
+      "deskripsi": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural.",
+      "halaman_pdf": [
+        96,
+        97
+      ]
+    },
+    {
+      "kode": "BIN.D.BAC",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Membaca dan Memirsa",
+      "deskripsi": "Menganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.",
+      "halaman_pdf": [
+        97,
+        97
+      ]
+    },
+    {
+      "kode": "BIN.D.BIC",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Berbicara dan Mempresentasikan",
+      "deskripsi": "Mempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.",
+      "halaman_pdf": [
+        97,
+        97
+      ]
+    },
+    {
+      "kode": "BIN.D.TUL",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Menulis",
+      "deskripsi": "Menulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+      "halaman_pdf": [
+        97,
+        97
+      ]
+    },
+    {
+      "kode": "BIN.E.SIM",
+      "fase": "E",
+      "kelas": [
+        10
+      ],
+      "elemen": "Menyimak",
+      "deskripsi": "Mengevaluasi gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan mengevaluasi unsur intrinsik dan ekstrinsik teks sastra berbentuk teks aural.",
+      "halaman_pdf": [
+        98,
+        98
+      ]
+    },
+    {
+      "kode": "BIN.E.BAC",
+      "fase": "E",
+      "kelas": [
+        10
+      ],
+      "elemen": "Membaca dan Memirsa",
+      "deskripsi": "Mengevaluasi informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan gagasan dan perasaan (simpati, peduli, dan empati) dari berbagai tipe teks berwujud teks visual dan/atau audiovisual secara kreatif; mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain; dan membandingkan isi teks.",
+      "halaman_pdf": [
+        98,
+        98
+      ]
+    },
+    {
+      "kode": "BIN.E.BIC",
+      "fase": "E",
+      "kelas": [
+        10
+      ],
+      "elemen": "Berbicara dan Mempresentasikan",
+      "deskripsi": "Mempresentasikan gagasan, pandangan, arahan, dan/atau pesan berbagai tipe teks berbentuk monolog, dialog, dan/atau gelar wicara secara sistematis, kritis, dan/atau kreatif; dan mengungkapkan kepedulian dari berbagai tipe teks dan/atau teks multimodal secara kreatif.",
+      "halaman_pdf": [
+        98,
+        98
+      ]
+    },
+    {
+      "kode": "BIN.E.TUL",
+      "fase": "E",
+      "kelas": [
+        10
+      ],
+      "elemen": "Menulis",
+      "deskripsi": "Menulis gagasan, pandangan, arahan, pesan, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, dan kreatif; dan memublikasikan hasil karya di media cetak, elektronik, dan/atau digital.",
+      "halaman_pdf": [
+        98,
+        98
+      ]
+    },
+    {
+      "kode": "BIN.F.SIM",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Menyimak",
+      "deskripsi": "Mengevaluasi gagasan, perasaan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan mengapresiasi teks sastra berbentuk teks aural.",
+      "halaman_pdf": [
+        99,
+        99
+      ]
+    },
+    {
+      "kode": "BIN.F.BAC",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Membaca dan Memirsa",
+      "deskripsi": "Mengevaluasi informasi berupa gagasan, perasaan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat berdasarkan kaidah logika berpikir; merefleksi gagasan dan pandangan berdasarkan kaidah logika berpikir dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengapresiasi berbagai tipe teks berwujud teks visual dan/atau audiovisual.",
+      "halaman_pdf": [
+        99,
+        99
+      ]
+    },
+    {
+      "kode": "BIN.F.BIC",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Berbicara dan Mempresentasikan",
+      "deskripsi": "Mempresentasikan gagasan, perasaan, pandangan, arahan, pesan, dan/atau kreativitas berbahasa dalam berbagai tipe teks berbentuk monolog, dialog, dan/atau gelar wicara dan/atau berbagai tipe teks secara logis, sistematis, kritis, dan kreatif sesuai dengan norma kesopanan dan budaya Indonesia; menyajikan karya sastra secara kreatif dan menarik; dan mempertahankan hasil penelitian dengan argumentasi.",
+      "halaman_pdf": [
+        99,
+        99
+      ]
+    },
+    {
+      "kode": "BIN.F.TUL",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Menulis",
+      "deskripsi": "Menulis gagasan, pandangan, imajinasi, dan/atau pengetahuan metakognisi dalam berbagai tipe teks secara logis, kritis, dan kreatif; dan mempublikasikan hasil karya di media cetak, elektronik, dan/atau digital.",
+      "halaman_pdf": [
+        99,
+        100
+      ]
+    }
+  ]
+}

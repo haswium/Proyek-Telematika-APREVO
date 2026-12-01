@@ -5,6 +5,7 @@ from fastapi import (
     File,
     Form,
     HTTPException,
+    Query,
     UploadFile,
 )
 from fastapi.middleware.cors import CORSMiddleware
@@ -53,6 +54,7 @@ from pdf_sections import (
 )
 from ai_client import GeminiKeyMissing, gemini_client
 from text_material import MAX_PAGES, MAX_TEXT_LENGTH, preview_of, split_pasted_text
+import curriculum
 from ai_media import read_photo, transcribe_audio
 from converters import ConversionError, Converted, PageBuilder, require_content
 from converters.docx_material import convert_docx
@@ -2140,6 +2142,50 @@ def create_pasted_material(
             for row in sorted(saved, key=lambda row: row["position"])
         ],
     }
+
+
+# ---- Kurikulum (Capaian Pembelajaran) ---------------------------------------
+#
+# Data CP Kurikulum Merdeka dari curriculum/cp/*.json (lihat curriculum.py).
+# Hanya dibaca, tanpa database.
+
+
+def curriculum_subject(mapel: str):
+    subject = curriculum.SUBJECTS.get(mapel)
+    if subject is None:
+        raise HTTPException(status_code=404, detail="Mata pelajaran tidak ditemukan")
+    return subject
+
+
+@app.get("/curriculum/subjects")
+def curriculum_subjects(auth=Depends(require_teacher)):
+    return {"subjects": curriculum.subject_list()}
+
+
+@app.get("/curriculum/cp")
+def curriculum_cp_list(
+    mapel: str,
+    fase: Optional[Literal["A", "B", "C", "D", "E", "F"]] = None,
+    kelas: Optional[int] = Query(None, ge=1, le=12),
+    auth=Depends(require_teacher),
+):
+    """CP satu mata pelajaran, bisa disaring per fase atau kelas. Satu kelas
+    bisa punya CP dari dua fase kalau dokumen resminya begitu."""
+    subject = curriculum_subject(mapel)
+    return {
+        "mapel": subject.mapel,
+        "nama": subject.nama,
+        "sumber": subject.sumber,
+        "cp": [cp.as_dict() for cp in curriculum.find_cps(mapel, fase, kelas)],
+    }
+
+
+@app.get("/curriculum/cp/{kode}")
+def curriculum_cp_detail(kode: str, auth=Depends(require_teacher)):
+    cp = curriculum.CP_BY_CODE.get(kode)
+    if cp is None:
+        raise HTTPException(status_code=404, detail="Capaian Pembelajaran tidak ditemukan")
+    return {"cp": cp.as_dict(), "sumber": curriculum.SUBJECTS[cp.mapel].sumber}
 
 
 # ---- Unggah materi semua format ---------------------------------------------

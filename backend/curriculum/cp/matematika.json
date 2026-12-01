@@ -1,0 +1,419 @@
+{
+  "mapel": "matematika",
+  "nama": "Matematika",
+  "sumber": {
+    "dokumen": "Keputusan Kepala Badan Standar, Kurikulum, dan Asesmen Pendidikan Kementerian Pendidikan Dasar dan Menengah Nomor 046/H/KR/2025 tentang Capaian Pembelajaran pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+    "nomor": "046/H/KR/2025",
+    "url": "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/KepKaBSKAP-046_2025-ttg-CP.pdf",
+    "bab": "IV.1",
+    "halaman_pdf": [
+      106,
+      120
+    ],
+    "sha256": "45809d2c88a612f90ee5adbd60d71a8952527d6924c626d126ea6926ae3d3394"
+  },
+  "cp": [
+    {
+      "kode": "MAT.A.BIL",
+      "fase": "A",
+      "kelas": [
+        1,
+        2
+      ],
+      "elemen": "Bilangan",
+      "deskripsi": "Menunjukkan pemahaman dan memiliki intuisi bilangan (number sense) pada bilangan cacah sampai 100; membaca, menulis, menentukan nilai tempat, membandingkan, mengurutkan, serta melakukan komposisi (menyusun) dan dekomposisi (mengurai) bilangan; melakukan operasi penjumlahan dan pengurangan menggunakan benda-benda konkret yang banyaknya sampai 20; dan menunjukkan pemahaman pecahan sebagai bagian dari keseluruhan melalui konteks membagi sebuah benda atau kumpulan benda sama banyak (pecahan yang diperkenalkan adalah setengah dan seperempat).",
+      "halaman_pdf": [
+        111,
+        111
+      ]
+    },
+    {
+      "kode": "MAT.A.ALJ",
+      "fase": "A",
+      "kelas": [
+        1,
+        2
+      ],
+      "elemen": "Aljabar",
+      "deskripsi": "Menunjukan pemahaman makna simbol matematika \"=\" dalam suatu kalimat matematika yang terkait dengan penjumlahan dan pengurangan bilangan cacah sampai 20 menggunakan gambar. Murid dapat mengenali, meniru, dan melanjutkan pola bukan bilangan (misalnya, gambar, warna, bunyi/suara).",
+      "catatan": "Contoh bergambar di dokumen asli tidak disertakan.",
+      "halaman_pdf": [
+        111,
+        112
+      ]
+    },
+    {
+      "kode": "MAT.A.UKR",
+      "fase": "A",
+      "kelas": [
+        1,
+        2
+      ],
+      "elemen": "Pengukuran",
+      "deskripsi": "Membandingkan panjang dan berat benda secara langsung, dan membandingkan durasi waktu; mengukur dan mengestimasi panjang dan berat benda menggunakan satuan tidak baku.",
+      "halaman_pdf": [
+        112,
+        112
+      ]
+    },
+    {
+      "kode": "MAT.A.GEO",
+      "fase": "A",
+      "kelas": [
+        1,
+        2
+      ],
+      "elemen": "Geometri",
+      "deskripsi": "Mengenal berbagai bangun datar (segitiga, segiempat, segi banyak, lingkaran) dan bangun ruang (balok, kubus, kerucut, dan bola); melakukan komposisi (penyusunan) dan dekomposisi (penguraian) suatu bangun datar (segitiga, segiempat, dan segi banyak); dan menentukan posisi benda terhadap benda lain (kanan, kiri, depan belakang, bawah, atas).",
+      "halaman_pdf": [
+        112,
+        112
+      ]
+    },
+    {
+      "kode": "MAT.A.ADP",
+      "fase": "A",
+      "kelas": [
+        1,
+        2
+      ],
+      "elemen": "Analisis Data dan Peluang",
+      "deskripsi": "Mengurutkan, menyortir, mengelompokkan, membandingkan, dan menyajikan data dari banyak benda dengan menggunakan turus dan piktogram paling banyak 4 kategori.",
+      "halaman_pdf": [
+        112,
+        112
+      ]
+    },
+    {
+      "kode": "MAT.B.BIL",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Bilangan",
+      "deskripsi": "Memiliki pemahaman dan intuisi bilangan (number sense) pada bilangan cacah sampai 10.000; membaca, menulis, membandingkan, dan mengurutkan bilangan; menentukan dan menggunakan nilai tempat; melakukan komposisi dan dekomposisi bilangan cacah sampai 10.000. Murid dapat melakukan dan menyelesaikan masalah operasi bilangan penjumlahan dan pengurangan bilangan cacah sampai 1.000; melakukan dan menyelesaikan masalah operasi perkalian dan pembagian bilangan cacah sampai 100 dengan bantuan benda konkret, gambar dan simbol; mengenal kelipatan dan faktor. Murid dapat melakukan perbandingan dan pengurutan pecahan dengan pembilang satu dan antar pecahan dengan penyebut yang sama; mengenal dan dapat menerapkan pecahan senilai, memiliki intuisi pecahan dan desimal, serta dapat menentukan pecahan sebagai desimal dan persen.",
+      "halaman_pdf": [
+        112,
+        113
+      ]
+    },
+    {
+      "kode": "MAT.B.ALJ",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Aljabar",
+      "deskripsi": "Menemukan nilai yang tidak diketahui dalam kalimat matematika yang melibatkan penjumlahan dan pengurangan pada bilangan cacah sampai 100, dengan menggunakan sifat-sifat bilangan dan operasinya. Murid dapat mengidentifikasi, meniru, dan mengembangkan pola gambar atau objek sederhana dan pola bilangan membesar dan mengecil yang dapat melibatkan penjumlahan dan pengurangan pada bilangan cacah sampai 100.",
+      "halaman_pdf": [
+        113,
+        113
+      ]
+    },
+    {
+      "kode": "MAT.B.UKR",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Pengukuran",
+      "deskripsi": "Mengukur panjang dan berat benda menggunakan satuan baku; menentukan hubungan antar-satuan baku panjang (cm, m) dan antar-satuan berat (g, kg); serta mengukur dan mengestimasi luas dan volume menggunakan satuan tidak baku dan satuan baku berupa bilangan cacah.",
+      "halaman_pdf": [
+        113,
+        114
+      ]
+    },
+    {
+      "kode": "MAT.B.GEO",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Geometri",
+      "deskripsi": "Mendeskripsikan ciri berbagai bentuk bangun datar (segiempat, segitiga, segi banyak); menyusun (komposisi) dan mengurai (dekomposisi) berbagai bangun datar dengan lebih dari satu cara jika memungkinkan.",
+      "halaman_pdf": [
+        114,
+        114
+      ]
+    },
+    {
+      "kode": "MAT.B.ADP",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Analisis Data dan Peluang",
+      "deskripsi": "Mengurutkan, membandingkan, menyajikan, menganalisis dan menginterpretasi data dalam bentuk tabel, diagram gambar, piktogram, dan diagram batang (skala satu satuan).",
+      "halaman_pdf": [
+        114,
+        114
+      ]
+    },
+    {
+      "kode": "MAT.C.BIL",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Bilangan",
+      "deskripsi": "Menunjukkan pemahaman dan intuisi bilangan (number sense) pada bilangan cacah sampai 1.000.000; membaca, menulis, menentukan nilai tempat, membandingkan, mengurutkan, melakukan komposisi dan dekomposisi bilangan; menyelesaikan masalah yang berkaitan dengan uang; melakukan operasi penjumlahan, pengurangan, perkalian, dan pembagian bilangan cacah sampai 100.000; serta menyelesaikan masalah yang berkaitan dengan KPK dan FPB. Murid dapat membandingkan dan mengurutkan berbagai pecahan termasuk pecahan campuran, melakukan operasi penjumlahan dan pengurangan pecahan, serta melakukan operasi perkalian dan pembagian pecahan dengan bilangan asli; mengubah pecahan menjadi berbagai bentuk pecahan lain, serta membandingkan dan mengurutkan bilangan desimal (satu angka di belakang koma).",
+      "halaman_pdf": [
+        114,
+        115
+      ]
+    },
+    {
+      "kode": "MAT.C.ALJ",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Aljabar",
+      "deskripsi": "Menemukan nilai yang belum diketahui dalam kalimat matematika yang melibatkan penjumlahan, pengurangan, perkalian, dan pembagian pada bilangan cacah sampai 1000 dengan menggunakan sifat-sifat bilangan dan operasinya. Murid dapat mengidentifikasi, meniru, dan mengembangkan pola bilangan membesar dan mengecil yang melibatkan perkalian dan pembagian; bernalar secara proporsional untuk menyelesaikan masalah sehari-hari dengan rasio satuan; menggunakan operasi perkalian dan pembagian dalam menyelesaikan masalah sehari-hari yang terkait dengan proporsi.",
+      "halaman_pdf": [
+        115,
+        115
+      ]
+    },
+    {
+      "kode": "MAT.C.UKR",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Pengukuran",
+      "deskripsi": "Menentukan keliling dan luas berbagai bentuk bangun datar (segitiga, segiempat, dan segi banyak) serta gabungannya; menghitung durasi waktu dan mengukur besar sudut pada bangun datar atau yang dibentuk dari dua garis berpotongan.",
+      "halaman_pdf": [
+        115,
+        115
+      ]
+    },
+    {
+      "kode": "MAT.C.GEO",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Geometri",
+      "deskripsi": "Mengkonstruksi dan mengurai bangun ruang (kubus, balok, dan gabungannya) dan mengenali visualisasi spasial (bagian depan, atas, dan samping); membandingkan karakteristik antar bangun datar dan antar bangun ruang; serta menentukan lokasi pada peta yang menggunakan sistem berpetak.",
+      "halaman_pdf": [
+        115,
+        115
+      ]
+    },
+    {
+      "kode": "MAT.C.ADP",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Analisis Data dan Peluang",
+      "deskripsi": "Mengurutkan, membandingkan, menyajikan, dan menganalisis data banyak benda dan data hasil pengukuran dalam bentuk gambar, piktogram, diagram batang, dan tabel frekuensi untuk mendapatkan informasi; menentukan kejadian dengan kemungkinan yang lebih besar atau lebih kecil dalam suatu percobaan acak.",
+      "halaman_pdf": [
+        115,
+        116
+      ]
+    },
+    {
+      "kode": "MAT.D.BIL",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Bilangan",
+      "deskripsi": "Membaca, menulis, dan membandingkan bilangan bulat, bilangan rasional, bilangan desimal, bilangan berpangkat bulat dan akar, bilangan dalam notasi ilmiah; menerapkan operasi aritmatika pada bilangan real, dan memberikan estimasi/perkiraan dalam menyelesaikan masalah (termasuk berkaitan dengan literasi finansial). Murid dapat menggunakan rasio (skala, proporsi, dan laju perubahan) dalam penyelesaian masalah.",
+      "halaman_pdf": [
+        116,
+        116
+      ]
+    },
+    {
+      "kode": "MAT.D.ALJ",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Aljabar",
+      "deskripsi": "Mengenali, memprediksi dan menggeneralisasi pola dalam bentuk susunan benda dan bilangan; Menyatakan suatu situasi ke dalam bentuk aljabar; menggunakan sifat-sifat operasi (komutatif, asosiatif, dan distributif) untuk menghasilkan bentuk aljabar yang ekuivalen. Murid dapat memahami relasi dan fungsi (domain, kodomain, range) serta menyajikannya dalam bentuk diagram panah, tabel, himpunan pasangan berurutan, dan grafik; membedakan beberapa fungsi non linear dari fungsi linear secara grafik; menyelesaikan persamaan dan pertidaksamaan linear satu variabel; menyajikan, menganalisis, dan menyelesaikan masalah dengan menggunakan relasi, fungsi dan persamaan linear; serta menyelesaikan sistem persaman linear dua variabel melalui beberapa cara untuk penyelesaian masalah.",
+      "halaman_pdf": [
+        116,
+        117
+      ]
+    },
+    {
+      "kode": "MAT.D.UKR",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Pengukuran",
+      "deskripsi": "Menentukan keliling, luas, panjang busur, sudut dan luas juring lingkaran, serta menyelesaikan masalah yang terkait; menjelaskan cara untuk menentukan luas permukaan dan volume bangun ruang (prisma, tabung, bola, limas dan kerucut) dan menyelesaikan masalah yang terkait; dan menjelaskan pengaruh perubahan secara proporsional dari bangun datar dan bangun ruang terhadap ukuran panjang, besar sudut, luas, dan/atau volume.",
+      "halaman_pdf": [
+        117,
+        117
+      ]
+    },
+    {
+      "kode": "MAT.D.GEO",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Geometri",
+      "deskripsi": "Membuat jaring-jaring bangun ruang (prisma, tabung, limas dan kerucut) dan membuat bangun ruang dari jaring-jaringnya. Murid dapat menggunakan hubungan antar-sudut yang terbentuk oleh dua garis yang berpotongan, dan oleh dua garis sejajar yang dipotong sebuah garis transversal untuk menyelesaikan masalah (termasuk menentukan jumlah besar sudut dalam sebuah segitiga, menentukan besar sudut yang belum diketahui pada sebuah segitiga); menjelaskan sifat-sifat kekongruenan dan kesebangunan pada segitiga dan segiempat, dan menggunakannya untuk menyelesaikan masalah; menunjukkan kebenaran teorema Pythagoras dan menggunakannya dalam menyelesaikan masalah (termasuk pengenalan bilangan irasional dan jarak antara dua titik pada bidang koordinat Kartesius). Murid dapat melakukan transformasi tunggal (refleksi, translasi, rotasi, dan dilatasi) titik, garis, dan bangun datar pada bidang koordinat Kartesius dan menggunakannya untuk menyelesaikan masalah.",
+      "halaman_pdf": [
+        117,
+        118
+      ]
+    },
+    {
+      "kode": "MAT.D.ADP",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Analisis Data dan Peluang",
+      "deskripsi": "Merumuskan pertanyaan, mengumpulkan, menyajikan, dan menganalisis data untuk menjawab pertanyaan dari situasi atau masalah; menggunakan diagram batang dan diagram lingkaran untuk menyajikan dan menginterpretasi data; mengambil sampel yang mewakili suatu populasi untuk mendapatkan data yang terkait dengan diri dan lingkungan mereka; menentukan dan menafsirkan rerata (mean), median, modus, dan jangkauan (range) dari data tersebut untuk menyelesaikan masalah (termasuk membandingkan suatu data terhadap kelompoknya, membandingkan dua kelompok data, memprediksi, membuat keputusan); menyelidiki kemungkinan adanya perubahan pengukuran pusat tersebut akibat perubahan data. Murid dapat menjelaskan dan menggunakan pengertian peluang dan frekuensi relatif untuk menentukan frekuensi harapan satu kejadian pada suatu percobaan sederhana (semua hasil percobaan dapat muncul secara merata).",
+      "halaman_pdf": [
+        118,
+        118
+      ]
+    },
+    {
+      "kode": "MAT.E.BIL",
+      "fase": "E",
+      "kelas": [
+        10,
+        11
+      ],
+      "elemen": "Bilangan",
+      "deskripsi": "Menggeneralisasi sifat-sifat bilangan berpangkat (termasuk bilangan pangkat pecahan), dan menggunakannya untuk menyelesaikan masalah.",
+      "catatan": "Dokumen menulis Fase E Matematika \"umumnya untuk Kelas X dan XI\", jadi kelas XI punya CP Fase E dan Fase F.",
+      "halaman_pdf": [
+        118,
+        118
+      ]
+    },
+    {
+      "kode": "MAT.E.ALJ",
+      "fase": "E",
+      "kelas": [
+        10,
+        11
+      ],
+      "elemen": "Aljabar dan Fungsi",
+      "deskripsi": "Menyelesaikan masalah yang berkaitan dengan sistem pertidaksamaan linear dua variabel; menyelesaikan masalah yang berkaitan dengan persamaan dan fungsi kuadrat (termasuk akar imajiner), serta persamaan eksponensial (berbasis/bilangan pokok sama) dan fungsi eksponensial.",
+      "catatan": "Dokumen menulis Fase E Matematika \"umumnya untuk Kelas X dan XI\", jadi kelas XI punya CP Fase E dan Fase F.",
+      "halaman_pdf": [
+        118,
+        119
+      ]
+    },
+    {
+      "kode": "MAT.E.GEO",
+      "fase": "E",
+      "kelas": [
+        10,
+        11
+      ],
+      "elemen": "Geometri",
+      "deskripsi": "Mengaplikasikan perbandingan trigonometri (sinus, cosinus, tangen) dari sudut lancip.",
+      "catatan": "Dokumen menulis Fase E Matematika \"umumnya untuk Kelas X dan XI\", jadi kelas XI punya CP Fase E dan Fase F.",
+      "halaman_pdf": [
+        119,
+        119
+      ]
+    },
+    {
+      "kode": "MAT.E.ADP",
+      "fase": "E",
+      "kelas": [
+        10,
+        11
+      ],
+      "elemen": "Analisis Data dan Peluang",
+      "deskripsi": "Merepresentasikan dan menginterpretasi data dengan cara menentukan jangkauan kuartil dan interkuartil; membuat dan menginterpretasi diagram box plot dan menggunakannya untuk membandingkan himpunan data; menentukan dan menggunakan dari box plot, histogram dan dot plot sesuai dengan natur (karakteristik) data dan kebutuhan; menggunakan diagram pencar untuk menyelidiki dan menjelaskan hubungan antara dua variabel numerik/kuantitatif (termasuk salah satunya variabel bebas berupa waktu); serta mengevaluasi laporan statistika di media berdasarkan tampilan, statistika dan representasi data, termasuk yang disajikan dalam bentuk matriks.",
+      "catatan": "Dokumen menulis Fase E Matematika \"umumnya untuk Kelas X dan XI\", jadi kelas XI punya CP Fase E dan Fase F.",
+      "halaman_pdf": [
+        119,
+        119
+      ]
+    },
+    {
+      "kode": "MAT.F.BIL",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Bilangan",
+      "deskripsi": "Menjelaskan barisan dan deret (aritmetika dan geometri), menerapkannya pada beragam masalah terutama masalah bunga tunggal dan majemuk, memodelkan pinjaman dan investasi dengan bunga majemuk dan anuitas, serta menyelidiki (secara numerik atau grafis) pengaruh masing-masing parameter (suku bunga, periode pembayaran) dalam model tersebut.",
+      "halaman_pdf": [
+        119,
+        120
+      ]
+    },
+    {
+      "kode": "MAT.F.ALJ",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Aljabar dan Fungsi",
+      "deskripsi": "Menentukan fungsi invers, komposisi fungsi, dan transformasi fungsi untuk memodelkan situasi dunia nyata menggunakan fungsi yang sesuai (linear, kuadrat, eksponensial).",
+      "halaman_pdf": [
+        120,
+        120
+      ]
+    },
+    {
+      "kode": "MAT.F.GEO",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Geometri",
+      "deskripsi": "Menerapkan, mengidentifikasi dan menjelaskan hubungan antara unsur-unsur lingkaran untuk menyelesaikan masalah.",
+      "halaman_pdf": [
+        120,
+        120
+      ]
+    },
+    {
+      "kode": "MAT.F.ADP",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Analisis Data dan Peluang",
+      "deskripsi": "Melakukan proses penyelidikan statistika untuk mengidentifikasi dan menjelaskan asosiasi antara dua variabel kategorikal (kualitatif) dan antara dua variabel numerikal (kuantitatif); memperkirakan model linear terbaik (best fit linear) pada data numerikal (kuantitatif); membedakan hubungan asosiasi dan sebab-akibat; menjelaskan peluang dan menentukan frekuensi harapan dari kejadian majemuk; menyelidiki konsep dari kejadian saling bebas dan saling lepas, dan menentukan peluangnya; serta memahami konsep peluang bersyarat dan kejadian yang saling bebas menggunakan konsep permutasi dan kombinasi.",
+      "halaman_pdf": [
+        120,
+        120
+      ]
+    }
+  ]
+}

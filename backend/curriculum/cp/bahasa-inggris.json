@@ -1,0 +1,245 @@
+{
+  "mapel": "bahasa-inggris",
+  "nama": "Bahasa Inggris",
+  "sumber": {
+    "dokumen": "Keputusan Kepala Badan Standar, Kurikulum, dan Asesmen Pendidikan Kementerian Pendidikan Dasar dan Menengah Nomor 046/H/KR/2025 tentang Capaian Pembelajaran pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+    "nomor": "046/H/KR/2025",
+    "url": "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/KepKaBSKAP-046_2025-ttg-CP.pdf",
+    "bab": "V.1",
+    "halaman_pdf": [
+      126,
+      139
+    ],
+    "sha256": "45809d2c88a612f90ee5adbd60d71a8952527d6924c626d126ea6926ae3d3394"
+  },
+  "cp": [
+    {
+      "kode": "BIG.B.SB",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Menyimak - Berbicara",
+      "deskripsi": "Memahami dan merespon teks lisan atau teks multimodal sederhana tentang kehidupan sehari-hari baik secara verbal atau non-verbal sesuai konteks.",
+      "deskripsi_inggris": "understand and respond to simple oral or multimodal texts about everyday life verbally or non-verbally in line with its context",
+      "halaman_pdf": [
+        133,
+        133
+      ]
+    },
+    {
+      "kode": "BIG.B.BM",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Membaca - Memirsa",
+      "deskripsi": "Memahami teks tulis pendek sederhana atau teks multimodal tentang kehidupan sehari-hari dan meresponsnya secara verbal atau non-verbal sesuai konteks.",
+      "deskripsi_inggris": "Understand simple short texts or multimodal texts about everyday life and respond to them verbally or non-verbally in line with its context",
+      "halaman_pdf": [
+        134,
+        134
+      ]
+    },
+    {
+      "kode": "BIG.B.TP",
+      "fase": "B",
+      "kelas": [
+        3,
+        4
+      ],
+      "elemen": "Menulis - Mempresentasikan",
+      "deskripsi": "Mengomunikasikan gagasan tentang topik sehari-hari dalam teks tulis pendek atau teks multimodal sesuai konteks.",
+      "deskripsi_inggris": "Communicate their ideas on everyday life topics in simple written or multimodal texts in line with its context",
+      "halaman_pdf": [
+        134,
+        134
+      ]
+    },
+    {
+      "kode": "BIG.C.SB",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Menyimak - Berbicara",
+      "deskripsi": "Memahami alur informasi teks secara keseluruhan dan merespon teks lisan atau teks multimodal sederhana tentang topik sehari-hari secara lisan dengan kalimat pendek dan sederhana sesuai konteks.",
+      "deskripsi_inggris": "Understand the entire flow of information and respond to simple oral or multimodal texts about everyday topics using short and simple sentences verbally in line with its context",
+      "catatan": "Dokumen menulis Fase C Bahasa Inggris \"umumnya untuk Kelas III dan IV\", sama dengan Fase B. Dianggap salah ketik; dipakai kelas V dan VI sesuai pembagian fase.",
+      "halaman_pdf": [
+        134,
+        134
+      ]
+    },
+    {
+      "kode": "BIG.C.BM",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Membaca - Memirsa",
+      "deskripsi": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari beragam teks pendek atau teks multimodal tentang topik sehari-hari dan meresponnya sesuai konteks.",
+      "deskripsi_inggris": "Understand the entire flow of information, main ideas and details from a variety of short texts or multimodal texts about everyday topics and respond in line with its context",
+      "catatan": "Dokumen menulis Fase C Bahasa Inggris \"umumnya untuk Kelas III dan IV\", sama dengan Fase B. Dianggap salah ketik; dipakai kelas V dan VI sesuai pembagian fase.",
+      "halaman_pdf": [
+        134,
+        135
+      ]
+    },
+    {
+      "kode": "BIG.C.TP",
+      "fase": "C",
+      "kelas": [
+        5,
+        6
+      ],
+      "elemen": "Menulis - Mempresentasikan",
+      "deskripsi": "Mengomunikasikan ide dan pengalamannya melalui berbagai jenis teks tulis sederhana atau teks multimodal tentang topik sehari-hari sesuai konteks.",
+      "deskripsi_inggris": "Communicate their ideas and experiences through various types of simple written texts or multimodal texts about everyday topics in line with its context",
+      "catatan": "Dokumen menulis Fase C Bahasa Inggris \"umumnya untuk Kelas III dan IV\", sama dengan Fase B. Dianggap salah ketik; dipakai kelas V dan VI sesuai pembagian fase.",
+      "halaman_pdf": [
+        135,
+        135
+      ]
+    },
+    {
+      "kode": "BIG.D.SB",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Menyimak - Berbicara",
+      "deskripsi": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.",
+      "deskripsi_inggris": "Understand the entire flow of information, main ideas and details of oral texts about everyday topics or topics of interest; using English to express ideas and experiences in various types of texts orally about the topics discussed using simple and compound sentences, both formally and informally in line with its context",
+      "halaman_pdf": [
+        135,
+        135
+      ]
+    },
+    {
+      "kode": "BIG.D.BM",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Membaca - Memirsa",
+      "deskripsi": "Memahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.",
+      "deskripsi_inggris": "Understand the entire flow of information, explicit and implicit information from various types of written or multimodal texts about everyday topics or topics of interest and respond in line with its context",
+      "halaman_pdf": [
+        135,
+        136
+      ]
+    },
+    {
+      "kode": "BIG.D.TP",
+      "fase": "D",
+      "kelas": [
+        7,
+        8,
+        9
+      ],
+      "elemen": "Menulis - Mempresentasikan",
+      "deskripsi": "Mengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+      "deskripsi_inggris": "Communicate their ideas and experiences in various types of texts, in written or multimodal texts, about everyday topics or topics of interest, by starting to use simple and compound sentences with appropriate text structures and language features; express their opinions and defend their arguments on issues related to daily topics or topics of interests",
+      "halaman_pdf": [
+        136,
+        136
+      ]
+    },
+    {
+      "kode": "BIG.E.SB",
+      "fase": "E",
+      "kelas": [
+        10
+      ],
+      "elemen": "Menyimak - Berbicara",
+      "deskripsi": "Memahami alur informasi secara keseluruhan, gagasan utama dan detail dalam teks lisan fiksi dan non fiksi mengenai berbagai macam topik yang relevan dengan topik sehari-hari atau isu terkini; menggunakan bahasa Inggris untuk mengungkapkan pendapat dan mempertahankan argumen tentang topik yang dibahas.",
+      "deskripsi_inggris": "Understand the entire flow of information, the main idea and details in fiction and nonfiction spoken texts about various topics relevant to everyday topics or current issues; using English to express their opinions and defend their arguments about the topics discussed",
+      "halaman_pdf": [
+        136,
+        137
+      ]
+    },
+    {
+      "kode": "BIG.E.BM",
+      "fase": "E",
+      "kelas": [
+        10
+      ],
+      "elemen": "Membaca - Memirsa",
+      "deskripsi": "Memahami alur informasi secara keseluruhan, menganalisis dan menyimpulkan informasi tersurat dan tersirat dari berbagai jenis teks fiksi dan non fiksi tertulis atau teks multimodal tentang topik sehari-hari atau isu terkini.",
+      "deskripsi_inggris": "Understand the entire flow of information, analyze and infer explicit and implicit information in fiction and nonfiction from written and multimodal texts about everyday topics or current issues",
+      "halaman_pdf": [
+        137,
+        137
+      ]
+    },
+    {
+      "kode": "BIG.E.TP",
+      "fase": "E",
+      "kelas": [
+        10
+      ],
+      "elemen": "Menulis - Mempresentasikan",
+      "deskripsi": "Mengomunikasikan gagasan dan pengalaman mereka secara tertulis atau multimodal dalam berbagai jenis teks fiksi dan nonfiksi dengan menggunakan berbagai media presentasi (cetak atau digital) untuk mencapai tujuan tertentu dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang topik sehari-hari atau isu terkini.",
+      "deskripsi_inggris": "Communicate their ideas and experiences in written or multimodal texts in fiction and nonfiction texts using different media of presentation (print and digital) to achieve specific goals with appropriate text structures and language features; express their opinions and defend their arguments about everyday topics or current issues",
+      "halaman_pdf": [
+        137,
+        138
+      ]
+    },
+    {
+      "kode": "BIG.F.SB",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Menyimak - Berbicara",
+      "deskripsi": "Memahami alur informasi secara keseluruhan dari teks lisan fiksi dan non fiksi tentang isu terkini atau topik terkait mata pelajaran lain; menggunakan bahasa Inggris untuk mengungkapkan pendapat dan mempertahankan argumen tentang topik yang dibahas.",
+      "deskripsi_inggris": "Understand the entire flow of information in fiction and nonfiction spoken texts about current issues or topics related to other subjects; students use English to express their opinions and defend their arguments about the topics discussed",
+      "halaman_pdf": [
+        138,
+        138
+      ]
+    },
+    {
+      "kode": "BIG.F.BM",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Membaca - Memirsa",
+      "deskripsi": "Mengevaluasi informasi tersurat dan tersirat dari berbagai jenis teks fiksi dan non fiksi tertulis atau teks multimodal tentang isu terkini atau topik yang terkait mata pelajaran lain.",
+      "deskripsi_inggris": "Evaluate explicit and implicit information in fiction and nonfiction from written and multimodal texts about current issues or topics related to other subjects",
+      "halaman_pdf": [
+        138,
+        138
+      ]
+    },
+    {
+      "kode": "BIG.F.TP",
+      "fase": "F",
+      "kelas": [
+        11,
+        12
+      ],
+      "elemen": "Menulis - Mempresentasikan",
+      "deskripsi": "Mengomunikasikan gagasan atau pengalaman secara tertulis atau multimodal dalam berbagai jenis teks fiksi dan nonfiksi dengan struktur teks dan unsur kebahasaan yang tepat dan kompleks dengan menggunakan berbagai media presentasi (cetak dan digital) untuk mencapai tujuan yang berbeda-beda; menunjukkan strategi koreksi dalam kaidah menulis baik dengan bantuan pendidik maupun mandiri; mengungkapkan pendapat dan mempertahankan argumen tentang isu terkini atau topik yang terkait mata pelajaran lain.",
+      "deskripsi_inggris": "Communicate ideas or experiences in written or multimodal texts in fiction and nonfiction texts with appropriate and complex text structures and language features, using different media of presentation (print and digital) to achieve different purposes; demonstrate correction strategies in writing conventions with the help of a teacher or independently; express their opinions and defend their arguments on current issues or topics related to other subjects",
+      "halaman_pdf": [
+        138,
+        139
+      ]
+    }
+  ]
+}
