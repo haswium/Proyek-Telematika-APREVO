@@ -200,3 +200,59 @@ def test_hanya_guru(client, login):
     login("student")
     assert client.get("/curriculum/subjects").status_code == 403
     assert client.get("/curriculum/cp/MAT.D.ALJ").status_code == 403
+
+
+# ---- Tautan buku teks resmi (SIBI) ------------------------------------------------
+
+
+def test_setiap_mapel_punya_kata_kunci_buku_di_situs_resmi():
+    assert set(curriculum.BOOKS["mapel"]) == set(curriculum.SUBJECTS)
+    for key in ("situs", "katalog", "pencarian"):
+        assert curriculum.BOOKS[key].startswith("https://buku.kemendikdasmen.go.id")
+
+
+def test_tautan_buku_per_kelas_memakai_angka_romawi(client, login):
+    login("teacher")
+    body = client.get("/curriculum/books", params={"mapel": "matematika", "kelas": 7}).json()
+    assert body["nama"] == "Matematika"
+    first, catalog = body["tautan"]
+    assert first["judul"] == "Buku teks Matematika kelas 7 di SIBI"
+    assert first["kata_kunci"] == "Matematika Kelas VII"
+    assert first["url"] == (
+        "https://buku.kemendikdasmen.go.id/pencarian?q=Matematika+Kelas+VII&jenis=kurmer"
+    )
+    assert catalog["url"] == "https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka"
+
+    ipas = client.get("/curriculum/books", params={"mapel": "ipas", "kelas": 5}).json()
+    assert ipas["tautan"][0]["kata_kunci"] == "Ilmu Pengetahuan Alam dan Sosial Kelas V"
+
+
+def test_semua_tautan_buku_ke_sibi(client, login):
+    login("teacher")
+    for subject in curriculum.SUBJECTS.values():
+        for kelas in subject.summary()["kelas"]:
+            links = curriculum.book_links(subject.mapel, kelas)["tautan"]
+            for link in links:
+                assert link["url"].startswith("https://buku.kemendikdasmen.go.id/")
+
+
+def test_tautan_buku_kelas_tanpa_cp_ditolak(client, login):
+    login("teacher")
+    # IPAS hanya Fase B dan C (kelas 3 sampai 6).
+    assert client.get("/curriculum/books", params={"mapel": "ipas", "kelas": 1}).status_code == 404
+    assert client.get("/curriculum/books", params={"mapel": "kimia", "kelas": 10}).status_code == 404
+    assert client.get("/curriculum/books", params={"mapel": "ipa", "kelas": 0}).status_code == 422
+
+
+def test_file_buku_dengan_situs_lain_ditolak(tmp_path):
+    data = json.loads(curriculum.BOOKS_FILE.read_text(encoding="utf-8"))
+    data["pencarian"] = "https://contoh.com/cari"
+    path = tmp_path / "buku.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(curriculum.CurriculumError, match="pencarian"):
+        curriculum.load_books(path)
+    data = json.loads(curriculum.BOOKS_FILE.read_text(encoding="utf-8"))
+    data["mapel"]["kimia"] = {"kata_kunci": "Kimia"}
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(curriculum.CurriculumError, match="kimia"):
+        curriculum.load_books(path)

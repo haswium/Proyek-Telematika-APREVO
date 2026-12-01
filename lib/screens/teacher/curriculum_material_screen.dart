@@ -13,6 +13,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/choice_row.dart';
 import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
+import '../../widgets/official_books.dart';
 import '../../widgets/playful.dart';
 import 'material_editor_screen.dart';
 import 'new_material_screen.dart' show kConversionPollInterval;
@@ -51,6 +52,7 @@ class _CurriculumMaterialScreenState extends State<CurriculumMaterialScreen> {
   List<CurriculumCp>? _cps;
   String? _cpsError;
   CurriculumCp? _cp;
+  List<BookLink>? _books;
   MaterialLength _length = MaterialLength.medium;
 
   LessonMaterial? _material;
@@ -87,6 +89,7 @@ class _CurriculumMaterialScreenState extends State<CurriculumMaterialScreen> {
       _cps = null;
       _cpsError = null;
       _cp = null;
+      _books = null;
     });
     announce('${mapel.name} dipilih. Berikutnya pilih kelas.');
   }
@@ -98,8 +101,10 @@ class _CurriculumMaterialScreenState extends State<CurriculumMaterialScreen> {
       _cps = null;
       _cpsError = null;
       _cp = null;
+      _books = null;
     });
     announce('Kelas $kelas dipilih. Memuat elemen Capaian Pembelajaran.');
+    _loadBooks(mapel, kelas);
     try {
       final cps = await store.curriculumCps(mapel.mapel, kelas);
       if (!mounted || _kelas != kelas || _mapel != mapel) return;
@@ -114,6 +119,16 @@ class _CurriculumMaterialScreenState extends State<CurriculumMaterialScreen> {
       if (!mounted) return;
       setState(() => _cpsError = 'Elemen belum bisa dimuat. ${e.message}');
     }
+  }
+
+  /// Tautan buku resmi hanya pelengkap: kalau gagal dimuat, kartunya tidak
+  /// tampil dan pilihan CP tetap bisa dipakai.
+  Future<void> _loadBooks(CurriculumSubject mapel, int kelas) async {
+    try {
+      final books = await store.curriculumBooks(mapel.mapel, kelas);
+      if (!mounted || _kelas != kelas || _mapel != mapel) return;
+      setState(() => _books = books);
+    } on ApiException catch (_) {}
   }
 
   void _chooseCp(CurriculumCp cp) {
@@ -245,6 +260,14 @@ class _CurriculumMaterialScreenState extends State<CurriculumMaterialScreen> {
               const SizedBox(height: 16),
               ..._subjectStep(subjects),
               if (_mapel != null) ..._classStep(_mapel!),
+              if (_books != null && _books!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                OfficialBooksCard(
+                  links: _books!,
+                  title: 'Buku teks resmi ${_mapel!.name} kelas $_kelas',
+                ),
+                const SizedBox(height: 8),
+              ],
               if (_kelas != null) ..._cpStep(),
               if (_cp != null) ...[
                 _CpCard(cp: _cp!),

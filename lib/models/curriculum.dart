@@ -87,6 +87,17 @@ class CurriculumCp {
   final String source;
 }
 
+/// Satu tautan buku teks resmi di SIBI.
+class BookLink {
+  const BookLink({required this.title, required this.url});
+
+  factory BookLink.fromJson(Map<String, dynamic> json) =>
+      BookLink(title: '${json['judul'] ?? ''}', url: '${json['url'] ?? ''}');
+
+  final String title;
+  final String url;
+}
+
 /// Panjang materi yang diminta dari AI.
 enum MaterialLength { short, medium, full }
 

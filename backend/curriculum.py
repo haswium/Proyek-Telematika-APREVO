@@ -14,6 +14,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlencode
 
 CP_DIR = Path(__file__).resolve().parent / "curriculum" / "cp"
 FASES = ("A", "B", "C", "D", "E", "F")
@@ -163,6 +164,61 @@ CP_BY_CODE = {cp.kode: cp for subject in SUBJECTS.values() for cp in subject.cps
 
 def subject_list() -> list[dict]:
     return [subject.summary() for subject in SUBJECTS.values()]
+
+
+# ---- Buku teks resmi (SIBI) ------------------------------------------------------
+#
+# Tautan ke halaman pencarian SIBI per mata pelajaran dan kelas, dari
+# curriculum/buku.json. Server tidak mengunduh atau menyimpan buku apa pun;
+# guru mengunduh PDF dari SIBI lalu mengunggahnya lewat "Unggah materi".
+
+BOOKS_FILE = Path(__file__).resolve().parent / "curriculum" / "buku.json"
+BOOK_HOST = "https://buku.kemendikdasmen.go.id/"
+ROMAN = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
+
+
+def load_books(path: Path = BOOKS_FILE, subjects: dict | None = None) -> dict:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    where = path.name
+    for key in ("situs", "katalog", "pencarian"):
+        _require((data.get(key) or "").startswith(BOOK_HOST.rstrip("/")), where,
+                 f"{key} harus di {BOOK_HOST}")
+    _require(bool(data.get("jenis")), where, "jenis wajib diisi")
+    known = SUBJECTS if subjects is None else subjects
+    for mapel, info in (data.get("mapel") or {}).items():
+        _require(mapel in known, where, f"mapel {mapel} tidak ada di data CP")
+        _require(bool((info.get("kata_kunci") or "").strip()), where,
+                 f"kata_kunci {mapel} wajib diisi")
+    return data
+
+
+BOOKS = load_books()
+
+
+def book_links(mapel: str, kelas: int) -> dict:
+    """Tautan buku teks resmi satu mata pelajaran dan kelas di SIBI."""
+    subject = SUBJECTS[mapel]
+    keyword = BOOKS["mapel"][mapel]["kata_kunci"]
+    query = f"{keyword} Kelas {ROMAN[kelas - 1]}"
+    url = f"{BOOKS['pencarian']}?{urlencode({'q': query, 'jenis': BOOKS['jenis']})}"
+    return {
+        "mapel": mapel,
+        "nama": subject.nama,
+        "kelas": kelas,
+        "sumber": BOOKS["nama"],
+        "tautan": [
+            {
+                "judul": f"Buku teks {subject.nama} kelas {kelas} di SIBI",
+                "url": url,
+                "kata_kunci": query,
+            },
+            {
+                "judul": "Semua Buku Teks Kurikulum Merdeka di SIBI",
+                "url": BOOKS["katalog"],
+                "kata_kunci": None,
+            },
+        ],
+    }
 
 
 def find_cps(mapel: str, fase: str | None = None, kelas: int | None = None) -> list[CP]:

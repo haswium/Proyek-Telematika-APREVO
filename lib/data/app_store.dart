@@ -556,6 +556,19 @@ class AppStore extends ChangeNotifier {
     ];
   }
 
+  /// Tautan buku teks resmi di SIBI untuk satu mata pelajaran dan kelas.
+  /// Server tidak mengunduh bukunya; guru membuka tautannya di browser.
+  Future<List<BookLink>> curriculumBooks(String mapel, int kelas) async {
+    final data = await api.get(
+      '/curriculum/books?mapel=${Uri.encodeQueryComponent(mapel)}'
+      '&kelas=$kelas',
+    );
+    return [
+      for (final link in data['tautan'] as List? ?? const [])
+        BookLink.fromJson(link as Map<String, dynamic>),
+    ];
+  }
+
   /// Materi draf baru yang disusun AI dari satu CP. Server langsung
   /// menjawab; penyusunan berjalan di latar belakang dan dipantau dengan
   /// [materialConversion].

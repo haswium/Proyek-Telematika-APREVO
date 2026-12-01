@@ -2189,6 +2189,23 @@ def curriculum_cp_detail(kode: str, auth=Depends(require_teacher)):
     return {"cp": cp.as_dict(), "sumber": curriculum.SUBJECTS[cp.mapel].sumber}
 
 
+@app.get("/curriculum/books")
+def curriculum_books(
+    mapel: str,
+    kelas: int = Query(..., ge=1, le=12),
+    auth=Depends(require_teacher),
+):
+    """Tautan buku teks resmi di SIBI. Server tidak mengunduh atau menyimpan
+    bukunya; guru mengunduh PDF lalu mengunggahnya lewat Unggah materi."""
+    subject = curriculum_subject(mapel)
+    if kelas not in subject.summary()["kelas"]:
+        raise HTTPException(
+            status_code=404,
+            detail=f"{subject.nama} belum punya Capaian Pembelajaran untuk kelas {kelas}",
+        )
+    return curriculum.book_links(mapel, kelas)
+
+
 # ---- Unggah materi semua format ---------------------------------------------
 #
 # Satu endpoint untuk PDF, DOCX, PPTX, XLSX, CSV, TXT, MD, foto, dan audio.

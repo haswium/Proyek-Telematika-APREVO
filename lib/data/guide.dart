@@ -223,6 +223,13 @@ const teacherGuide = [
           'materi baru tanpa gambar. Periksa isinya sebelum terbit.',
       GuideArt.icon(Icons.school_outlined),
     ),
+    GuidePage(
+      'Buku teks resmi',
+      'Di layar Unggah materi atau setelah memilih kelas di Buat materi dari '
+          'kurikulum, buka tautan buku di SIBI, unduh PDF buku siswa, lalu '
+          'unggah lewat Unggah materi.',
+      GuideArt.icon(Icons.open_in_new),
+    ),
   ]),
   GuideChapter('Buat soal', Icons.edit_outlined, [
     GuidePage(
