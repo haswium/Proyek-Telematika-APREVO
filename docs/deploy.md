@@ -431,6 +431,24 @@ ada di `build/web`. Untuk mencobanya di Chrome tanpa build release, pakai
 - **Jam pakai:** 750 jam per bulan per workspace. Saat tidur tidak terhitung. Kalau
   habis, layanan berhenti sampai bulan berikutnya.
 
+## Supabase tidak di-pause
+
+Proyek Supabase gratis di-pause kalau beberapa hari tidak ada aktivitas
+database. Workflow `.github/workflows/keep-alive.yml` berjalan setiap 3 hari
+(09.00 WIB) dan memanggil `GET /health/db` di Render, yang membaca satu baris dari
+Supabase. Render yang sedang tidur dicoba ulang sampai 6 kali.
+
+- Tidak ada kunci di workflow. Endpointnya publik dan tidak mengembalikan data.
+- Alamat bawaan `https://proyek-telematika-aprevo.onrender.com`. Kalau alamat
+  Render berbeda, isi variabel repo `BACKEND_URL` di GitHub > Settings > Secrets and
+  variables > Actions > **Variables**.
+- Jalankan sekali dari tab **Actions > Keep alive Supabase > Run workflow** untuk
+  memastikan hasilnya hijau. Kalau gagal dengan HTTP 503, cek log Render
+  (`HEALTH_DB_GAGAL`) dan apakah proyek Supabase sudah di-pause; kalau sudah,
+  pulihkan dulu dari dashboard Supabase.
+- GitHub mematikan workflow terjadwal kalau repo tidak ada aktivitas selama 60
+  hari. Kalau itu terjadi, aktifkan lagi dari tab Actions.
+
 ## Kalau ada masalah
 
 | Gejala | Yang diperiksa |

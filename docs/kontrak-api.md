@@ -75,6 +75,14 @@ huruf kecil, spasi ganda dijadikan satu.
 Tanpa login dan tanpa database. Respons: `{"status": "ok"}`. Dipakai health check
 Render, dan aplikasi memanggilnya saat dibuka untuk membangunkan server.
 
+### GET `/health/db`
+
+Tanpa login. Membaca satu baris `id` dari tabel `subjects` lewat Supabase supaya
+proyek Supabase tidak di-pause karena tidak aktif. Isi baris tidak dikembalikan.
+Respons: `{"status": "ok"}`, atau `503` `{"status": "error"}` kalau Supabase
+gagal (jenis error ditulis ke log sebagai `HEALTH_DB_GAGAL`). Dipanggil workflow
+`.github/workflows/keep-alive.yml` setiap 3 hari.
+
 ### POST `/me/role`
 
 Perlu login, tetapi boleh dipanggil oleh akun yang belum punya baris

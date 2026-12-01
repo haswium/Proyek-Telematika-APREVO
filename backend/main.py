@@ -346,6 +346,19 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/health/db")
+def health_db():
+    """Membaca satu baris dari Supabase supaya proyek dihitung aktif dan tidak
+    di-pause karena tidak dipakai. Dipanggil workflow GitHub Actions
+    keep-alive.yml setiap 3 hari. Tidak ada isi baris yang dikembalikan."""
+    try:
+        supabase_admin.table("subjects").select("id").limit(1).execute()
+    except Exception as error:
+        logger.warning("HEALTH_DB_GAGAL %s", type(error).__name__)
+        return JSONResponse(status_code=503, content={"status": "error"})
+    return {"status": "ok"}
+
+
 @app.get("/test-supabase", dependencies=[Depends(require_debug)])
 def test_supabase():
     response = supabase.table("materials").select("*").limit(1).execute()

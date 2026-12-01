@@ -115,3 +115,34 @@ def test_workflow_web_memakai_path_repo_dan_secret():
     assert "secrets.SUPABASE_ANON_KEY" in text
     # Kunci service_role tidak boleh ikut ke aplikasi web.
     assert "SERVICE" not in text
+
+
+def test_health_db_membaca_satu_baris_tanpa_mengembalikan_data(
+    client, fake_db
+):
+    fake_db["subjects"] = [{"id": "kelas-rahasia", "name": "7A"}]
+    response = client.get("/health/db")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+    assert "kelas-rahasia" not in response.text
+
+
+def test_health_db_503_kalau_supabase_gagal(client, monkeypatch):
+    class Broken:
+        def table(self, _name):
+            raise RuntimeError("koneksi putus ke http://rahasia")
+
+    monkeypatch.setattr(main, "supabase_admin", Broken())
+    response = client.get("/health/db")
+    assert response.status_code == 503
+    assert response.json() == {"status": "error"}
+
+
+def test_workflow_keep_alive_tanpa_kunci():
+    text = (ROOT / ".github" / "workflows" / "keep-alive.yml").read_text(
+        encoding="utf-8"
+    )
+    assert 'cron: "0 2 */3 * *"' in text
+    assert "/health/db" in text
+    assert "secrets." not in text
+    assert "SERVICE_KEY" not in text

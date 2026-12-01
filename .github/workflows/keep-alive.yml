@@ -1,0 +1,40 @@
+# Menjaga proyek Supabase tetap aktif. Proyek gratis di-pause kalau beberapa
+# hari tidak ada aktivitas database, jadi setiap 3 hari workflow ini memanggil
+# /health/db di backend Render, yang membaca satu baris dari Supabase.
+#
+# Tidak memakai kunci apa pun: endpoint itu publik dan tidak mengembalikan
+# data. Alamat backend bisa diganti lewat variabel repo BACKEND_URL
+# (Settings > Secrets and variables > Actions > Variables).
+name: Keep alive Supabase
+
+on:
+  schedule:
+    # 02.00 UTC (09.00 WIB) setiap 3 hari.
+    - cron: "0 2 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Panggil /health/db
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://proyek-telematika-aprevo.onrender.com' }}
+        # Render gratis tidur saat sepi dan butuh sekitar satu menit untuk
+        # bangun, jadi dicoba ulang beberapa kali sebelum dianggap gagal.
+        run: |
+          url="${BACKEND_URL%/}/health/db"
+          for attempt in 1 2 3 4 5 6; do
+            status=$(curl -s -o body.json -w '%{http_code}' --max-time 90 "$url" || true)
+            echo "Percobaan $attempt: HTTP $status $(cat body.json 2>/dev/null)"
+            if [ "$status" = "200" ]; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::$url tidak menjawab 200. Periksa Render dan Supabase."
+          exit 1
