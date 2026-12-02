@@ -77,6 +77,13 @@ const studentGuide = [
           'di kolom Cari isi materi.',
       GuideArt.icon(Icons.search),
     ),
+    GuidePage(
+      'Tanya Odi',
+      'Bingung dengan satu halaman? Tekan Tanya Odi tentang halaman ini, '
+          'lalu pilih saran seperti Apa inti halaman ini, atau ketik '
+          'pertanyaanmu. Odi menjawab dari isi materi saja.',
+      GuideArt.icon(Icons.question_answer_outlined),
+    ),
   ]),
   GuideChapter('Kuis', Icons.quiz_outlined, [
     GuidePage(

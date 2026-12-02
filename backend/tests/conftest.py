@@ -97,6 +97,9 @@ class Query:
         assert value == "null"
         return self._add(lambda row: row.get(column) is None)
 
+    def gte(self, column, value):
+        return self._add(lambda row: str(row.get(column)) >= str(value))
+
     def in_(self, column, values):
         wanted = {str(value) for value in values}
         return self._add(lambda row: str(row.get(column)) in wanted)
@@ -224,6 +227,7 @@ def no_gemini(monkeypatch):
     monkeypatch.setattr(main, "transcribe_audio", blocked)
     # Materi dari kurikulum: tes ai_materi memasang Gemini tiruannya sendiri.
     monkeypatch.setattr(main.ai_materi, "gemini_client", blocked)
+    monkeypatch.setattr(main.ai_odi, "gemini_client", blocked)
     # Tanpa jeda antar panggilan, dan progres tidak terbawa antar tes.
     monkeypatch.setattr(main, "GEMINI_DELAY_SECONDS", 0)
     monkeypatch.setattr(main, "GEMINI_RATE_LIMIT_PAUSE_SECONDS", 0)

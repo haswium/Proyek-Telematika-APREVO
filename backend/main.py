@@ -55,6 +55,7 @@ from pdf_sections import (
 from ai_client import GeminiKeyMissing, gemini_client
 from text_material import MAX_PAGES, MAX_TEXT_LENGTH, preview_of, split_pasted_text
 import ai_materi
+import ai_odi
 import curriculum
 from ai_media import read_photo, transcribe_audio
 from converters import ConversionError, Converted, PageBuilder, require_content
@@ -6166,4 +6167,270 @@ def copy_bank_entry(entry_id: str, data: BankCopyRequest, auth=Depends(require_t
             "conversion": material_conversion(material),
         },
         "entry_id": entry_id,
+    }
+
+
+# ---- Tanya Odi (tutor AI siswa) ---------------------------------------------------
+#
+# Siswa bertanya tentang materi yang sedang dibaca; Gemini menjawab hanya
+# dari isi materi itu (ai_odi.py). Riwayat disimpan di odi_questions per
+# siswa per materi, dan guru pemilik materi bisa membacanya. Migrasi
+# 011_tanya_odi_insight.sql wajib.
+
+ODI_DAILY_LIMIT = 30
+ODI_HISTORY_LIMIT = 50
+ODI_LIMIT_DETAIL = (
+    "Odi sudah menjawab {limit} pertanyaanmu hari ini. Odi istirahat dulu, "
+    "ya. Besok kamu bisa bertanya lagi, atau tanyakan ke gurumu."
+)
+ODI_MIGRATION_MISSING = (
+    "Tanya Odi belum siap: database belum memuat migrasi "
+    "011_tanya_odi_insight.sql. Hubungi pengelola server."
+)
+ODI_BUSY_DETAIL = "Odi sedang ramai ditanya. Coba lagi beberapa menit lagi."
+ODI_FAILED_DETAIL = "Odi belum bisa menjawab sekarang. Coba lagi sebentar lagi."
+
+
+class OdiQuestionRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=ai_odi.MAX_QUESTION_LENGTH)
+    section_id: Optional[str] = None
+
+
+def odi_query(run):
+    try:
+        return run()
+    except APIError as error:
+        code = str(getattr(error, "code", "") or "")
+        text = str(getattr(error, "message", "") or error).lower()
+        if is_missing_column(error) or code in ("42P01", "PGRST205") or (
+            "odi_questions" in text and ("does not exist" in text or "schema cache" in text)
+        ):
+            raise HTTPException(status_code=503, detail=ODI_MIGRATION_MISSING) from None
+        raise
+
+
+def wib_day_start(now=None):
+    moment = (now or server_now()).astimezone(JAKARTA)
+    return moment.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def odi_used_today(student_id, now=None) -> int:
+    start = wib_day_start(now).astimezone(timezone.utc).isoformat()
+    rows = odi_query(
+        lambda: (
+            supabase_admin.table("odi_questions")
+            .select("id")
+            .eq("student_id", student_id)
+            .gte("created_at", start)
+            .execute()
+        ).data
+        or []
+    )
+    return len(rows)
+
+
+def open_quiz_questions(material_id, now=None) -> list:
+    """Soal kuis materi ini yang pembahasannya belum terbuka (tenggat belum
+    lewat), beserta teks kunci jawabannya. Hanya dipakai di server."""
+    quizzes = [
+        quiz
+        for quiz in quizzes_by_material([material_id])[material_id]
+        if not discussion_available(quiz, now)
+    ]
+    if not quizzes:
+        return []
+    questions = (
+        supabase_admin.table("questions")
+        .select("id, type, question, correct_answer")
+        .in_("quiz_id", [quiz["id"] for quiz in quizzes])
+        .execute()
+    ).data or []
+    ids = [q["id"] for q in questions]
+    options, answers = {}, {}
+    if ids:
+        for row in (
+            supabase_admin.table("question_options")
+            .select("question_id, text, is_correct")
+            .in_("question_id", ids)
+            .execute()
+        ).data or []:
+            if row.get("is_correct"):
+                options.setdefault(row["question_id"], []).append(row["text"])
+        for row in (
+            supabase_admin.table("question_answers")
+            .select("question_id, answer")
+            .in_("question_id", ids)
+            .execute()
+        ).data or []:
+            answers.setdefault(row["question_id"], []).append(row["answer"])
+    result = []
+    for q in questions:
+        keys = options.get(q["id"], []) + answers.get(q["id"], [])
+        if q["type"] == "text":
+            # Isian singkat boleh punya beberapa jawaban dipisah titik koma.
+            keys = [part for key in keys for part in str(key).split(";")]
+        result.append(
+            ai_odi.OpenQuestion(
+                text=q.get("question") or "",
+                keys=[k.strip() for k in keys if str(k).strip()],
+                true_false=q["type"] == "true_false",
+            )
+        )
+    return result
+
+
+def material_fase(material) -> str | None:
+    cp = curriculum.CP_BY_CODE.get(material.get("curriculum_cp_kode") or "")
+    return cp.fase if cp else None
+
+
+def public_odi(row):
+    return {
+        "id": row["id"],
+        "question": row["question"],
+        "answer": row.get("answer") or "",
+        "blocked": bool(row.get("blocked")),
+        "section_id": row.get("section_id"),
+        "page_position": row.get("page_position"),
+        "created_at": row.get("created_at"),
+    }
+
+
+@app.post("/student/materials/{material_id}/odi")
+def ask_odi(material_id: str, data: OdiQuestionRequest, auth=Depends(require_student)):
+    """Siswa bertanya ke Odi tentang materi yang sedang dibaca."""
+    student_id = auth["user_id"]
+    material = get_readable_material(material_id, auth)
+    question = " ".join(data.question.split())
+    if not question:
+        raise HTTPException(status_code=422, detail="Pertanyaan belum diisi.")
+    require_gemini()
+    used = odi_used_today(student_id)
+    if used >= ODI_DAILY_LIMIT:
+        raise HTTPException(
+            status_code=429, detail=ODI_LIMIT_DETAIL.format(limit=ODI_DAILY_LIMIT)
+        )
+    sections = (
+        supabase_admin.table("material_sections")
+        .select("id, position, title, content")
+        .eq("material_id", material_id)
+        .order("position")
+        .execute()
+    ).data or []
+    if not sections:
+        raise HTTPException(status_code=409, detail="Materi ini belum punya halaman.")
+    current = sections[0]
+    if data.section_id:
+        current = next((s for s in sections if str(s["id"]) == data.section_id), None)
+        if current is None:
+            raise HTTPException(status_code=404, detail="Halaman tidak ditemukan")
+    open_questions = open_quiz_questions(material_id)
+    try:
+        answer = ai_odi.ask(
+            material_title=material["title"],
+            page_number=current["position"],
+            page_title=current.get("title") or "",
+            page_text=plain_text(current.get("content") or ""),
+            other_pages=[
+                (s["position"], s.get("title") or "", plain_text(s.get("content") or ""))
+                for s in sections
+                if s["position"] != current["position"]
+            ],
+            question=question,
+            open_questions=open_questions,
+            fase=material_fase(material),
+        )
+    except GeminiKeyMissing:
+        raise HTTPException(status_code=503, detail=GEMINI_KEY_MISSING_DETAIL) from None
+    except Exception as error:
+        logger.warning("ODI_GAGAL materi %s: %s", material_id, type(error).__name__)
+        if is_rate_limited(error):
+            raise HTTPException(status_code=503, detail=ODI_BUSY_DETAIL) from None
+        raise HTTPException(status_code=502, detail=ODI_FAILED_DETAIL) from None
+    blocked = ai_odi.leaks_answer(question, answer, open_questions)
+    if blocked:
+        answer = ai_odi.BLOCKED_ANSWER
+    row = odi_query(
+        lambda: (
+            supabase_admin.table("odi_questions")
+            .insert(
+                {
+                    "student_id": student_id,
+                    "material_id": material_id,
+                    "subject_id": material.get("subject_id"),
+                    "section_id": current["id"],
+                    "page_position": current["position"],
+                    "question": question,
+                    "answer": answer,
+                    "blocked": blocked,
+                    "created_at": server_now().isoformat(),
+                }
+            )
+            .execute()
+        ).data[0]
+    )
+    return {
+        "item": public_odi(row),
+        "remaining_today": max(ODI_DAILY_LIMIT - used - 1, 0),
+        "daily_limit": ODI_DAILY_LIMIT,
+    }
+
+
+@app.get("/student/materials/{material_id}/odi")
+def odi_history(material_id: str, auth=Depends(require_student)):
+    """Riwayat tanya jawab siswa ini untuk satu materi, terbaru dulu."""
+    student_id = auth["user_id"]
+    get_readable_material(material_id, auth)
+    rows = odi_query(
+        lambda: (
+            supabase_admin.table("odi_questions")
+            .select("*")
+            .eq("student_id", student_id)
+            .eq("material_id", material_id)
+            .execute()
+        ).data
+        or []
+    )
+    rows.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
+    used = odi_used_today(student_id)
+    return {
+        "items": [public_odi(row) for row in rows[:ODI_HISTORY_LIMIT]],
+        "remaining_today": max(ODI_DAILY_LIMIT - used, 0),
+        "daily_limit": ODI_DAILY_LIMIT,
+    }
+
+
+@app.get("/teacher/materials/{material_id}/odi-questions")
+def teacher_odi_questions(material_id: str, auth=Depends(require_teacher)):
+    """Semua pertanyaan siswa ke Odi untuk materi milik guru ini."""
+    material = get_owned_material(material_id, auth["user_id"])
+    rows = odi_query(
+        lambda: (
+            supabase_admin.table("odi_questions")
+            .select("*")
+            .eq("material_id", material_id)
+            .execute()
+        ).data
+        or []
+    )
+    rows.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
+    names = {}
+    student_ids = sorted({row["student_id"] for row in rows})
+    if student_ids:
+        for user in (
+            supabase_admin.table("users")
+            .select("id, name")
+            .in_("id", student_ids)
+            .execute()
+        ).data or []:
+            name = " ".join((user.get("name") or "").split())
+            names[user["id"]] = name if name and "@" not in name else "Siswa"
+    return {
+        "material": {"id": material["id"], "title": material["title"]},
+        "total": len(rows),
+        "student_count": len(student_ids),
+        "items": [
+            {**public_odi(row), "student_name": names.get(row["student_id"], "Siswa")}
+            for row in rows
+        ],
     }

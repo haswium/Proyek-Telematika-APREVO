@@ -13,6 +13,7 @@ import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
 import '../../widgets/search_box.dart';
+import 'odi_screen.dart';
 
 /// Halaman yang kosong membuat TalkBack berhenti di elemen tanpa suara,
 /// jadi tampilkan kalimat ini.
@@ -213,6 +214,9 @@ class _SectionListState extends State<_SectionList> {
           audioMaterialId: widget.pages.hasAudio ? widget.materialId : null,
           audioSeconds: widget.pages.audioSeconds,
           audioIsVideo: widget.pages.isVideo,
+          odiMaterialId: store.currentUser?.role == UserRole.student
+              ? widget.materialId
+              : null,
         ),
       ),
     );
@@ -334,10 +338,15 @@ class SectionReaderScreen extends StatefulWidget {
     this.audioMaterialId,
     this.audioSeconds,
     this.audioIsVideo = false,
+    this.odiMaterialId,
   });
 
   final String materialTitle;
   final List<MaterialSection> sections;
+
+  /// Siswa: tombol Tanya Odi tampil untuk materi ini. `null` untuk pratinjau
+  /// guru dan bank materi.
+  final String? odiMaterialId;
 
   /// Materi audio: pemutar audio asli tampil di atas isi setiap halaman.
   final String? audioMaterialId;
@@ -532,6 +541,29 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
                   ],
                 ),
               ),
+              if (widget.odiMaterialId != null) ...[
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(kTouchTarget),
+                    ),
+                    icon: const Icon(Icons.question_answer_outlined),
+                    label: const Text('Tanya Odi tentang halaman ini'),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => OdiScreen(
+                          materialId: widget.odiMaterialId!,
+                          materialTitle: widget.materialTitle,
+                          section: _s,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 28),
               SizedBox(
                 width: double.infinity,

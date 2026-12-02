@@ -9,6 +9,7 @@ import '../models/attendance.dart';
 import '../models/bank.dart';
 import '../models/curriculum.dart';
 import '../models/material_file.dart';
+import '../models/odi.dart';
 import '../models/models.dart';
 import '../models/pasted_text.dart';
 import '../models/progress.dart';
@@ -605,6 +606,31 @@ class AppStore extends ChangeNotifier {
       source: source,
     );
   }
+
+  // ---- Tanya Odi.
+
+  Future<OdiHistory> odiHistory(String materialId) async => OdiHistory.fromJson(
+    await _watchingSubject(() => api.get('/student/materials/$materialId/odi')),
+  );
+
+  /// Siswa bertanya ke Odi tentang halaman [sectionId] materi ini.
+  Future<OdiReply> askOdi(
+    String materialId, {
+    required String question,
+    String? sectionId,
+  }) async => OdiReply.fromJson(
+    await _watchingSubject(
+      () => api.post('/student/materials/$materialId/odi', {
+        'question': question.trim(),
+        'section_id': ?sectionId,
+      }),
+    ),
+  );
+
+  Future<TeacherOdiQuestions> teacherOdiQuestions(String materialId) async =>
+      TeacherOdiQuestions.fromJson(
+        await api.get('/teacher/materials/$materialId/odi-questions'),
+      );
 
   // ---- Bank materi.
 
