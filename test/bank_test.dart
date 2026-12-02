@@ -314,7 +314,7 @@ void main() {
   });
 
   testWidgets('draf tidak bisa dibagikan', (tester) async {
-    _server()..install();
+    _server().install();
     tallScreen(tester);
     await tester.pumpWidget(
       testApp(
