@@ -82,6 +82,7 @@ logger = logging.getLogger(__name__)
 
 load_dotenv()
 
+
 def env_value(name):
     """Nilai variabel lingkungan tanpa spasi, baris baru, atau tanda kutip yang
     ikut tersalin saat ditempel di dashboard Render. `None` kalau kosong."""
@@ -111,7 +112,7 @@ def jwt_claims(token):
 
 
 def project_ref(url):
-    """"abcd" dari https://abcd.supabase.co."""
+    """ "abcd" dari https://abcd.supabase.co."""
     host = urlparse(url or "").hostname or ""
     return host.split(".")[0] if host.endswith(".supabase.co") else None
 
@@ -133,7 +134,9 @@ def check_supabase_key(name, key, url, roles, prefix):
         )
     ref, url_ref = claims.get("ref"), project_ref(url)
     if ref and url_ref and ref != url_ref:
-        problems.append(f"{name} milik proyek Supabase lain, bukan proyek di SUPABASE_URL")
+        problems.append(
+            f"{name} milik proyek Supabase lain, bukan proyek di SUPABASE_URL"
+        )
     return problems
 
 
@@ -147,7 +150,9 @@ def supabase_config_problems(url, key, service_key):
         problems.append("SUPABASE_URL harus diawali https://")
     elif project_ref(url) is None:
         problems.append("SUPABASE_URL bukan alamat proyek <ref>.supabase.co")
-    problems += check_supabase_key("SUPABASE_KEY", key, url, ("anon",), "sb_publishable_")
+    problems += check_supabase_key(
+        "SUPABASE_KEY", key, url, ("anon",), "sb_publishable_"
+    )
     problems += check_supabase_key(
         "SUPABASE_SERVICE_KEY", service_key, url, ("service_role",), "sb_secret_"
     )
@@ -159,6 +164,8 @@ SUPABASE_CONFIG_PROBLEMS = supabase_config_problems(
 )
 for _problem in SUPABASE_CONFIG_PROBLEMS:
     logger.error("Konfigurasi Supabase: %s", _problem)
+
+
 class ThreadLocalSupabase:
     """Klien Supabase tersendiri untuk setiap thread.
 
@@ -216,6 +223,7 @@ EXTRA_CORS_ORIGINS = [WEB_APP_ORIGIN] + [
     for origin in os.getenv("CORS_ORIGINS", "").split(",")
     if origin.strip() and origin.strip() != WEB_APP_ORIGIN
 ]
+
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -412,7 +420,9 @@ def upload_setup_problems() -> list[str]:
     /teacher/materials/files."""
     problems = []
     try:
-        supabase_admin.table("materials").select(MIGRATION_008_COLUMNS).limit(1).execute()
+        supabase_admin.table("materials").select(MIGRATION_008_COLUMNS).limit(
+            1
+        ).execute()
     except Exception as error:
         problems.append(
             MIGRATION_008_MISSING
@@ -456,7 +466,8 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     if not SUPABASE_URL or not SUPABASE_KEY:
         logger.error(
             "Verifikasi token tidak bisa dijalankan: %s",
-            "; ".join(SUPABASE_CONFIG_PROBLEMS) or "SUPABASE_URL atau SUPABASE_KEY kosong",
+            "; ".join(SUPABASE_CONFIG_PROBLEMS)
+            or "SUPABASE_URL atau SUPABASE_KEY kosong",
         )
         raise HTTPException(status_code=503, detail=AUTH_MISCONFIGURED)
     try:
@@ -647,9 +658,7 @@ def get_member_subject(subject_id, student_id):
     if subject is not None and subject.get("deleted_at"):
         raise HTTPException(status_code=410, detail=SUBJECT_DELETED_DETAIL)
     if not is_subject_member(subject_id, student_id):
-        raise HTTPException(
-            status_code=403, detail="Kamu belum bergabung di kelas ini"
-        )
+        raise HTTPException(status_code=403, detail="Kamu belum bergabung di kelas ini")
     if subject is None:
         raise HTTPException(status_code=404, detail="Kelas tidak ditemukan")
     return subject
@@ -795,10 +804,7 @@ def test_login():
 
     try:
         response = supabase.auth.sign_in_with_password(
-            {
-                "email": TEST_LOGIN_EMAIL,
-                "password": TEST_LOGIN_PASSWORD,
-            }
+            {"email": TEST_LOGIN_EMAIL, "password": TEST_LOGIN_PASSWORD}
         )
     except Exception:
         raise HTTPException(
@@ -2185,7 +2191,9 @@ def curriculum_cp_list(
 def curriculum_cp_detail(kode: str, auth=Depends(require_teacher)):
     cp = curriculum.CP_BY_CODE.get(kode)
     if cp is None:
-        raise HTTPException(status_code=404, detail="Capaian Pembelajaran tidak ditemukan")
+        raise HTTPException(
+            status_code=404, detail="Capaian Pembelajaran tidak ditemukan"
+        )
     return {"cp": cp.as_dict(), "sumber": curriculum.SUBJECTS[cp.mapel].sumber}
 
 
@@ -2626,7 +2634,10 @@ def run_conversion(material, detected, path: Path, teacher_id):
                 supabase_admin.storage.from_(MATERIAL_FILES_BUCKET).upload(
                     path=source_path,
                     file=str(path),
-                    file_options={"content-type": detected.content_type, "upsert": "true"},
+                    file_options={
+                        "content-type": detected.content_type,
+                        "upsert": "true",
+                    },
                 )
                 supabase_admin.table("materials").update(
                     {"source_path": source_path}
@@ -2682,7 +2693,9 @@ def run_conversion(material, detected, path: Path, teacher_id):
 # background job satu per satu, dan status dipantau lewat
 # GET /teacher/materials/{id}/conversion.
 
-CURRICULUM_STEP = "Menyusun materi dengan AI dari Capaian Pembelajaran. Bisa sampai satu menit."
+CURRICULUM_STEP = (
+    "Menyusun materi dengan AI dari Capaian Pembelajaran. Bisa sampai satu menit."
+)
 MIGRATION_010_MISSING = (
     "Server belum siap membuat materi dari kurikulum: database belum memuat "
     "migrasi 010_bank_materi.sql. Hubungi pengelola server."
@@ -2712,7 +2725,9 @@ def create_curriculum_material(
     get_owned_subject(data.subject_id, teacher_id)
     cp = curriculum.CP_BY_CODE.get(data.cp_kode)
     if cp is None:
-        raise HTTPException(status_code=404, detail="Capaian Pembelajaran tidak ditemukan")
+        raise HTTPException(
+            status_code=404, detail="Capaian Pembelajaran tidak ditemukan"
+        )
     require_gemini()
     custom_title = " ".join((data.judul or "").split())
     try:
@@ -2786,7 +2801,9 @@ def run_curriculum_material(material, cp, length, topic, teacher_id, keep_title)
             )
         discard_partial(material_id, [], None)
         try:
-            set_conversion(material_id, status="failed", step=None, error=conversion_failure(error))
+            set_conversion(
+                material_id, status="failed", step=None, error=conversion_failure(error)
+            )
         except Exception:
             logger.exception("Status gagal materi %s tidak tersimpan", material_id)
 
@@ -2930,7 +2947,9 @@ def get_material_audio(material_id: str, auth=Depends(get_current_profile)):
     )
     url = signed.get("signedURL") or signed.get("signedUrl")
     if not url:
-        raise HTTPException(status_code=502, detail="Audio belum bisa diputar. Coba lagi")
+        raise HTTPException(
+            status_code=502, detail="Audio belum bisa diputar. Coba lagi"
+        )
     return {
         "url": url,
         "expires_in": AUDIO_URL_SECONDS,
@@ -3171,7 +3190,9 @@ def list_teacher_subject_materials(subject_id: str, auth=Depends(require_teacher
                 "conversion": material_conversion(material),
                 "section_count": counts.get(material["id"], 0),
                 "hidden_image_count": (
-                    hidden_image_count(material["id"]) if material["is_published"] else 0
+                    hidden_image_count(material["id"])
+                    if material["is_published"]
+                    else 0
                 ),
                 "quizzes": [
                     {**quiz, "status": quiz_status(quiz)}
@@ -3270,7 +3291,9 @@ def require_gemini():
     try:
         gemini_client()
     except GeminiKeyMissing as error:
-        raise HTTPException(status_code=503, detail=GEMINI_KEY_MISSING_DETAIL) from error
+        raise HTTPException(
+            status_code=503, detail=GEMINI_KEY_MISSING_DETAIL
+        ) from error
 
 
 def material_plain_text(material_id):
@@ -3283,7 +3306,8 @@ def material_plain_text(material_id):
         .execute()
     )
     return "\n\n".join(
-        plain_text(section.get("content") or "") for section in sections_result.data or []
+        plain_text(section.get("content") or "")
+        for section in sections_result.data or []
     ).strip()
 
 
@@ -3433,7 +3457,10 @@ def ordered_image_rows(material_id):
     order = {key: i for i, key in enumerate(material_content_image_keys(material_id))}
     return sorted(
         material_image_rows(material_id),
-        key=lambda row: (order.get(row["image_key"], len(order)), row.get("page_number") or 0),
+        key=lambda row: (
+            order.get(row["image_key"], len(order)),
+            row.get("page_number") or 0,
+        ),
     )
 
 
@@ -3444,7 +3471,9 @@ def undescribed_image_pages(material_id):
     rows = material_image_rows(material_id)
     pages = [row.get("page_number") for row in rows if needs_description(row)]
     known = {row["image_key"] for row in rows}
-    pages += [None for key in material_content_image_keys(material_id) if key not in known]
+    pages += [
+        None for key in material_content_image_keys(material_id) if key not in known
+    ]
     return pages
 
 
@@ -3681,7 +3710,9 @@ def generate_material_image_description(
             job = DescribeJob(subject_id=material.get("subject_id"))
             DESCRIBE_JOBS[material_id] = job
     if start_new:
-        pending = [row for row in material_image_rows(material_id) if needs_description(row)]
+        pending = [
+            row for row in material_image_rows(material_id) if needs_description(row)
+        ]
         job.total = len(pending)
         background_tasks.add_task(run_describe_job, job, material, auth["user_id"])
     return describe_status(material_id)
@@ -3770,7 +3801,10 @@ def run_question_job(job: QuestionDraftJob, materi: str):
             except Exception as error:
                 logger.exception("Gagal membuat soal dengan Gemini")
                 failures += 1
-                if isinstance(error, GeminiKeyMissing) or failures >= QUESTION_MAX_FAILURES:
+                if (
+                    isinstance(error, GeminiKeyMissing)
+                    or failures >= QUESTION_MAX_FAILURES
+                ):
                     job.error = question_failure_message(error)
                     return
                 if is_rate_limited(error):
@@ -3910,7 +3944,9 @@ def clear_generated_questions(
 
 
 @app.post("/teacher/materials/{material_id}/images/{image_id}/describe")
-def describe_single_image(material_id: str, image_id: str, auth=Depends(require_teacher)):
+def describe_single_image(
+    material_id: str, image_id: str, auth=Depends(require_teacher)
+):
     """Mencoba ulang deskripsi satu gambar. Cukup satu panggilan Gemini,
     jadi dijawab langsung tanpa proses latar belakang."""
     material = get_owned_material(material_id, auth["user_id"])
@@ -4017,7 +4053,9 @@ class MaterialTableUpdateRequest(BaseModel):
     rows: list[list[str]]
 
 
-@app.patch("/teacher/materials/{material_id}/sections/{section_id}/tables/{table_index}")
+@app.patch(
+    "/teacher/materials/{material_id}/sections/{section_id}/tables/{table_index}"
+)
 def update_material_table(
     material_id: str,
     section_id: str,
@@ -4030,10 +4068,13 @@ def update_material_table(
     columns = [name.strip() for name in data.columns]
     rows = [[cell.strip() for cell in row] for row in data.rows]
     if len(columns) < 2 or not all(columns):
-        raise HTTPException(status_code=400, detail="Semua kolom tabel harus punya nama.")
+        raise HTTPException(
+            status_code=400, detail="Semua kolom tabel harus punya nama."
+        )
     if any(len(row) != len(columns) for row in rows):
         raise HTTPException(
-            status_code=400, detail="Jumlah sel tiap baris harus sama dengan jumlah kolom."
+            status_code=400,
+            detail="Jumlah sel tiap baris harus sama dengan jumlah kolom.",
         )
     if not any(any(row) for row in rows):
         raise HTTPException(status_code=400, detail="Tabel harus punya isi.")
@@ -4337,7 +4378,8 @@ def delete_subject(subject_id: str, auth=Depends(require_teacher)):
         or EMPTY_RESPONSE
     ).data
     if subject is None or (
-        subject.get("deleted_at") and subject_id not in subjects_with_leftovers([subject_id])
+        subject.get("deleted_at")
+        and subject_id not in subjects_with_leftovers([subject_id])
     ):
         raise HTTPException(status_code=404, detail="Kelas tidak ditemukan")
     try:
@@ -4696,7 +4738,9 @@ def get_student_progress(
         row = material_progress(quizzes[material["id"]], student_id, attempts)
         if row["gain"] is not None:
             gains.append(row["gain"])
-        result_materials.append({"id": material["id"], "title": material["title"], **row})
+        result_materials.append(
+            {"id": material["id"], "title": material["title"], **row}
+        )
     return {
         "subject": {"id": subject["id"], "name": subject["name"]},
         "student": {
@@ -5391,9 +5435,7 @@ def delete_attendance_session(session_id: str, auth=Depends(require_teacher)):
     supabase_admin.table("attendance_records").delete().eq(
         "session_id", session_id
     ).execute()
-    supabase_admin.table("attendance_sessions").delete().eq(
-        "id", session_id
-    ).execute()
+    supabase_admin.table("attendance_sessions").delete().eq("id", session_id).execute()
     return {"message": "Sesi presensi dihapus", "session_id": session["id"]}
 
 
@@ -5603,7 +5645,9 @@ def bank_cp(cp_kode: str, kelas: int):
     """CP yang dipilih harus ada dan berlaku untuk kelas itu."""
     cp = curriculum.CP_BY_CODE.get(cp_kode)
     if cp is None:
-        raise HTTPException(status_code=404, detail="Capaian Pembelajaran tidak ditemukan")
+        raise HTTPException(
+            status_code=404, detail="Capaian Pembelajaran tidak ditemukan"
+        )
     if kelas not in cp.kelas:
         raise HTTPException(
             status_code=422,
@@ -5618,7 +5662,10 @@ def bank_missing_migration(error) -> bool:
     return (
         is_missing_column(error)
         or code in ("42P01", "PGRST205")
-        or ("material_bank" in text and ("does not exist" in text or "schema cache" in text))
+        or (
+            "material_bank" in text
+            and ("does not exist" in text or "schema cache" in text)
+        )
     )
 
 
@@ -5629,7 +5676,9 @@ def bank_query(run):
         return run()
     except APIError as error:
         if bank_missing_migration(error):
-            raise HTTPException(status_code=503, detail=BANK_MIGRATION_MISSING) from None
+            raise HTTPException(
+                status_code=503, detail=BANK_MIGRATION_MISSING
+            ) from None
         raise
 
 
@@ -5640,13 +5689,15 @@ def bank_table(name):
 def get_bank_entry(entry_id: str):
     entry = bank_query(
         lambda: (
-            bank_table("material_bank_entries")
-            .select("*")
-            .eq("id", entry_id)
-            .maybe_single()
-            .execute()
-            or EMPTY_RESPONSE
-        ).data
+            (
+                bank_table("material_bank_entries")
+                .select("*")
+                .eq("id", entry_id)
+                .maybe_single()
+                .execute()
+                or EMPTY_RESPONSE
+            ).data
+        )
     )
     if entry is None or entry.get("withdrawn_at"):
         raise HTTPException(status_code=404, detail="Materi bank tidak ditemukan")
@@ -5726,7 +5777,9 @@ def snapshot_images(rows, prefix, copied):
     [(bucket, path)] supaya bisa dibersihkan kalau langkah lain gagal."""
     images = []
     for row in rows:
-        path = f"{prefix}/images/{row['image_key']}.{storage_extension(row['image_url'])}"
+        path = (
+            f"{prefix}/images/{row['image_key']}.{storage_extension(row['image_url'])}"
+        )
         supabase_admin.storage.from_(BANK_IMAGES_BUCKET).copy(row["image_url"], path)
         copied.append((BANK_IMAGES_BUCKET, path))
         images.append(
@@ -5800,7 +5853,9 @@ def shareable_material(material_id, teacher_id):
             detail="Terbitkan materi ini dulu sebelum membagikannya ke bank materi.",
         )
     if (material.get("conversion_status") or "ready") != "ready":
-        raise HTTPException(status_code=409, detail="Materi ini belum selesai diproses.")
+        raise HTTPException(
+            status_code=409, detail="Materi ini belum selesai diproses."
+        )
     sections = material_section_rows(material_id)
     if not sections:
         raise HTTPException(status_code=409, detail="Materi ini belum punya halaman.")
@@ -5869,13 +5924,15 @@ def share_to_bank(data: BankShareRequest, auth=Depends(require_teacher)):
     description = " ".join(data.description.split())
     active = bank_query(
         lambda: (
-            bank_table("material_bank_entries")
-            .select("id")
-            .eq("source_material_id", material["id"])
-            .is_("withdrawn_at", "null")
-            .execute()
-        ).data
-        or []
+            (
+                bank_table("material_bank_entries")
+                .select("id")
+                .eq("source_material_id", material["id"])
+                .is_("withdrawn_at", "null")
+                .execute()
+            ).data
+            or []
+        )
     )
     if active:
         raise HTTPException(
@@ -5980,14 +6037,18 @@ def read_bank_entry(entry_id: str, auth=Depends(require_teacher)):
     for section in sections:
         section["content"] = normalize_content(section.get("content") or "")
     return {
-        "entry": bank_summary(entry, bank_owner_names([entry["owner_id"]]), auth["user_id"]),
+        "entry": bank_summary(
+            entry, bank_owner_names([entry["owner_id"]]), auth["user_id"]
+        ),
         "sections": sections,
         "images": [public_image(row) for row in bank_image_rows(entry_id)],
     }
 
 
 @app.patch("/teacher/bank/{entry_id}")
-def update_bank_entry(entry_id: str, data: BankUpdateRequest, auth=Depends(require_teacher)):
+def update_bank_entry(
+    entry_id: str, data: BankUpdateRequest, auth=Depends(require_teacher)
+):
     teacher_id = auth["user_id"]
     entry = get_owned_bank_entry(entry_id, teacher_id)
     kelas = data.kelas or entry["kelas"]
@@ -6084,7 +6145,9 @@ def withdraw_bank_entry(entry_id: str, auth=Depends(require_teacher)):
 
 
 @app.post("/teacher/bank/{entry_id}/copy", status_code=201)
-def copy_bank_entry(entry_id: str, data: BankCopyRequest, auth=Depends(require_teacher)):
+def copy_bank_entry(
+    entry_id: str, data: BankCopyRequest, auth=Depends(require_teacher)
+):
     """Menyalin entri bank ke kelas sendiri sebagai materi draf baru dengan
     halaman, gambar, dan berkas sendiri."""
     teacher_id = auth["user_id"]
@@ -6092,7 +6155,9 @@ def copy_bank_entry(entry_id: str, data: BankCopyRequest, auth=Depends(require_t
     get_owned_subject(data.subject_id, teacher_id)
     sections = bank_section_rows(entry_id)
     if not sections:
-        raise HTTPException(status_code=409, detail="Materi bank ini tidak punya halaman.")
+        raise HTTPException(
+            status_code=409, detail="Materi bank ini tidak punya halaman."
+        )
     material = (
         supabase_admin.table("materials")
         .insert(
@@ -6167,3 +6232,205 @@ def copy_bank_entry(entry_id: str, data: BankCopyRequest, auth=Depends(require_t
         },
         "entry_id": entry_id,
     }
+
+
+# import tempfile
+# import os
+# from pathlib import Path
+
+# ============================================
+# FITUR: VOICE AI TUTOR (Chat Suara tentang Materi)
+# ============================================
+
+
+class ChatRequest(BaseModel):
+    question_text: str  # Hapus material_id dari sini (sudah ada di URL)
+
+
+@app.post("/student/materials/{material_id}/chat-text")
+async def chat_text(material_id: str, req: ChatRequest, user=Depends(get_current_user)):
+    """Chat berbasis teks."""
+    try:
+        user_id = str(user["user"].id)  # ← PERBAIKAN DI SINI
+
+        # 1. Ambil SEMUA section materi (bukan kolom 'content' yang tidak ada)
+        sections = (
+            supabase_admin.table("material_sections")
+            .select("content")
+            .eq("material_id", material_id)
+            .order("position")
+            .execute()
+        )
+
+        if not sections.data:
+            raise HTTPException(status_code=404, detail="Materi tidak ditemukan")
+
+        # Gabungkan semua section jadi satu teks
+        materi_teks = "\n\n".join(s.get("content", "") for s in sections.data)
+
+        # Ambil judul materi
+        material = (
+            supabase_admin.table("materials")
+            .select("title")
+            .eq("id", material_id)
+            .execute()
+        )
+        judul_materi = material.data[0].get("title", "") if material.data else ""
+
+        # 2. Riwayat chat
+        history = (
+            supabase_admin.table("chat_history")
+            .select("role, content")
+            .eq("user_id", user_id)
+            .eq("material_id", material_id)
+            .order("created_at", desc=False)
+            .limit(10)
+            .execute()
+        )
+
+        # 3. Prompt Gemini
+        prompt = f"""Kamu adalah tutor ramah dan sabar untuk siswa Sekolah Luar Biasa (SLB) tunanetra.
+Kamu sedang membantu siswa memahami materi berjudul: "{judul_materi}"
+
+MATERI YANG SEDANG DIPELAJARI:
+{materi_teks[:3000]}
+
+RIWAYAT PERCAKAPAN SEBELUMNYA:
+{chr(10).join([f"{h['role']}: {h['content']}" for h in history.data]) if history.data else "Belum ada"}
+
+PERTANYAAN SISWA: {req.question_text}
+
+ATURAN MENJAWAB:
+1. Jawab HANYA berdasarkan materi di atas. Jika pertanyaan di luar konteks, jawab: "Maaf, aku hanya bisa membantu tentang materi ini."
+2. Gunakan bahasa Indonesia yang sederhana, hangat, dan mudah dipahami siswa SLB.
+3. Gunakan analogi atau contoh kehidupan sehari-hari jika membantu.
+4. Kalimat pendek-pendek, maksimal 3-4 kalimat.
+5. JANGAN gunakan emoji, bullet points, atau format markdown.
+6. Jawaban harus ramah saat dibacakan oleh screen reader.
+
+JAWABAN:"""
+
+        # 4. Panggil Gemini
+        response = gemini_client().models.generate_content(
+            model="gemini-3.5-flash", contents=[prompt]
+        )
+        jawaban = response.text.strip()
+
+        # 5. Simpan riwayat
+        supabase_admin.table("chat_history").insert(
+            [
+                {
+                    "user_id": user_id,
+                    "material_id": material_id,
+                    "role": "user",
+                    "content": req.question_text,
+                },
+                {
+                    "user_id": user_id,
+                    "material_id": material_id,
+                    "role": "assistant",
+                    "content": jawaban,
+                },
+            ]
+        ).execute()
+
+        return {"answer": jawaban}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+
+@app.post("/student/materials/{material_id}/chat-voice")
+async def chat_voice(
+    material_id: str, audio: UploadFile = File(...), user=Depends(get_current_user)
+):
+    """Chat berbasis suara."""
+    audio_path = None
+    try:
+        user_id = str(user["user"].id)  # ← PERBAIKAN DI SINI
+
+        # 1. Simpan audio sementara
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".webm") as tmp:
+            tmp.write(await audio.read())
+            audio_path = tmp.name
+
+        # 2. Ambil materi
+        sections = (
+            supabase_admin.table("material_sections")
+            .select("content")
+            .eq("material_id", material_id)
+            .order("position")
+            .execute()
+        )
+
+        if not sections.data:
+            raise HTTPException(status_code=404, detail="Materi tidak ditemukan")
+
+        materi_teks = "\n\n".join(s.get("content", "") for s in sections.data)
+
+        material = (
+            supabase_admin.table("materials")
+            .select("title")
+            .eq("id", material_id)
+            .execute()
+        )
+        judul_materi = material.data[0].get("title", "") if material.data else ""
+
+        # 3. Kirim ke Gemini (multimodal)
+        from google.genai import types
+
+        prompt = f"""Kamu adalah tutor ramah untuk siswa SLB tunanetra.
+Materi yang dipelajari: "{judul_materi}"
+
+KONTEKS MATERI:
+{materi_teks[:3000]}
+
+Siswa akan bertanya melalui audio. Dengarkan pertanyaannya, lalu jawab:
+1. HANYA berdasarkan materi di atas
+2. Bahasa sederhana, hangat, mudah dipahami
+3. Kalimat pendek, ramah screen reader
+4. Jika pertanyaan di "luar konteks, jawab: "Maaf, aku hanya bisa membantu tentang materi ini."
+
+JAWABAN:"""
+
+        audio_data = Path(audio_path).read_bytes()
+        response = gemini_client().models.generate_content(
+            model="gemini-3.5-flash",
+            contents=[
+                prompt,
+                types.Part.from_bytes(
+                    data=audio_data, mime_type=audio.content_type or "audio/webm"
+                ),
+            ],
+        )
+        jawaban = response.text.strip()
+
+        # 4. Simpan riwayat
+        supabase_admin.table("chat_history").insert(
+            [
+                {
+                    "user_id": user_id,
+                    "material_id": material_id,
+                    "role": "user",
+                    "content": "[Pertanyaan suara]",
+                },
+                {
+                    "user_id": user_id,
+                    "material_id": material_id,
+                    "role": "assistant",
+                    "content": jawaban,
+                },
+            ]
+        ).execute()
+
+        return {"answer": jawaban}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+    finally:
+        if audio_path and os.path.exists(audio_path):
+            os.unlink(audio_path)
