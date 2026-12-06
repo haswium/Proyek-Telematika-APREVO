@@ -13,6 +13,8 @@ import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
 import '../../widgets/search_box.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'material_chat_screen.dart';
 
 /// Halaman yang kosong membuat TalkBack berhenti di elemen tanpa suara,
 /// jadi tampilkan kalimat ini.
@@ -109,6 +111,44 @@ class MaterialSectionsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return PurpleScaffold(
       appBar: aprevoAppBar('Daftar halaman'),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async {
+          // 1. Ambil token login dari Supabase
+          final token = Supabase.instance.client.auth.currentSession?.accessToken;
+          
+          if (token == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Sesi login habis, silakan login ulang.')),
+            );
+            return;
+          }
+
+          // 2. Tentukan URL backend (⚠️ GANTI DENGAN IP YANG SESUAI)
+          // - Emulator Android: 'http://10.0.2.2:8001'
+          // - HP Fisik (satu WiFi): 'http://192.168.x.x:8001' (cek 'ipconfig' di terminal laptop)
+          // - iOS Simulator: 'http://127.0.0.1:8001'
+          const String baseUrl = 'http://192.168.1.124:8001';
+
+          // 3. Navigasi ke halaman Chat AI
+          if (context.mounted) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => MaterialChatScreen(
+                  materialId: materialId,
+                  materialTitle: materialTitle,
+                  baseUrl: baseUrl,
+                  accessToken: token,
+                ),
+              ),
+            );
+          }
+        },
+        icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
+        label: const Text('Tanya AI', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        backgroundColor: AppColors.primary, // Sesuaikan dengan warna tema APREVO (atau pakai Colors.blue)
+        tooltip: 'Tanya AI tentang materi ini', // Sangat penting untuk Screen Reader!
+      ),
       body: SafeArea(
         child: LoadView<MaterialPages>(
           listenToStore: false,

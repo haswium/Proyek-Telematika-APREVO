@@ -6242,6 +6242,8 @@ def copy_bank_entry(
 # FITUR: VOICE AI TUTOR (Chat Suara tentang Materi)
 # ============================================
 
+from google.genai import types
+
 
 class ChatRequest(BaseModel):
     question_text: str  # Hapus material_id dari sini (sudah ada di URL)
@@ -6302,11 +6304,12 @@ PERTANYAAN SISWA: {req.question_text}
 
 ATURAN MENJAWAB:
 1. Jawab HANYA berdasarkan materi di atas. Jika pertanyaan di luar konteks, jawab: "Maaf, aku hanya bisa membantu tentang materi ini."
-2. Gunakan bahasa Indonesia yang sederhana, hangat, dan mudah dipahami siswa SLB.
-3. Gunakan analogi atau contoh kehidupan sehari-hari jika membantu.
-4. Kalimat pendek-pendek, maksimal 3-4 kalimat.
-5. JANGAN gunakan emoji, bullet points, atau format markdown.
-6. Jawaban harus ramah saat dibacakan oleh screen reader.
+2. LANGSUNG JAWAB PERTANYAAN. JANGAN awali dengan sapaan seperti "Halo", "Hai", "Tentu", "Oke", atau basa-basi lainnya.
+3. Gunakan bahasa Indonesia yang sederhana, hangat, dan mudah dipahami siswa SLB tunanetra.
+4. Gunakan analogi atau contoh kehidupan sehari-hari jika membantu.
+5. Kalimat pendek-pendek, maksimal 3-4 kalimat.
+6. JANGAN gunakan emoji, bullet points, atau format markdown.
+7. Jawaban harus ramah saat dibacakan oleh screen reader.
 
 JAWABAN:"""
 
@@ -6389,9 +6392,10 @@ KONTEKS MATERI:
 
 Siswa akan bertanya melalui audio. Dengarkan pertanyaannya, lalu jawab:
 1. HANYA berdasarkan materi di atas
-2. Bahasa sederhana, hangat, mudah dipahami
-3. Kalimat pendek, ramah screen reader
-4. Jika pertanyaan di "luar konteks, jawab: "Maaf, aku hanya bisa membantu tentang materi ini."
+2. LANGSUNG JAWAB PERTANYAAN. JANGAN awali dengan sapaan seperti "Halo", "Hai", "Tentu", "Oke", atau basa-basi lainnya.
+3. Bahasa sederhana, hangat, mudah dipahami
+4. Kalimat pendek, ramah screen reader
+5. Jika pertanyaan di "luar konteks, jawab: "Maaf, aku hanya bisa membantu tentang materi ini."
 
 JAWABAN:"""
 
