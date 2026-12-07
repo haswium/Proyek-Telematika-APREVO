@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
+import 'insight_screen.dart';
 import 'student_progress_screen.dart';
 
 /// Progres satu kelas: ringkasan kelas (diumumkan sekali saat layar dibuka),
@@ -75,6 +76,17 @@ class _SubjectProgressScreenState extends State<SubjectProgressScreen> {
                 ),
                 const SizedBox(height: 12),
                 _SummaryCard(summary: data.summary, sentence: sentence),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => InsightScreen(subject: subject),
+                    ),
+                  ),
+                  icon: const Icon(Icons.auto_awesome),
+                  label: const Text('Insight AI kelas'),
+                ),
                 const SizedBox(height: 12),
                 // Ikut dibaca TalkBack sebagai teks biasa.
                 Text(kProgressRule, style: white),

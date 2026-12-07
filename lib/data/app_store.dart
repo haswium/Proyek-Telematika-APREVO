@@ -9,6 +9,7 @@ import '../models/attendance.dart';
 import '../models/bank.dart';
 import '../models/curriculum.dart';
 import '../models/material_file.dart';
+import '../models/insight.dart';
 import '../models/odi.dart';
 import '../models/models.dart';
 import '../models/pasted_text.dart';
@@ -390,6 +391,28 @@ class AppStore extends ChangeNotifier {
     String studentId,
   ) async => StudentProgress.fromJson(
     await api.get('/teacher/subjects/$subjectId/students/$studentId/progress'),
+  );
+
+  // ---- Insight AI (guru). Dibuat backend di latar belakang; layar insight
+  // memantau statusnya. Tanpa [studentId]: insight satu kelas.
+
+  String _insightPath(String subjectId, String? studentId) =>
+      '/teacher/subjects/$subjectId/insight'
+      '${studentId == null ? '' : '?student_id=${Uri.encodeQueryComponent(studentId)}'}';
+
+  Future<InsightState> insightFor(
+    String subjectId, {
+    String? studentId,
+  }) async =>
+      InsightState.fromJson(await api.get(_insightPath(subjectId, studentId)));
+
+  Future<InsightState> startInsight(
+    String subjectId, {
+    String? studentId,
+  }) async => InsightState.fromJson(
+    await api.post('/teacher/subjects/$subjectId/insight', {
+      'student_id': ?studentId,
+    }),
   );
 
   /// Nama guru dan teman sekelas untuk siswa.

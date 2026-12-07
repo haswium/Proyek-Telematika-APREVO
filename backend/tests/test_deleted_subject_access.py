@@ -62,6 +62,8 @@ TEACHER_CASES = [
     ),
     ("GET", "/teacher/subjects/{subject}/attendance/summary", None),
     ("GET", "/teacher/subjects/{subject}/progress", None),
+    ("GET", "/teacher/subjects/{subject}/insight", None),
+    ("POST", "/teacher/subjects/{subject}/insight", {}),
     ("GET", "/teacher/materials/m1/conversion", None),
     ("PATCH", "/teacher/materials/m1/sections/s1", {"title": "Halaman baru"}),
     (

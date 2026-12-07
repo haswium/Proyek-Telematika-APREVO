@@ -228,6 +228,8 @@ def no_gemini(monkeypatch):
     # Materi dari kurikulum: tes ai_materi memasang Gemini tiruannya sendiri.
     monkeypatch.setattr(main.ai_materi, "gemini_client", blocked)
     monkeypatch.setattr(main.ai_odi, "gemini_client", blocked)
+    monkeypatch.setattr(main.ai_insight, "gemini_client", blocked)
+    monkeypatch.setattr(main, "INSIGHT_JOBS", {})
     # Tanpa jeda antar panggilan, dan progres tidak terbawa antar tes.
     monkeypatch.setattr(main, "GEMINI_DELAY_SECONDS", 0)
     monkeypatch.setattr(main, "GEMINI_RATE_LIMIT_PAUSE_SECONDS", 0)

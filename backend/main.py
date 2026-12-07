@@ -55,6 +55,7 @@ from pdf_sections import (
 from ai_client import GeminiKeyMissing, gemini_client
 from text_material import MAX_PAGES, MAX_TEXT_LENGTH, preview_of, split_pasted_text
 import ai_materi
+import ai_insight
 import ai_odi
 import curriculum
 from ai_media import read_photo, transcribe_audio
@@ -6434,3 +6435,341 @@ def teacher_odi_questions(material_id: str, auth=Depends(require_teacher)):
             for row in rows
         ],
     }
+
+
+# ---- Insight AI untuk guru -----------------------------------------------------------
+#
+# Ringkasan progres kelas atau satu siswa dari Gemini (ai_insight.py), dibuat
+# di latar belakang dan dipantau aplikasi lewat GET. Hasilnya disimpan di
+# ai_insights beserta tanggalnya, jadi bisa dibaca lagi dan dibuat ulang.
+# Migrasi 011_tanya_odi_insight.sql wajib.
+
+INSIGHT_JOBS: dict = {}
+INSIGHT_JOBS_LOCK = threading.Lock()
+INSIGHT_TOP_QUESTIONS = 3
+INSIGHT_TOP_ODI = 8
+INSIGHT_MIGRATION_MISSING = (
+    "Insight AI belum siap: database belum memuat migrasi "
+    "011_tanya_odi_insight.sql. Hubungi pengelola server."
+)
+INSIGHT_FAILED_DETAIL = "Insight belum bisa dibuat. Coba lagi beberapa saat lagi."
+
+
+class InsightRequest(BaseModel):
+    student_id: Optional[str] = None
+
+
+def insight_query(run):
+    try:
+        return run()
+    except APIError as error:
+        code = str(getattr(error, "code", "") or "")
+        text = str(getattr(error, "message", "") or error).lower()
+        if is_missing_column(error) or code in ("42P01", "PGRST205") or (
+            "ai_insights" in text and ("does not exist" in text or "schema cache" in text)
+        ):
+            raise HTTPException(status_code=503, detail=INSIGHT_MIGRATION_MISSING) from None
+        raise
+
+
+def quiz_question_rows(quiz_id):
+    return (
+        supabase_admin.table("questions")
+        .select("id, question")
+        .eq("quiz_id", quiz_id)
+        .execute()
+    ).data or []
+
+
+def wrong_answer_counts(attempt_ids):
+    """(salah, dijawab) per question_id dari percobaan `attempt_ids`."""
+    counts = {}
+    for chunk in chunks(list(attempt_ids)):
+        rows = (
+            supabase_admin.table("answers")
+            .select("attempt_id, question_id, is_correct")
+            .in_("attempt_id", chunk)
+            .execute()
+        ).data or []
+        for row in rows:
+            wrong, answered = counts.get(row["question_id"], (0, 0))
+            counts[row["question_id"]] = (
+                wrong + (0 if row.get("is_correct") else 1),
+                answered + 1,
+            )
+    return counts
+
+
+def frequent_odi_questions(subject_id, student_id, material_numbers):
+    """Pertanyaan Tanya Odi yang paling sering, tanpa nama penanya."""
+    try:
+        query = supabase_admin.table("odi_questions").select(
+            "material_id, page_position, question"
+        ).eq("subject_id", subject_id)
+        if student_id:
+            query = query.eq("student_id", student_id)
+        rows = query.execute().data or []
+    except APIError:
+        # Tanpa tabel Tanya Odi, insight tetap dibuat dari nilai dan presensi.
+        return []
+    grouped = {}
+    for row in rows:
+        key = (row["material_id"], ai_odi.normalize(row["question"]).strip(" ?.!"))
+        entry = grouped.setdefault(
+            key,
+            {
+                "materi": material_numbers.get(row["material_id"]),
+                "halaman": row.get("page_position"),
+                "pertanyaan": " ".join(row["question"].split())[:200],
+                "jumlah": 0,
+            },
+        )
+        entry["jumlah"] += 1
+    ranked = sorted(grouped.values(), key=lambda e: e["jumlah"], reverse=True)
+    return [e for e in ranked if e["materi"] is not None][:INSIGHT_TOP_ODI]
+
+
+def build_insight_data(subject, student_id=None) -> ai_insight.InsightData:
+    subject_id = subject["id"]
+    members = subject_member_rows(subject_id)
+    if student_id:
+        members = [m for m in members if m["id"] == student_id]
+        if not members:
+            raise HTTPException(status_code=404, detail="Siswa bukan anggota kelas ini")
+    materials, quizzes = subject_quiz_materials(subject_id)
+    member_ids = [m["id"] for m in members]
+    attempts = submitted_attempts(quiz_ids_of(materials, quizzes), member_ids)
+    if not attempts:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Belum ada pre-test atau post-test yang dikumpulkan, jadi "
+                "insight belum bisa dibuat."
+            ),
+        )
+    firsts = ai_insight.first_names([m["name"] for m in members])
+    students = {}
+    for index, (member, first) in enumerate(zip(members, firsts), start=1):
+        code = f"S{index}"
+        students[code] = ai_insight.StudentRef(
+            code=code, student_id=member["id"], name=member["name"], first_name=first
+        )
+    by_id = {s.student_id: s for s in students.values()}
+
+    pages = section_counts([m["id"] for m in materials])
+    material_refs, material_payload = {}, []
+    gains = {m["id"]: [] for m in members}
+    rows_by_student = {m["id"]: [] for m in members}
+    for number, material in enumerate(materials, start=1):
+        ref = ai_insight.MaterialRef(
+            number=number,
+            material_id=material["id"],
+            title=material["title"],
+            page_count=pages.get(material["id"], 0),
+        )
+        material_refs[number] = ref
+        missed = []
+        for quiz in quizzes[material["id"]]:
+            kind = quiz["kind"]
+            questions = quiz_question_rows(quiz["id"])
+            chosen = []
+            for member in members:
+                group = attempts.get((quiz["id"], member["id"]))
+                if group:
+                    chosen.append((group[0] if kind == "pre" else group[-1])["id"])
+            counts = wrong_answer_counts(chosen)
+            for position, question in enumerate(questions, start=1):
+                text = " ".join((question.get("question") or "").split())[:200]
+                ref.questions[(kind, position)] = text
+                wrong, answered = counts.get(question["id"], (0, 0))
+                if wrong:
+                    missed.append(
+                        {"kuis": kind, "nomor": position, "soal": text,
+                         "salah": wrong, "dijawab": answered}
+                    )
+        missed.sort(key=lambda m: (m["salah"], m["salah"] / m["dijawab"]), reverse=True)
+        pre_scores, post_scores, material_gains = [], [], []
+        for member in members:
+            row = material_progress(quizzes[material["id"]], member["id"], attempts)
+            pre = row["pre"]["score"] if row["pre"] else None
+            post = row["post"]["score"] if row["post"] else None
+            if pre is not None:
+                pre_scores.append(pre)
+            if post is not None:
+                post_scores.append(post)
+            if row["gain"] is not None:
+                material_gains.append(row["gain"])
+                gains[member["id"]].append(row["gain"])
+            if pre is not None or post is not None:
+                rows_by_student[member["id"]].append(
+                    {"materi": number, "pre": pre, "post": post, "kenaikan": row["gain"]}
+                )
+        material_payload.append(
+            {
+                "nomor": number,
+                "judul": material["title"],
+                "jumlah_halaman": ref.page_count,
+                "rata_pre": average_of(pre_scores),
+                "rata_post": average_of(post_scores),
+                "rata_kenaikan": average_of(material_gains),
+                "soal_paling_banyak_salah": missed[:INSIGHT_TOP_QUESTIONS],
+            }
+        )
+
+    now = server_now()
+    sessions = subject_sessions(subject_id)
+    records = session_records([row["id"] for row in sessions])
+    student_payload = []
+    for member in members:
+        ref = by_id[member["id"]]
+        ref.average_gain = average_of(gains[member["id"]])
+        counts = empty_counts()
+        for session in sessions:
+            _, status = member_status(session, member, records, now)
+            if status is not None:
+                counts[status] += 1
+        student_payload.append(
+            {
+                "kode": ref.code,
+                "nama": ref.first_name,
+                "nilai": rows_by_student[member["id"]],
+                "rata_kenaikan": ref.average_gain,
+                "presensi": counts,
+            }
+        )
+    payload = {
+        "kelas": subject["name"],
+        "jumlah_siswa": len(members),
+        "jumlah_sesi_presensi": len(sessions),
+        "aturan_nilai": (
+            "Nilai 0 sampai 100. Pre-test memakai percobaan pertama, post-test "
+            "percobaan terakhir. Kenaikan = post-test dikurangi pre-test."
+        ),
+        "materi": material_payload,
+        "siswa": student_payload,
+        "pertanyaan_tanya_odi": frequent_odi_questions(
+            subject_id, student_id, {ref.material_id: n for n, ref in material_refs.items()}
+        ),
+    }
+    return ai_insight.InsightData(
+        scope="student" if student_id else "class",
+        payload=payload,
+        materials=material_refs,
+        students=students,
+    )
+
+
+def insight_key(subject_id, student_id):
+    return (subject_id, student_id or "")
+
+
+def latest_insight(subject_id, student_id):
+    def run():
+        query = supabase_admin.table("ai_insights").select("*").eq("subject_id", subject_id)
+        query = (
+            query.eq("student_id", student_id) if student_id else query.is_("student_id", "null")
+        )
+        return query.execute().data or []
+
+    rows = insight_query(run)
+    if not rows:
+        return None
+    row = max(rows, key=lambda r: str(r.get("created_at") or ""))
+    return {
+        "id": row["id"],
+        "created_at": row.get("created_at"),
+        "ai_generated": True,
+        **(row.get("data") or {}),
+    }
+
+
+def insight_status(subject_id, student_id):
+    with INSIGHT_JOBS_LOCK:
+        job = dict(INSIGHT_JOBS.get(insight_key(subject_id, student_id)) or {})
+    return {
+        "job": {
+            "status": job.get("status", "idle"),
+            "error": job.get("error"),
+        },
+        "insight": latest_insight(subject_id, student_id),
+    }
+
+
+def run_insight_job(key, subject_id, student_id, teacher_id, data):
+    try:
+        result = ai_insight.generate_insight(data)
+        insight_query(
+            lambda: supabase_admin.table("ai_insights")
+            .insert(
+                {
+                    "subject_id": subject_id,
+                    "student_id": student_id,
+                    "created_by": teacher_id,
+                    "scope": data.scope,
+                    "data": result,
+                    "created_at": server_now().isoformat(),
+                }
+            )
+            .execute()
+        )
+        with INSIGHT_JOBS_LOCK:
+            INSIGHT_JOBS.pop(key, None)
+    except Exception as error:
+        if isinstance(error, ai_insight.InsightError):
+            message = str(error)
+        elif isinstance(error, GeminiKeyMissing):
+            message = GEMINI_KEY_MISSING_DETAIL
+        elif is_rate_limited(error):
+            message = "Batas pemakaian Gemini tercapai. Coba lagi beberapa menit lagi."
+        elif isinstance(error, HTTPException):
+            message = str(error.detail)
+        else:
+            logger.exception("INSIGHT_GAGAL kelas %s", subject_id)
+            message = INSIGHT_FAILED_DETAIL
+        with INSIGHT_JOBS_LOCK:
+            INSIGHT_JOBS[key] = {"status": "failed", "error": message}
+
+
+@app.post("/teacher/subjects/{subject_id}/insight", status_code=202)
+def start_insight(
+    subject_id: str,
+    data: InsightRequest,
+    background_tasks: BackgroundTasks,
+    auth=Depends(require_teacher),
+):
+    """Memulai pembuatan insight kelas (atau satu siswa kalau student_id
+    diisi) di latar belakang. Status dan hasilnya dibaca lewat GET."""
+    teacher_id = auth["user_id"]
+    subject = get_owned_subject(subject_id, teacher_id)
+    require_gemini()
+    insight_data = build_insight_data(subject, data.student_id)
+    # Pastikan tabelnya ada sebelum job berjalan.
+    latest_insight(subject_id, data.student_id)
+    key = insight_key(subject_id, data.student_id)
+    with INSIGHT_JOBS_LOCK:
+        running = (INSIGHT_JOBS.get(key) or {}).get("status") == "running"
+        if not running:
+            INSIGHT_JOBS[key] = {"status": "running", "error": None}
+    if not running:
+        background_tasks.add_task(
+            run_insight_job, key, subject_id, data.student_id, teacher_id, insight_data
+        )
+    # Status dibaca sebelum job berjalan, jadi selalu "running".
+    return {
+        "job": {"status": "running", "error": None},
+        "insight": latest_insight(subject_id, data.student_id),
+    }
+
+
+@app.get("/teacher/subjects/{subject_id}/insight")
+def get_insight(
+    subject_id: str,
+    student_id: Optional[str] = None,
+    auth=Depends(require_teacher),
+):
+    get_owned_subject(subject_id, auth["user_id"])
+    if student_id and not any(
+        m["id"] == student_id for m in subject_member_rows(subject_id)
+    ):
+        raise HTTPException(status_code=404, detail="Siswa bukan anggota kelas ini")
+    return insight_status(subject_id, student_id)

@@ -279,6 +279,14 @@ const teacherGuide = [
           'percobaan pertama, post-test memakai percobaan terakhir.',
       _odiCheer,
     ),
+    GuidePage(
+      'Insight AI',
+      'Di Progres siswa, pilih Insight AI kelas, atau Insight AI di progres '
+          'satu siswa, lalu tekan Buat insight. Odi merangkum materi yang '
+          'perlu dijelaskan ulang, siswa yang perlu perhatian, dan saran '
+          'tindakan. AI bisa salah, jadi cocokkan dengan angka di tabel.',
+      GuideArt.icon(Icons.auto_awesome),
+    ),
   ]),
 ];
 
