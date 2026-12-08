@@ -48,6 +48,28 @@ def test_render_yaml_sesuai_kebutuhan():
     assert re.search(r'key: ENABLE_DEBUG_ENDPOINTS\s+value: "0"', text)
 
 
+def test_render_di_oregon_bukan_singapore():
+    """Gemini menolak server Singapore ("User location is not supported for
+    the API use"), jadi backend harus di Oregon."""
+    text = render_yaml()
+    assert re.search(r"^\s+region: oregon\s*$", text, re.M)
+    assert "region: singapore" not in text
+    assert re.search(r"^\s+name: aprevo-api\s*$", text, re.M)
+
+
+def test_alamat_backend_lama_tidak_dipakai_lagi():
+    old = "proyek-telematika-aprevo.onrender.com"
+    for path in [
+        ROOT / ".github" / "workflows" / "keep-alive.yml",
+        ROOT / "docs" / "deploy.md",
+        ROOT / "lib" / "config" / "api_config.dart",
+    ]:
+        text = path.read_text(encoding="utf-8")
+        assert "aprevo-api.onrender.com" in text, path.name
+        if path.name != "api_config.dart":
+            assert old not in text, path.name
+
+
 def test_rahasia_tidak_ditulis_di_render_yaml():
     text = render_yaml()
     for name in (

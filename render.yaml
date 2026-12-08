@@ -3,10 +3,12 @@
 # `sync: false` diisi di dashboard Render.
 services:
   - type: web
-    name: aprevo-backend
+    name: aprevo-api
     runtime: python
     plan: free
-    region: singapore
+    # Oregon (US), bukan Singapore: Gemini menolak permintaan dari server
+    # Singapore ("User location is not supported for the API use").
+    region: oregon
     branch: main
     rootDir: backend
     buildCommand: pip install -r requirements.txt

@@ -32,6 +32,11 @@ class Settings {
       final prefs = await SharedPreferences.getInstance();
       _prefs = prefs;
       _savedBaseUrl = prefs.getString(_baseUrlKey);
+      if (_isRetired(_savedBaseUrl)) {
+        // Alamat server lama yang sudah dimatikan: kembali ke bawaan.
+        _savedBaseUrl = null;
+        await prefs.remove(_baseUrlKey);
+      }
       _onboarded.addAll(prefs.getStringList(_onboardedKey) ?? const []);
       _soundEffects = prefs.getBool(_soundKey) ?? true;
       _guideOffered.addAll(prefs.getStringList(_guideKey) ?? const []);
@@ -44,6 +49,12 @@ class Settings {
     } catch (_) {
       // Penyimpanan tidak tersedia: pakai nilai bawaan.
     }
+  }
+
+  static bool _isRetired(String? url) {
+    if (url == null) return false;
+    final clean = url.trim().replaceAll(RegExp(r'/+$'), '').toLowerCase();
+    return ApiConfig.retiredBaseUrls.contains(clean);
   }
 
   /// Alamat backend yang dipakai sekarang.

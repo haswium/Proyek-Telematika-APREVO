@@ -23,7 +23,7 @@ jobs:
     steps:
       - name: Panggil /health/db
         env:
-          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://proyek-telematika-aprevo.onrender.com' }}
+          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://aprevo-api.onrender.com' }}
         # Render gratis tidur saat sepi dan butuh sekitar satu menit untuk
         # bangun, jadi dicoba ulang beberapa kali sebelum dianggap gagal.
         run: |

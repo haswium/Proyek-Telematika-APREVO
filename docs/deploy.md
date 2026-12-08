@@ -24,10 +24,18 @@ Repo ini publik. Jangan menulis kunci, kata sandi, atau keystore di repo.
 1. Buat akun di <https://render.com>. Paling mudah daftar memakai akun GitHub.
 2. Di dashboard, pilih **New > Blueprint**.
 3. Sambungkan akun GitHub, lalu pilih repo APREVO. Render membaca `render.yaml` dan
-   menampilkan layanan `aprevo-backend`.
-4. Isi variabel lingkungan yang diminta (langkah 3), lalu buat layanannya.
-5. Tunggu sampai statusnya **Live**, lalu catat alamatnya, misalnya
-   `https://aprevo-backend.onrender.com`. Kalau nama itu sudah dipakai orang lain,
+   menampilkan layanan `aprevo-api`.
+4. Pastikan region **Oregon (US West)**. `render.yaml` sudah menulis
+   `region: oregon`; kalau membuat layanan lewat **New > Web Service**, pilih
+   Oregon secara manual. Jangan Singapore: Gemini API menolak permintaan dari
+   server di sana dengan pesan `User location is not supported for the API
+   use` (400 `FAILED_PRECONDITION`), sehingga semua fitur AI (chat, deskripsi
+   gambar, konversi, insight) gagal. Region layanan Render tidak bisa diganti
+   setelah dibuat; untuk pindah, buat layanan baru di Oregon lalu hapus yang
+   lama.
+5. Isi variabel lingkungan yang diminta (langkah 3), lalu buat layanannya.
+6. Tunggu sampai statusnya **Live**, lalu catat alamatnya. Alamat APREVO
+   sekarang `https://aprevo-api.onrender.com` (Oregon). Kalau nama itu sudah dipakai orang lain,
    Render menambahkan akhiran, jadi alamat yang tampil di dashboard yang berlaku.
 
 Setiap push ke `main` membuat Render men-deploy ulang secara otomatis.
@@ -70,10 +78,10 @@ Variabel baru setelahnya ditambahkan sendiri di dashboard.
 Ganti alamatnya dengan alamat layananmu:
 
 ```bash
-curl https://proyek-telematika-aprevo.onrender.com/health
+curl https://aprevo-api.onrender.com/health
 # {"status":"ok"}
 
-curl -i https://proyek-telematika-aprevo.onrender.com/test-supabase
+curl -i https://aprevo-api.onrender.com/test-supabase
 # HTTP 404: endpoint debug mati
 ```
 
@@ -84,7 +92,7 @@ format. Endpoint ini tidak pernah menampilkan nilai variabel, hanya apa yang
 bermasalah:
 
 ```bash
-curl https://proyek-telematika-aprevo.onrender.com/health/config
+curl https://aprevo-api.onrender.com/health/config
 # {"ok":true,"problems":[]}
 ```
 
@@ -158,7 +166,7 @@ Di `lib/config/api_config.dart`, ganti `productionBaseUrl` dengan alamat dari
 langkah 2:
 
 ```dart
-static const String productionBaseUrl = 'https://proyek-telematika-aprevo.onrender.com';
+static const String productionBaseUrl = 'https://aprevo-api.onrender.com';
 ```
 
 Untuk pengembangan dengan backend di laptop, alamatnya diberikan saat menjalankan
@@ -393,7 +401,7 @@ CORS_ORIGINS=https://aprevo.example.id
 Lalu pilih **Save, rebuild, and deploy**. Cek dari laptop:
 
 ```bash
-curl -si -X OPTIONS https://proyek-telematika-aprevo.onrender.com/teacher/subjects   -H "Origin: https://haswium.github.io"   -H "Access-Control-Request-Method: GET" | grep -i access-control-allow-origin
+curl -si -X OPTIONS https://aprevo-api.onrender.com/teacher/subjects   -H "Origin: https://haswium.github.io"   -H "Access-Control-Request-Method: GET" | grep -i access-control-allow-origin
 # access-control-allow-origin: https://haswium.github.io
 ```
 
@@ -446,7 +454,7 @@ database. Workflow `.github/workflows/keep-alive.yml` berjalan setiap 3 hari
 Supabase. Render yang sedang tidur dicoba ulang sampai 6 kali.
 
 - Tidak ada kunci di workflow. Endpointnya publik dan tidak mengembalikan data.
-- Alamat bawaan `https://proyek-telematika-aprevo.onrender.com`. Kalau alamat
+- Alamat bawaan `https://aprevo-api.onrender.com`. Kalau alamat
   Render berbeda, isi variabel repo `BACKEND_URL` di GitHub > Settings > Secrets and
   variables > Actions > **Variables**.
 - Jalankan sekali dari tab **Actions > Keep alive Supabase > Run workflow** untuk

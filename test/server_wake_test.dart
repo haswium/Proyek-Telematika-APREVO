@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:aprevo/config/api_config.dart';
 import 'package:aprevo/screens/server_settings_screen.dart';
 import 'package:aprevo/services/api_client.dart';
+import 'package:aprevo/services/settings.dart';
 import 'package:aprevo/widgets/connecting_banner.dart';
 
 import 'fake_server.dart';
@@ -273,7 +275,33 @@ void main() {
   group('alamat server', () {
     test('tanpa kompilasi khusus memakai alamat produksi', () {
       expect(ApiConfig.defaultBaseUrl, ApiConfig.productionBaseUrl);
-      expect(ApiConfig.productionBaseUrl, startsWith('https://'));
+      // Render Oregon; Singapore ditolak Gemini.
+      expect(ApiConfig.productionBaseUrl, 'https://aprevo-api.onrender.com');
+    });
+
+    test('alamat lama yang tersimpan diganti alamat bawaan', () async {
+      for (final saved in [
+        'https://proyek-telematika-aprevo.onrender.com',
+        'https://proyek-telematika-aprevo.onrender.com/',
+      ]) {
+        SharedPreferences.setMockInitialValues({'api_base_url': saved});
+        Settings.reset();
+        await Settings.load();
+        expect(Settings.baseUrl, ApiConfig.productionBaseUrl);
+        expect(Settings.hasCustomBaseUrl, isFalse);
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('api_base_url'), isNull);
+      }
+
+      // Alamat lain yang diisi sendiri tetap dipakai.
+      SharedPreferences.setMockInitialValues({
+        'api_base_url': 'http://192.168.1.7:8000',
+      });
+      Settings.reset();
+      await Settings.load();
+      expect(Settings.baseUrl, 'http://192.168.1.7:8000');
+      SharedPreferences.setMockInitialValues({});
+      Settings.reset();
     });
 
     test('nama domain tanpa skema dianggap https tanpa port', () {
