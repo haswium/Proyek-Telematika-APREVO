@@ -884,6 +884,133 @@ Error: `403` bukan anggota; `404` sesi tidak ditemukan; `409` "Sesi presensi
 belum dibuka", "Sesi presensi sudah ditutup", atau "Kamu sudah tercatat hadir di
 Pertemuan 3" (ditambah "oleh guru" kalau guru yang mencatat); `410` kelas dihapus.
 
+## Tanya Odi dan Insight AI
+
+Migrasi `011_tanya_odi_insight.sql` wajib (tabel `odi_questions` dan
+`ai_insights`, RLS aktif tanpa policy; hanya backend yang membaca). Tanpa
+migrasi ini endpoint di bawah menjawab 503 dengan pesan yang menyebut nama
+file migrasinya. Tanpa `GEMINI_API_KEY` endpoint AI menjawab 503.
+
+### Tanya Odi (siswa)
+
+Siswa bertanya tentang materi yang sedang dibaca. Gemini (`backend/ai_odi.py`)
+hanya menjawab dari isi materi itu: halaman yang dibuka ditambah halaman lain
+dari materi yang sama. Kalau jawabannya tidak ada di materi, Odi bilang jujur
+dan menyarankan bertanya ke guru. Paling banyak 5 kalimat, tanpa markdown dan
+emoji, memakai `MATH_FORMAT_RULES`. Soal kuis yang tenggatnya belum lewat
+dikirim tanpa kunci dengan larangan menjawabnya; jawaban yang tetap memuat
+kuncinya ditahan (`blocked: true`). Batas 30 pertanyaan per siswa per hari
+(WIB).
+
+#### POST `/student/materials/{material_id}/odi`
+
+Hanya siswa anggota kelas, materi sudah terbit. Kelas terhapus: 410.
+
+```json
+{ "question": "Fotosintesis terjadi di mana?", "section_id": "sec-1" }
+```
+
+`question` 1 sampai 500 huruf. `section_id` opsional (bawaan halaman pertama).
+Jawaban:
+
+```json
+{
+  "item": {
+    "id": "...", "question": "...", "answer": "...", "blocked": false,
+    "section_id": "sec-1", "page_position": 1, "created_at": "..."
+  },
+  "remaining_today": 29,
+  "daily_limit": 30
+}
+```
+
+Error: 422 pertanyaan kosong, 404 halaman tidak ada, 409 materi belum punya
+halaman, 429 jatah harian habis (pesan ramah), 503 Gemini sedang dibatasi atau
+kunci belum diatur, 502 Odi gagal menjawab.
+
+#### GET `/student/materials/{material_id}/odi`
+
+Riwayat siswa ini untuk materi itu (paling banyak 50, terbaru dulu), dengan
+`remaining_today` dan `daily_limit`.
+
+#### GET `/teacher/materials/{material_id}/odi-questions`
+
+Guru pemilik materi membaca semua pertanyaan siswa, terbaru dulu.
+
+```json
+{
+  "material": { "id": "m1", "title": "Tumbuhan" },
+  "total": 2,
+  "student_count": 1,
+  "items": [ { "...item seperti di atas": "", "student_name": "Sari" } ]
+}
+```
+
+### Insight AI (guru)
+
+Ringkasan progres satu kelas, atau satu siswa kalau `student_id` diisi,
+dibuat Gemini (`backend/ai_insight.py`) di background job. Data yang dikirim
+ke Gemini: nilai pre-test (percobaan pertama) dan post-test (percobaan
+terakhir) per materi, tiga soal yang paling banyak salah per materi, rekap
+presensi, dan pertanyaan Tanya Odi yang paling sering (tanpa nama penanya).
+Siswa disebut dengan kode (`S1`, `S2`, ...) dan nama depan saja, tanpa email
+atau id.
+
+Jawaban Gemini divalidasi skema, lalu setiap rujukan dicek: kode siswa, nomor
+materi, halaman, dan nomor soal yang tidak ada di data dibuang. Kenaikan nilai
+(`average_gain`) diambil dari database, bukan dari AI. Kurang dari dua saran
+tindakan atau ringkasan kosong dianggap gagal. Setiap "Buat ulang" menambah
+baris baru di `ai_insights`; yang ditampilkan selalu yang terbaru. Angka asli
+tetap di layar Progres siswa.
+
+#### POST `/teacher/subjects/{subject_id}/insight` (202)
+
+Guru pemilik kelas. Body `{}` untuk insight kelas, atau
+`{ "student_id": "..." }` untuk satu siswa (harus anggota kelas, kalau tidak
+404). Kalau job untuk kelas/siswa yang sama sedang berjalan, tidak dibuat job
+kedua.
+
+Error: 404 kelas bukan milik guru atau sudah dihapus, 409 belum ada pre-test
+atau post-test yang dikumpulkan, 503 kunci Gemini belum diatur atau migrasi
+011 belum dijalankan.
+
+Jawaban sama dengan GET, dengan `job.status` `"running"`.
+
+#### GET `/teacher/subjects/{subject_id}/insight?student_id=`
+
+```json
+{
+  "job": { "status": "idle", "error": null },
+  "insight": {
+    "id": "...",
+    "created_at": "2026-12-03T10:00:00+07:00",
+    "ai_generated": true,
+    "scope": "class",
+    "summary": "2 sampai 4 kalimat.",
+    "reteach": [
+      {
+        "material_id": "m2", "material_title": "Fotosintesis",
+        "topic": "...", "reason": "...", "pages": [1],
+        "questions": [ { "kind": "post", "number": 1, "text": "..." } ]
+      }
+    ],
+    "attention": [ { "student_id": "...", "name": "Citra", "reason": "..." } ],
+    "top_improvers": [
+      { "student_id": "...", "name": "Andi", "reason": "...", "average_gain": 7.5 }
+    ],
+    "strengths": ["..."],
+    "actions": ["tindakan 1", "tindakan 2"]
+  }
+}
+```
+
+`job.status`: `idle` (tidak ada job), `running`, atau `failed` dengan `error`
+berbahasa Indonesia (misalnya batas pemakaian Gemini). `insight` `null` kalau
+belum pernah dibuat. Untuk insight satu siswa, `attention` dan
+`top_improvers` selalu kosong. Status job disimpan di memori server; kalau
+server dimulai ulang saat job berjalan, statusnya kembali `idle` dan guru bisa
+menekan Buat insight lagi.
+
 ## Kurikulum dan bank materi
 
 Semua endpoint di bagian ini hanya untuk guru (`403` untuk siswa). Migrasi

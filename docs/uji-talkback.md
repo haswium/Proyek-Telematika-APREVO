@@ -655,6 +655,32 @@ sampai 38.8 dengan NVDA di versi web.
 | 38.15 | Pilih Batal, lalu ulangi dan pilih "Tarik dari bank" | Batal tidak mengubah apa pun. Setelah ditarik, kembali ke daftar dan terdengar "Materi ... ditarik dari bank." Entri hilang dari hasil | | |
 | 38.16 | Guru B membuka salinannya | Salinan masih ada dan bisa dibaca | | |
 
+## 39. Tanya Odi (siswa)
+
+| No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 39.1 | Buka satu halaman materi, geser ke tombol "Tanya Odi tentang halaman ini" | Dibaca sebagai tombol. Guru tidak melihat tombol ini | | |
+| 39.2 | Buka Tanya Odi | Judul "Tanya Odi", lalu nama halaman yang ditanyakan | | |
+| 39.3 | Pilih saran cepat "Apa inti halaman ini?" | "Odi sedang berpikir." lalu jawaban dibacakan, dan fokus pindah ke jawaban | | |
+| 39.4 | Kirim tanpa menulis apa pun | "Tulis pertanyaanmu dulu, atau pilih salah satu saran." dibacakan | | |
+| 39.5 | Tanyakan hal di luar materi | Odi bilang jawabannya tidak ada di materi dan menyarankan bertanya ke guru | | |
+| 39.6 | Tanyakan jawaban soal kuis yang masih berjalan | Odi tidak memberi kunci jawaban | | |
+| 39.7 | Buka Riwayat tanya jawab | Tiap butir satu label: "Pertanyaan: ... Jawaban Odi: ..." | | |
+| 39.8 | Guru: di Kelola materi buka "Pertanyaan ke Odi" | Tiap butir menyebut nama siswa, halaman, waktu, pertanyaan, dan jawaban dalam satu label | | |
+
+## 40. Insight AI (guru)
+
+| No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 40.1 | Di Progres siswa, tekan "Insight AI kelas" | Judul "Insight <kelas>", lalu kalimat "Dibuat AI dari nilai, presensi, dan pertanyaan Tanya Odi. AI bisa salah ..." | | |
+| 40.2 | Belum ada insight | "Belum ada insight untuk kelas ini. Tekan Buat insight." | | |
+| 40.3 | Tekan "Buat insight" | "Odi sedang membuat insight ... Tunggu sebentar ..." dibacakan. Tombol tidak bisa ditekan selama proses | | |
+| 40.4 | Tunggu sampai selesai | "Insight selesai dibuat." lalu fokus TalkBack pindah ke ringkasan, dan tanggal pembuatannya ikut dibaca | | |
+| 40.5 | Geser kanan sampai akhir | Judul bagian "Perlu dijelaskan ulang", "Siswa yang perlu perhatian", "Kenaikan terbanyak", "Saran tindakan" bisa dilompati dengan navigasi Judul. Tiap butir satu label utuh, termasuk halaman dan nomor soal | | |
+| 40.6 | Kelas tanpa nilai kuis, tekan Buat insight | Pesan "Belum ada pre-test atau post-test yang dikumpulkan ..." dibacakan | | |
+| 40.7 | Buka progres satu siswa, tekan "Insight AI <nama>" | Insight khusus siswa itu, tanpa bagian siswa yang perlu perhatian | | |
+| 40.8 | Tekan "Buat ulang insight" | Insight lama tetap tampil sampai yang baru selesai, lalu diganti | | |
+
 ## Tanpa TalkBack
 
 Matikan TalkBack, lalu ulangi beberapa langkah ini. APREVO tidak punya
