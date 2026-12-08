@@ -44,6 +44,7 @@ class _StudentShellState extends State<StudentShell> {
       _index = index;
       if (index == kStudentChatTab) _chatBuilt = true;
     });
+    if (index == kStudentChatTab) chatTab.visits.value++;
   }
 
   void _onChatRequest() {

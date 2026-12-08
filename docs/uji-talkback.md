@@ -662,7 +662,7 @@ sampai 38.8 dengan NVDA di versi web.
 | 39.1 | Akun siswa baru (belum membaca materi), buka tab "Tanya AI" | "Tanya AI, tab 2 dari 4, dipilih". Tombol atas: "Materi belum dipilih, tombol, ketuk dua kali untuk pilih materi". Balon Odi: "Pilih materi dulu, supaya Odi tahu materi yang mau kamu tanyakan." Gambar Odi tidak difokus | | |
 | 39.2 | Ketuk dua kali tombol pemilih materi | Layar "Pilih materi". Terdengar jumlah, misalnya "3 materi dari 2 kelas." Judul per kelas ("Kelas TIK B") bisa dilompati dengan navigasi Judul. Materi draf tidak ada | | |
 | 39.3 | Ketik kata di "Cari materi" | Jumlah hasil dibacakan, misalnya "1 materi ditemukan" | | |
-| 39.4 | Pilih satu materi | Kembali ke chat. Terdengar "Bertanya tentang materi <judul>". Tombol atas: "Materi: <judul>, kelas <kelas>, tombol, ketuk dua kali untuk ganti materi" | | |
+| 39.4 | Pilih satu materi | Kembali ke chat. Terdengar "Bertanya tentang materi <judul>", lalu jumlahnya, misalnya "3 percakapan sebelumnya" atau "Belum ada percakapan". Tidak terdengar "Memuat percakapan". Tombol atas: "Materi: <judul>, kelas <kelas>, tombol, ketuk dua kali untuk ganti materi" | | |
 | 39.5 | Materi tanpa riwayat | Balon Odi: "Hai, aku Odi. Mau tanya apa tentang materi ini?" | | |
 | 39.6 | Geser ke bawah layar | Urutan: percakapan, lalu kolom "Pertanyaanmu untuk Odi", tombol "Kirim pertanyaan", tombol "Rekam pertanyaan suara". Tidak ada gestur geser khusus | | |
 | 39.7 | Tekan Kirim pertanyaan tanpa menulis apa pun | "Tulis pertanyaanmu dulu, atau rekam pertanyaan suara." dibacakan | | |
@@ -672,7 +672,7 @@ sampai 38.8 dengan NVDA di versi web.
 | 39.11 | Bicara, lalu tekan "Berhenti merekam dan kirim" | "Odi sedang menjawab." Gelembung "Kamu: <transkrip>", lalu jawaban dibacakan dan difokus | | |
 | 39.12 | Tolak izin mikrofon | Pesan "Izin mikrofon belum diberikan ..." dibacakan | | |
 | 39.13 | Ganti ke materi lain yang pernah ditanyakan | Riwayat materi itu tampil. Riwayat tidak dibacakan otomatis | | |
-| 39.14 | Tab Belajar: buka materi, lalu kembali ke tab Tanya AI (aplikasi baru dibuka ulang) | Materi yang terakhir dibuka langsung terpilih | | |
+| 39.14 | Tanpa memilih materi lewat tombol atas: tab Belajar, buka materi lain, lalu kembali ke tab Tanya AI | Materi yang terakhir dibuka langsung terpilih, terdengar "Bertanya tentang materi <judul>" dan jumlah percakapannya. Setelah memilih sendiri lewat tombol atas, pilihan itu tetap dipakai selama aplikasi terbuka | | |
 | 39.15 | Di Daftar halaman materi, tekan "Tanya AI tentang materi ini" | Pindah ke tab Tanya AI (menu bawah "Tanya AI" dipilih), materi itu terpilih, terdengar "Bertanya tentang materi <judul>". Tidak ada tombol mengambang di layar baca | | |
 | 39.16 | Tanyakan hal di luar materi | "Maaf, aku hanya bisa membantu tentang materi ini." | | |
 | 39.17 | Tanyakan jawaban soal kuis yang masih berjalan | Kunci jawaban tidak disebut | | |

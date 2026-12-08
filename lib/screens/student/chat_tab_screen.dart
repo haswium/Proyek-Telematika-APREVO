@@ -27,6 +27,12 @@ const String kOdiGreeting = 'Hai, aku Odi. Mau tanya apa tentang materi ini?';
 const String kChooseMaterialFirst =
     'Pilih materi dulu, supaya Odi tahu materi yang mau kamu tanyakan.';
 
+/// "3 percakapan sebelumnya" atau "Belum ada percakapan". Satu percakapan =
+/// satu pertanyaan siswa beserta jawabannya.
+String chatHistoryCount(int questions) => questions == 0
+    ? 'Belum ada percakapan'
+    : '$questions percakapan sebelumnya';
+
 /// Kelas siswa beserta materi terbitnya.
 typedef MaterialGroups = List<(Subject, List<LessonMaterial>)>;
 
@@ -51,17 +57,35 @@ class _ChatTabScreenState extends State<ChatTabScreen> {
   /// terakhir yang dibaca.
   ChatTarget? _chosen;
 
+  /// `true` setelah siswa memilih sendiri lewat pemilih materi. Sebelum itu,
+  /// setiap kali tab dibuka, materi terakhir yang dibaca yang dipakai.
+  bool _pickedByStudent = false;
+
+  /// Materi yang sedang tampil dan data materi terakhir, untuk tahu apakah
+  /// materinya berganti saat tab dibuka lagi.
+  String? _shownId;
+  MaterialGroups? _groups;
+
+  /// Pengumuman materi yang sudah dijadwalkan tapi belum dibacakan, supaya
+  /// tidak dobel saat permintaan dan kunjungan tab datang bersamaan.
+  String? _pendingAnnounce;
+
+  /// Materi yang jumlah percakapannya diumumkan setelah riwayatnya dimuat.
+  String? _countFor;
+
   @override
   void initState() {
     super.initState();
     _chosen = chatTab.takeRequested();
     if (_chosen != null) _announceTarget(_chosen!);
     chatTab.addListener(_onRequest);
+    chatTab.visits.addListener(_onVisit);
   }
 
   @override
   void dispose() {
     chatTab.removeListener(_onRequest);
+    chatTab.visits.removeListener(_onVisit);
     super.dispose();
   }
 
@@ -69,11 +93,34 @@ class _ChatTabScreenState extends State<ChatTabScreen> {
     final requested = chatTab.takeRequested();
     if (requested == null || !mounted) return;
     setState(() => _chosen = requested);
-    _announceTarget(requested);
+    if (requested.materialId != _shownId) _announceTarget(requested);
+  }
+
+  /// Tab dibuka lagi: ikuti materi terakhir yang dibaca, kecuali siswa sudah
+  /// memilih sendiri di sesi ini.
+  void _onVisit() {
+    if (!mounted || _pickedByStudent) return;
+    final requested = _chosen;
+    setState(() => _chosen = null);
+    final groups = _groups;
+    final target = groups == null ? null : _target(groups);
+    // Materi yang diminta tapi belum tercatat sebagai terakhir dibaca tetap
+    // dipakai.
+    if (target == null && requested != null) {
+      setState(() => _chosen = requested);
+      return;
+    }
+    if (target != null && target.materialId != _shownId) {
+      _announceTarget(target);
+    }
   }
 
   void _announceTarget(ChatTarget target) {
+    if (target.materialId != _shownId) _countFor = target.materialId;
+    if (_pendingAnnounce == target.materialId) return;
+    _pendingAnnounce = target.materialId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pendingAnnounce = null;
       if (mounted) announce('Bertanya tentang materi ${target.materialTitle}');
     });
   }
@@ -119,10 +166,11 @@ class _ChatTabScreenState extends State<ChatTabScreen> {
       ),
     );
     if (picked == null || !mounted) return;
+    _pickedByStudent = true;
+    _announceTarget(picked);
     if (picked.materialId != current?.materialId) {
       setState(() => _chosen = picked);
     }
-    _announceTarget(picked);
   }
 
   @override
@@ -135,6 +183,8 @@ class _ChatTabScreenState extends State<ChatTabScreen> {
           load: () async => _published(await store.studentProgress()),
           builder: (context, groups, _) {
             final target = _target(groups);
+            _groups = groups;
+            _shownId = target?.materialId;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -162,6 +212,9 @@ class _ChatTabScreenState extends State<ChatTabScreen> {
                       : LoadView<ChatHistory>(
                           key: ValueKey('riwayat-${target.materialId}'),
                           listenToStore: false,
+                          // Yang diumumkan: materinya, lalu jumlah
+                          // percakapannya setelah dimuat.
+                          announceLoadingMessage: false,
                           loadingMessage: 'Memuat percakapan.',
                           load: () => store.chatHistory(target.materialId),
                           builder: (context, history, _) => _Conversation(
@@ -169,6 +222,8 @@ class _ChatTabScreenState extends State<ChatTabScreen> {
                             materialId: target.materialId,
                             history: history,
                             recorderFactory: widget.recorderFactory,
+                            announceCount: _countFor == target.materialId,
+                            onCountAnnounced: () => _countFor = null,
                           ),
                         ),
                 ),
@@ -265,11 +320,17 @@ class _Conversation extends StatefulWidget {
     required this.materialId,
     required this.history,
     this.recorderFactory,
+    this.announceCount = false,
+    this.onCountAnnounced,
   });
 
   final String materialId;
   final ChatHistory history;
   final VoiceRecorder Function()? recorderFactory;
+
+  /// Materi baru saja diganti: umumkan jumlah percakapan sebelumnya.
+  final bool announceCount;
+  final VoidCallback? onCountAnnounced;
 
   @override
   State<_Conversation> createState() => _ConversationState();
@@ -299,6 +360,13 @@ class _ConversationState extends State<_Conversation> {
   void initState() {
     super.initState();
     _scrollToEnd();
+    if (widget.announceCount) {
+      widget.onCountAnnounced?.call();
+      final count = widget.history.messages.where((m) => m.fromUser).length;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) announce(chatHistoryCount(count));
+      });
+    }
   }
 
   @override

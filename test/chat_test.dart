@@ -163,6 +163,72 @@ void main() {
     );
   });
 
+  testWidgets('tiap tab dibuka, materi terakhir dibaca yang dipakai', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    _signIn(lastRead: 'm1');
+    _server(
+      history: {
+        'm3': [
+          {'role': 'user', 'content': 'Daun untuk apa?'},
+          {'role': 'assistant', 'content': 'Membuat makanan.'},
+          {'role': 'user', 'content': 'Akar?'},
+          {'role': 'assistant', 'content': 'Menyerap air.'},
+        ],
+      },
+    ).install();
+    final log = watchScreenReader(tester);
+    tallScreen(tester);
+    await tester.pumpWidget(testApp(const StudentShell(studentName: 'Sari')));
+    await tester.pumpAndSettle();
+    Future<void> openTab(String name) async {
+      await tester.tap(find.widgetWithText(NavigationDestination, name));
+      await tester.pumpAndSettle();
+    }
+
+    await openTab('Tanya AI');
+    expect(
+      find.bySemanticsLabel('Materi: Pesan Rahasia, kelas TIK B'),
+      findsOneWidget,
+    );
+
+    // Siswa membaca materi lain, lalu kembali ke tab Tanya AI: tanpa memuat
+    // ulang data, materinya ikut berganti.
+    await openTab('Belajar');
+    Settings.setLastMaterial(_email, 'm3');
+    await openTab('Tanya AI');
+    expect(
+      find.bySemanticsLabel('Materi: Tumbuhan, kelas IPA'),
+      findsOneWidget,
+    );
+    expect(log.said.sublist(log.said.length - 2), [
+      'Bertanya tentang materi Tumbuhan',
+      '2 percakapan sebelumnya',
+    ]);
+    expect(find.bySemanticsLabel('Kamu: Akar?'), findsOneWidget);
+
+    // Kembali lagi tanpa perubahan: tidak ada pengumuman baru.
+    final before = log.said.length;
+    await openTab('Progres');
+    await openTab('Tanya AI');
+    expect(log.said.length, before);
+
+    // Setelah siswa memilih sendiri, materi pilihannya tetap dipakai.
+    await tester.tap(find.text('Ganti'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Algoritma, kelas TIK B'));
+    await tester.pumpAndSettle();
+    await openTab('Belajar');
+    Settings.setLastMaterial(_email, 'm1');
+    await openTab('Tanya AI');
+    expect(
+      find.bySemanticsLabel('Materi: Algoritma, kelas TIK B'),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
+
   testWidgets('belum ada materi dibaca: siswa diminta memilih, lalu memilih', (
     tester,
   ) async {
@@ -203,7 +269,11 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('Algoritma, kelas TIK B'));
     await tester.pumpAndSettle();
-    expect(log.said, contains('Bertanya tentang materi Algoritma'));
+    expect(log.said.sublist(log.said.length - 2), [
+      'Bertanya tentang materi Algoritma',
+      'Belum ada percakapan',
+    ]);
+    expect(log.said, isNot(contains('Memuat percakapan.')));
     final label = find.bySemanticsLabel('Materi: Algoritma, kelas TIK B');
     expect(
       tester.getSemantics(label),
@@ -268,7 +338,13 @@ void main() {
     );
     await tester.tap(find.bySemanticsLabel('Tumbuhan, kelas IPA'));
     await tester.pumpAndSettle();
-    expect(log.said, contains('Bertanya tentang materi Tumbuhan'));
+    // Materi dulu, lalu jumlah percakapannya; tanpa "Memuat percakapan".
+    final said = log.said.join(' | ');
+    expect(
+      said,
+      endsWith('Bertanya tentang materi Tumbuhan | 1 percakapan sebelumnya'),
+    );
+    expect(log.said, isNot(contains('Memuat percakapan.')));
     expect(find.bySemanticsLabel('Kamu: Daun untuk apa?'), findsOneWidget);
     expect(find.bySemanticsLabel('Kamu: Apa itu sandi?'), findsNothing);
     handle.dispose();

@@ -45,6 +45,10 @@ class ChatTabController extends ChangeNotifier {
   /// Bertambah setiap kali ada permintaan membuka tab.
   int openRequests = 0;
 
+  /// Bertambah setiap kali tab Tanya AI ditampilkan (siswa memilih tab, atau
+  /// dibuka lewat [open]).
+  final ValueNotifier<int> visits = ValueNotifier(0);
+
   /// Materi yang diminta lewat [open] dan belum diambil tab Tanya AI.
   ChatTarget? takeRequested() {
     final target = _requested;
@@ -73,6 +77,7 @@ class ChatTabController extends ChangeNotifier {
   void reset() {
     _requested = null;
     openRequests = 0;
+    visits.value = 0;
   }
 }
 

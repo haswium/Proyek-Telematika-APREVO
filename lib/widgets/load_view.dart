@@ -28,6 +28,7 @@ class LoadView<T> extends StatefulWidget {
     this.padding = const EdgeInsets.all(20),
     this.failuresBeforeError = 1,
     this.retryDelay = const Duration(seconds: 3),
+    this.announceLoadingMessage = true,
   });
 
   final Future<T> Function() load;
@@ -51,6 +52,11 @@ class LoadView<T> extends StatefulWidget {
   /// error langsung tampil. Muat pertama selalu langsung menampilkan error.
   final int failuresBeforeError;
   final Duration retryDelay;
+
+  /// `false` kalau layar sudah mengumumkan sendiri apa yang sedang terjadi,
+  /// supaya [loadingMessage] tidak menumpuk dengan pengumuman itu. Pesan
+  /// tetap tampil di layar, dan error tetap dibacakan.
+  final bool announceLoadingMessage;
 
   @override
   State<LoadView<T>> createState() => _LoadViewState<T>();
@@ -101,7 +107,7 @@ class _LoadViewState<T> extends State<LoadView<T>> {
       _loading = true;
       if (!_hasData) _error = null;
     });
-    if (announceLoading && !_hasData) {
+    if (announceLoading && !_hasData && widget.announceLoadingMessage) {
       // Diumumkan setelah frame ini supaya tidak tertimpa pembacaan judul
       // halaman oleh TalkBack.
       WidgetsBinding.instance.addPostFrameCallback((_) {
