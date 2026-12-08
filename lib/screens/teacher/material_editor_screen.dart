@@ -12,7 +12,6 @@ import '../student/section_reader_screen.dart';
 import 'generate_questions_screen.dart';
 import 'material_images_screen.dart';
 import 'material_tables_screen.dart';
-import 'odi_questions_screen.dart';
 import 'question_form_screen.dart';
 import 'quiz_schedule_screen.dart';
 import 'results_screen.dart';
@@ -396,19 +395,6 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                 materialId: m.id,
                 materialTitle: m.title,
               ),
-            ),
-          ),
-        ),
-        ListRow(
-          icon: Icons.question_answer_outlined,
-          title: 'Pertanyaan siswa ke Odi',
-          subtitle: 'Apa yang ditanyakan siswa tentang materi ini',
-          semanticLabel: 'Pertanyaan siswa ke Odi untuk materi ${m.title}',
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  OdiQuestionsScreen(materialId: m.id, materialTitle: m.title),
             ),
           ),
         ),

@@ -78,11 +78,12 @@ const studentGuide = [
       GuideArt.icon(Icons.search),
     ),
     GuidePage(
-      'Tanya Odi',
-      'Bingung dengan satu halaman? Tekan Tanya Odi tentang halaman ini, '
-          'lalu pilih saran seperti Apa inti halaman ini, atau ketik '
-          'pertanyaanmu. Odi menjawab dari isi materi saja.',
-      GuideArt.icon(Icons.question_answer_outlined),
+      'Tanya AI',
+      'Bingung dengan materi? Di Daftar halaman, tekan Tanya AI tentang '
+          'materi ini. Ketik pertanyaanmu lalu tekan Kirim pertanyaan, atau '
+          'tekan Rekam pertanyaan suara, bicara, lalu tekan lagi untuk '
+          'mengirim. AI menjawab dari isi materi saja.',
+      GuideArt.icon(Icons.chat_bubble_outline),
     ),
   ]),
   GuideChapter('Kuis', Icons.quiz_outlined, [

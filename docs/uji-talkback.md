@@ -655,24 +655,27 @@ sampai 38.8 dengan NVDA di versi web.
 | 38.15 | Pilih Batal, lalu ulangi dan pilih "Tarik dari bank" | Batal tidak mengubah apa pun. Setelah ditarik, kembali ke daftar dan terdengar "Materi ... ditarik dari bank." Entri hilang dari hasil | | |
 | 38.16 | Guru B membuka salinannya | Salinan masih ada dan bisa dibaca | | |
 
-## 39. Tanya Odi (siswa)
+## 39. Chat AI (siswa)
 
 | No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
 |---|---|---|---|---|
-| 39.1 | Buka satu halaman materi, geser ke tombol "Tanya Odi tentang halaman ini" | Dibaca sebagai tombol. Guru tidak melihat tombol ini | | |
-| 39.2 | Buka Tanya Odi | Judul "Tanya Odi", lalu nama halaman yang ditanyakan | | |
-| 39.3 | Pilih saran cepat "Apa inti halaman ini?" | "Odi sedang berpikir." lalu jawaban dibacakan, dan fokus pindah ke jawaban | | |
-| 39.4 | Kirim tanpa menulis apa pun | "Tulis pertanyaanmu dulu, atau pilih salah satu saran." dibacakan | | |
-| 39.5 | Tanyakan hal di luar materi | Odi bilang jawabannya tidak ada di materi dan menyarankan bertanya ke guru | | |
-| 39.6 | Tanyakan jawaban soal kuis yang masih berjalan | Odi tidak memberi kunci jawaban | | |
-| 39.7 | Buka Riwayat tanya jawab | Tiap butir satu label: "Pertanyaan: ... Jawaban Odi: ..." | | |
-| 39.8 | Guru: di Kelola materi buka "Pertanyaan ke Odi" | Tiap butir menyebut nama siswa, halaman, waktu, pertanyaan, dan jawaban dalam satu label | | |
+| 39.1 | Siswa: buka Daftar halaman satu materi, geser dari judul | Setelah jumlah halaman, terdengar tombol "Tanya AI tentang materi ini". Tidak ada tombol mengambang. Guru tidak melihat tombol ini | | |
+| 39.2 | Buka Tanya AI | Judul "Tanya AI: <materi>", lalu "AI menjawab dari isi materi ini saja ..." | | |
+| 39.3 | Tekan Kirim pertanyaan tanpa menulis apa pun | "Tulis pertanyaanmu dulu, atau rekam pertanyaan suara." dibacakan | | |
+| 39.4 | Ketik pertanyaan, tekan Kirim pertanyaan | "AI sedang menjawab." lalu jawaban dibacakan otomatis sebagai "AI: ..." tanpa suara TTS | | |
+| 39.5 | Geser ke percakapan | Tiap gelembung satu label: "Kamu: ..." dan "AI: ...". Simbol matematika dibaca sebagai kata | | |
+| 39.6 | Tekan "Rekam pertanyaan suara" (pertama kali) | Dialog izin mikrofon muncul. Setelah diizinkan, terdengar "Merekam ...", tombol berganti "Berhenti merekam dan kirim" | | |
+| 39.7 | Bicara, lalu tekan "Berhenti merekam dan kirim" | "AI sedang menjawab." Gelembung "Kamu: <transkrip>", lalu jawaban dibacakan | | |
+| 39.8 | Tolak izin mikrofon | Pesan "Izin mikrofon belum diberikan ..." dibacakan | | |
+| 39.9 | Tanyakan hal di luar materi | "Maaf, aku hanya bisa membantu tentang materi ini." | | |
+| 39.10 | Tanyakan jawaban soal kuis yang masih berjalan | Kunci jawaban tidak disebut | | |
+| 39.11 | Matikan TalkBack, kirim pertanyaan | Jawaban tampil di layar, aplikasi tidak bersuara | | |
 
 ## 40. Insight AI (guru)
 
 | No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
 |---|---|---|---|---|
-| 40.1 | Di Progres siswa, tekan "Insight AI kelas" | Judul "Insight <kelas>", lalu kalimat "Dibuat AI dari nilai, presensi, dan pertanyaan Tanya Odi. AI bisa salah ..." | | |
+| 40.1 | Di Progres siswa, tekan "Insight AI kelas" | Judul "Insight <kelas>", lalu kalimat "Dibuat AI dari nilai, presensi, dan pertanyaan siswa ke chat AI. AI bisa salah ..." | | |
 | 40.2 | Belum ada insight | "Belum ada insight untuk kelas ini. Tekan Buat insight." | | |
 | 40.3 | Tekan "Buat insight" | "Odi sedang membuat insight ... Tunggu sebentar ..." dibacakan. Tombol tidak bisa ditekan selama proses | | |
 | 40.4 | Tunggu sampai selesai | "Insight selesai dibuat." lalu fokus TalkBack pindah ke ringkasan, dan tanggal pembuatannya ikut dibaca | | |

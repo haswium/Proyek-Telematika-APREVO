@@ -1,0 +1,395 @@
+"""Chat AI siswa (teks dan suara) yang hanya menjawab dari isi materi."""
+
+import json
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+
+import ai_chat
+import main
+from ai_client import MATH_FORMAT_RULES
+from test_endpoints import setup_subject
+
+NOW = datetime(2026, 12, 3, 3, 0, tzinfo=timezone.utc)  # 10.00 WIB
+
+
+class FakeGemini:
+    def __init__(self, answer="Fotosintesis terjadi di daun."):
+        self.answer = answer
+        self.prompts = []
+        self.contents = []
+        self.models_used = []
+        self.models = self
+
+    def generate_content(self, model, contents, config=None):
+        self.models_used.append(model)
+        self.prompts.append(contents[0])
+        self.contents.append(contents)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return SimpleNamespace(text=self.answer)
+
+
+@pytest.fixture
+def gemini(monkeypatch):
+    fake = FakeGemini()
+    monkeypatch.setattr(ai_chat, "gemini_client", lambda: fake)
+    return fake
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    state = {"now": NOW}
+    monkeypatch.setattr(main, "server_now", lambda: state["now"])
+    return state
+
+
+@pytest.fixture
+def lesson(client, login, fake_db):
+    """Materi terbit 2 halaman, kuis pre-test yang tenggatnya belum lewat,
+    dan seorang siswa anggota kelas."""
+    teacher_id, subject, material = setup_subject(client, login, fake_db)
+    fake_db.setdefault("material_sections", []).extend(
+        [
+            {
+                "id": "sec-1",
+                "material_id": "m1",
+                "position": 1,
+                "title": "Fotosintesis",
+                "content": "Tumbuhan membuat makanan sendiri lewat fotosintesis di daun.\n"
+                "Rumusnya: air + karbon dioksida = gula + oksigen.",
+            },
+            {
+                "id": "sec-2",
+                "material_id": "m1",
+                "position": 2,
+                "title": "Akar",
+                "content": "Akar menyerap air dari tanah.",
+            },
+        ]
+    )
+    deadline = (datetime.now(timezone.utc) + timedelta(days=3)).isoformat()
+    fake_db.setdefault("quizzes", []).append(
+        {
+            "id": "q-pre",
+            "title": "pre",
+            "material_id": "m1",
+            "kind": "pre",
+            "attempt_limit": 1,
+            "available_from": "2026-01-01T00:00:00+00:00",
+            "deadline_at": deadline,
+            "deleted_at": None,
+        }
+    )
+    fake_db.setdefault("questions", []).extend(
+        [
+            {
+                "id": "soal-1",
+                "quiz_id": "q-pre",
+                "type": "multiple_choice",
+                "question": "Proses tumbuhan membuat makanan sendiri disebut apa?",
+                "correct_answer": None,
+            },
+            {
+                "id": "soal-2",
+                "quiz_id": "q-pre",
+                "type": "text",
+                "question": "Bagian tumbuhan yang menyerap air dari tanah?",
+                "correct_answer": None,
+            },
+        ]
+    )
+    fake_db.setdefault("question_options", []).extend(
+        [
+            {"question_id": "soal-1", "text": "Fotosintesis", "is_correct": True},
+            {"question_id": "soal-1", "text": "Respirasi", "is_correct": False},
+        ]
+    )
+    fake_db.setdefault("question_answers", []).append(
+        {"question_id": "soal-2", "answer": "akar;akar tumbuhan"}
+    )
+    student_id = login("student", "Sari Wulandari")
+    fake_db.setdefault("subject_students", []).append(
+        {"subject_id": subject["id"], "student_id": student_id}
+    )
+    return SimpleNamespace(teacher_id=teacher_id, subject=subject, student_id=student_id)
+
+
+def ask(client, question="Fotosintesis terjadi di mana?"):
+    return client.post(
+        "/student/materials/m1/chat-text", json={"question_text": question}
+    )
+
+
+def ask_voice(client, data=b"RIFF....WAVEfmt ", content_type="audio/wav", name="tanya.wav"):
+    return client.post(
+        "/student/materials/m1/chat-voice",
+        files={"audio": (name, data, content_type)},
+    )
+
+
+def voice_reply(question, answer):
+    return json.dumps({"pertanyaan": question, "jawaban": answer})
+
+
+# ---- Prompt dan jawaban -----------------------------------------------------------
+
+
+def test_prompt_hanya_dari_materi_dan_tanpa_kunci_jawaban():
+    open_questions = [
+        ai_chat.OpenQuestion("Proses tumbuhan membuat makanan disebut apa?", ["Fotosintesis"])
+    ]
+    prompt = ai_chat.build_prompt(
+        material_title="Tumbuhan",
+        material_text="Halaman 1: Fotosintesis\nTumbuhan membuat makanan di daun.",
+        history=[
+            {"role": "user", "content": "Daun untuk apa?"},
+            {"role": "assistant", "content": "Tempat fotosintesis."},
+            {"role": "user", "content": ai_chat.VOICE_PLACEHOLDER},
+        ],
+        open_questions=open_questions,
+        question="Di mana fotosintesis terjadi?",
+    )
+    assert "Jawab HANYA berdasarkan materi di atas" in prompt
+    assert ai_chat.OUT_OF_SCOPE in prompt
+    assert "JANGAN gunakan emoji" in prompt
+    assert MATH_FORMAT_RULES.strip() in prompt
+    assert "Tumbuhan membuat makanan di daun." in prompt
+    assert "Siswa: Daun untuk apa?\nTutor: Tempat fotosintesis." in prompt
+    assert ai_chat.VOICE_PLACEHOLDER not in prompt
+    assert "Proses tumbuhan membuat makanan disebut apa?" in prompt
+    assert "jangan sebutkan jawabannya" in prompt
+    assert "PERTANYAAN SISWA: Di mana fotosintesis terjadi?" in prompt
+    # Teks soal ikut dikirim, kunci jawabannya tidak.
+    assert "Fotosintesis\"" not in prompt and "is_correct" not in prompt
+
+
+def test_jawaban_dibersihkan_untuk_talkback():
+    raw = (
+        "## Jawaban\n**Fotosintesis** terjadi di *daun* 🌿.\n- Butuh cahaya.\n"
+        "Satu. Dua. Tiga. Empat. Lima. Enam."
+    )
+    assert ai_chat.clean_answer(raw) == (
+        "Jawaban Fotosintesis terjadi di daun. Butuh cahaya. Satu. Dua. Tiga."
+    )
+
+
+def test_jawaban_suara_dibaca_dari_json():
+    result = ai_chat.parse_voice('```json\n{"pertanyaan": " Apa  itu akar? ", "jawaban": "**Akar** menyerap air."}\n```')
+    assert (result.question, result.answer) == ("Apa itu akar?", "Akar menyerap air.")
+    assert ai_chat.parse_voice("Akar menyerap air.").answer == "Akar menyerap air."
+    assert ai_chat.parse_voice('{"pertanyaan": "", "jawaban": ""}').answer == ai_chat.NOT_HEARD
+
+
+def test_kebocoran_kunci_hanya_untuk_pertanyaan_yang_mirip_soal():
+    quiz = [ai_chat.OpenQuestion("Proses tumbuhan membuat makanan sendiri disebut apa?",
+                                 ["Fotosintesis"])]
+    same = "Proses tumbuhan membuat makanan sendiri disebut apa ya?"
+    assert ai_chat.leaks_answer(same, "Jawabannya fotosintesis.", quiz)
+    assert not ai_chat.leaks_answer(same, "Coba baca lagi halaman 1.", quiz)
+    other = "Fotosintesis butuh apa saja?"
+    assert not ai_chat.leaks_answer(other, "Fotosintesis butuh cahaya dan air.", quiz)
+
+    tf = [ai_chat.OpenQuestion("Akar menyerap air dari tanah.", true_false=True)]
+    assert ai_chat.leaks_answer(
+        "Apakah akar menyerap air dari tanah?", "Pernyataan itu benar.", tf
+    )
+
+
+# ---- Chat teks ----------------------------------------------------------------------
+
+
+def test_chat_teks_dan_riwayat_tersimpan(client, fake_db, lesson, gemini, clock, monkeypatch):
+    monkeypatch.setenv("GEMINI_MODEL", "model-uji")
+    response = ask(client)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["answer"] == "Fotosintesis terjadi di daun."
+    assert body["question"] == "Fotosintesis terjadi di mana?"
+    assert body["blocked"] is False
+    assert body["remaining_today"] == 29
+    assert gemini.models_used == ["model-uji"]
+    prompt = gemini.prompts[0]
+    assert "Halaman 1: Fotosintesis" in prompt and "Halaman 2: Akar" in prompt
+
+    rows = fake_db["chat_history"]
+    assert [(r["role"], r["content"]) for r in rows] == [
+        ("user", "Fotosintesis terjadi di mana?"),
+        ("assistant", "Fotosintesis terjadi di daun."),
+    ]
+    assert rows[0]["user_id"] == lesson.student_id
+    assert rows[0]["subject_id"] == lesson.subject["id"]
+    assert rows[0]["is_voice"] is False
+
+    # Pesan berikutnya membawa riwayat sebagai konteks.
+    ask(client, "Kalau akar?")
+    assert "Siswa: Fotosintesis terjadi di mana?" in gemini.prompts[1]
+
+
+def test_kunci_kuis_yang_masih_berjalan_ditahan(client, fake_db, lesson, gemini, clock):
+    gemini.answer = "Jawabannya fotosintesis."
+    body = ask(client, "Proses tumbuhan membuat makanan sendiri disebut apa?").json()
+    assert body["blocked"] is True
+    assert body["answer"] == ai_chat.BLOCKED_ANSWER
+    assert "fotosintesis" not in body["answer"].lower()
+    assert fake_db["chat_history"][1]["blocked"] is True
+    assert fake_db["chat_history"][1]["content"] == ai_chat.BLOCKED_ANSWER
+
+    gemini.answer = "Bagian itu adalah akar."
+    body = ask(client, "Bagian tumbuhan apa yang menyerap air dari tanah?").json()
+    assert body["blocked"] is True
+
+
+def test_setelah_tenggat_lewat_jawaban_boleh(client, fake_db, lesson, gemini, clock):
+    fake_db["quizzes"][0]["deadline_at"] = "2026-01-02T00:00:00+00:00"
+    gemini.answer = "Jawabannya fotosintesis."
+    body = ask(client, "Proses tumbuhan membuat makanan sendiri disebut apa?").json()
+    assert body["blocked"] is False
+    assert "Soal kuis berikut masih berjalan" not in gemini.prompts[0]
+
+
+def test_batas_harian_dengan_pesan_ramah(client, fake_db, lesson, gemini, clock):
+    yesterday = (NOW - timedelta(days=1)).isoformat()
+    today = NOW.isoformat()
+
+    def row(i, role, created):
+        return {"id": f"{created}-{role}-{i}", "user_id": lesson.student_id,
+                "material_id": "m1", "role": role, "content": "x", "created_at": created}
+
+    fake_db["chat_history"] = (
+        [row(i, "user", yesterday) for i in range(5)]
+        + [row(i, "user", today) for i in range(29)]
+        # Jawaban AI tidak dihitung.
+        + [row(i, "assistant", today) for i in range(29)]
+    )
+    assert ask(client).json()["remaining_today"] == 0
+    response = ask(client)
+    assert response.status_code == 429
+    assert "30 kali hari ini" in response.json()["detail"]
+    assert "Besok" in response.json()["detail"]
+    assert ask_voice(client).status_code == 429
+    assert len(gemini.prompts) == 1
+
+    # Hari berikutnya (WIB) batasnya kembali.
+    clock["now"] = NOW + timedelta(days=1)
+    assert ask(client).status_code == 200
+
+
+def test_gemini_sibuk_tidak_menghabiskan_jatah(client, fake_db, lesson, gemini, clock):
+    gemini.answer = RuntimeError("429 RESOURCE_EXHAUSTED")
+    response = ask(client)
+    assert response.status_code == 503
+    assert response.json()["detail"] == main.CHAT_BUSY_DETAIL
+    assert not fake_db.get("chat_history")
+
+    gemini.answer = RuntimeError("rusak")
+    response = ask(client)
+    assert response.status_code == 502
+    # Pesan error asli tidak dikirim ke aplikasi.
+    assert "rusak" not in response.text
+
+
+@pytest.mark.parametrize("who", ["outsider", "teacher"])
+def test_hanya_siswa_anggota_kelas(client, login, fake_db, lesson, gemini, clock, who):
+    login("student" if who == "outsider" else "teacher")
+    assert ask(client).status_code == 403
+    assert ask_voice(client).status_code == 403
+    assert not gemini.prompts
+
+
+def test_kelas_dihapus_dan_materi_draf_ditolak(client, fake_db, lesson, gemini, clock):
+    fake_db["materials"][0]["is_published"] = False
+    assert ask(client).status_code == 403
+    assert ask_voice(client).status_code == 403
+    fake_db["materials"][0]["is_published"] = True
+    subject = next(s for s in fake_db["subjects"] if s["id"] == lesson.subject["id"])
+    subject["deleted_at"] = "2026-11-01T00:00:00+00:00"
+    assert ask(client).status_code == 410
+    assert ask_voice(client).status_code == 410
+    assert not gemini.prompts
+
+
+def test_pertanyaan_kosong_ditolak(client, fake_db, lesson, gemini, clock):
+    assert ask(client, question="   ").status_code == 422
+    assert ask(client, question="x" * 501).status_code == 422
+    assert not gemini.prompts
+
+
+def test_tanpa_kunci_gemini(client, fake_db, lesson, clock, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY")
+    assert ask(client).status_code == 503
+
+
+# ---- Chat suara ---------------------------------------------------------------------
+
+
+def test_chat_suara_menyimpan_transkrip(client, fake_db, lesson, gemini, clock):
+    gemini.answer = voice_reply("Akar gunanya apa?", "Akar menyerap air dari tanah.")
+    response = ask_voice(client)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["answer"] == "Akar menyerap air dari tanah."
+    assert body["question"] == "Akar gunanya apa?"
+    audio = gemini.contents[0][1]
+    assert audio.inline_data.mime_type == "audio/wav"
+    assert "Dengarkan" in gemini.prompts[0]
+    rows = fake_db["chat_history"]
+    assert rows[0]["content"] == "Akar gunanya apa?" and rows[0]["is_voice"] is True
+
+
+def test_chat_suara_kunci_kuis_ditahan(client, fake_db, lesson, gemini, clock):
+    gemini.answer = voice_reply(
+        "Proses tumbuhan membuat makanan sendiri disebut apa?", "Namanya fotosintesis."
+    )
+    body = ask_voice(client).json()
+    assert body["blocked"] is True and body["answer"] == ai_chat.BLOCKED_ANSWER
+
+
+def test_chat_suara_tidak_terdengar(client, fake_db, lesson, gemini, clock):
+    gemini.answer = voice_reply("", "")
+    body = ask_voice(client).json()
+    assert body["answer"] == ai_chat.NOT_HEARD
+    assert fake_db["chat_history"][0]["content"] == ai_chat.VOICE_PLACEHOLDER
+
+
+@pytest.mark.parametrize(
+    "content_type,name,mime",
+    [
+        ("audio/x-wav", "a.wav", "audio/wav"),
+        ("audio/webm", "a.webm", "audio/webm"),
+        ("audio/mp4", "a.m4a", "audio/mp4"),
+        # Tanpa jenis yang jelas: ditebak dari nama file.
+        ("application/octet-stream", "a.wav", "audio/wav"),
+    ],
+)
+def test_jenis_audio(client, fake_db, lesson, gemini, clock, content_type, name, mime):
+    gemini.answer = voice_reply("Apa itu akar?", "Akar menyerap air.")
+    assert ask_voice(client, content_type=content_type, name=name).status_code == 200
+    assert gemini.contents[0][1].inline_data.mime_type == mime
+
+
+def test_audio_ditolak(client, fake_db, lesson, gemini, clock, monkeypatch):
+    assert ask_voice(client, content_type="text/plain", name="a.txt").status_code == 415
+    assert ask_voice(client, data=b"").status_code == 422
+    monkeypatch.setattr(main, "CHAT_MAX_AUDIO_BYTES", 10)
+    assert ask_voice(client, data=b"x" * 11).status_code == 413
+    assert client.post("/student/materials/m1/chat-voice").status_code == 422
+    assert not gemini.prompts
+
+
+def test_tanpa_migrasi_011_pesannya_jelas(client, fake_db, lesson, gemini, clock, monkeypatch):
+    real = main.supabase_admin.table
+
+    def table(name):
+        if name == "chat_history":
+            raise main.APIError(
+                {"message": 'relation "chat_history" does not exist', "code": "42P01"}
+            )
+        return real(name)
+
+    monkeypatch.setattr(main.supabase_admin, "table", table)
+    response = ask(client)
+    assert response.status_code == 503
+    assert "011_chat_insight.sql" in response.json()["detail"]
+    assert not gemini.prompts

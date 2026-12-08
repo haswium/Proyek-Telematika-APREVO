@@ -2,7 +2,7 @@
 
 Data yang dikirim ke Gemini hanya angka dan teks pelajaran: nilai pre-test
 dan post-test per materi, soal yang paling banyak salah, rekap presensi, dan
-pertanyaan yang sering diajukan ke Tanya Odi. Siswa disebut dengan kode
+pertanyaan yang sering diajukan siswa ke chat AI. Siswa disebut dengan kode
 (S1, S2, ...) dan nama depan saja, tanpa email.
 
 Jawaban Gemini divalidasi skema (`InsightOutput`), lalu setiap rujukan

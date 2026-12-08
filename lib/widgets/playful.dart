@@ -378,11 +378,13 @@ class PurpleScaffold extends StatelessWidget {
     this.appBar,
     this.bottomNavigationBar,
     this.backgroundColor,
+    this.floatingActionButton
   });
 
   final Widget body;
   final PreferredSizeWidget? appBar;
   final Widget? bottomNavigationBar;
+  final Widget? floatingActionButton;
 
   /// Diabaikan; latarnya selalu ungu. Ada supaya kode lama tetap cocok.
   final Color? backgroundColor;
@@ -393,6 +395,7 @@ class PurpleScaffold extends StatelessWidget {
       backgroundColor: AppColors.bgBottom,
       appBar: appBar,
       bottomNavigationBar: bottomNavigationBar,
+      floatingActionButton: floatingActionButton,
       body: Stack(
         children: [
           const Positioned.fill(

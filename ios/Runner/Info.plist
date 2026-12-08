@@ -6,6 +6,8 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>APREVO memakai mikrofon untuk merekam pertanyaan suara ke AI tentang materi.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Aprevo</string>
 	<key>CFBundleExecutable</key>

@@ -884,67 +884,68 @@ Error: `403` bukan anggota; `404` sesi tidak ditemukan; `409` "Sesi presensi
 belum dibuka", "Sesi presensi sudah ditutup", atau "Kamu sudah tercatat hadir di
 Pertemuan 3" (ditambah "oleh guru" kalau guru yang mencatat); `410` kelas dihapus.
 
-## Tanya Odi dan Insight AI
+## Chat AI dan Insight AI
 
-Migrasi `011_tanya_odi_insight.sql` wajib (tabel `odi_questions` dan
-`ai_insights`, RLS aktif tanpa policy; hanya backend yang membaca). Tanpa
-migrasi ini endpoint di bawah menjawab 503 dengan pesan yang menyebut nama
-file migrasinya. Tanpa `GEMINI_API_KEY` endpoint AI menjawab 503.
+Migrasi `011_chat_insight.sql` wajib (tabel `chat_history` dan `ai_insights`,
+RLS aktif tanpa policy; hanya backend yang membaca). Tanpa migrasi ini
+endpoint di bawah menjawab 503 dengan pesan yang menyebut nama file
+migrasinya. Tanpa `GEMINI_API_KEY` endpoint AI menjawab 503. Model mengikuti
+`GEMINI_MODEL`.
 
-### Tanya Odi (siswa)
+### Chat AI (siswa)
 
-Siswa bertanya tentang materi yang sedang dibaca. Gemini (`backend/ai_odi.py`)
-hanya menjawab dari isi materi itu: halaman yang dibuka ditambah halaman lain
-dari materi yang sama. Kalau jawabannya tidak ada di materi, Odi bilang jujur
-dan menyarankan bertanya ke guru. Paling banyak 5 kalimat, tanpa markdown dan
-emoji, memakai `MATH_FORMAT_RULES`. Soal kuis yang tenggatnya belum lewat
-dikirim tanpa kunci dengan larangan menjawabnya; jawaban yang tetap memuat
-kuncinya ditahan (`blocked: true`). Batas 30 pertanyaan per siswa per hari
-(WIB).
+Siswa bertanya tentang satu materi lewat teks atau rekaman suara. Gemini
+(`backend/ai_chat.py`) menerima isi semua halaman materi dan 10 pesan
+terakhir siswa itu untuk materi yang sama, dan hanya menjawab dari materi;
+di luar materi jawabannya "Maaf, aku hanya bisa membantu tentang materi
+ini." Jawaban paling banyak 5 kalimat, dibersihkan dari markdown dan emoji,
+dan memakai `MATH_FORMAT_RULES` supaya cocok dengan `mathSpeech`.
 
-#### POST `/student/materials/{material_id}/odi`
+- Hanya siswa anggota kelas, materi sudah terbit (403). Kelas terhapus: 410.
+  Guru: 403.
+- Soal kuis yang tenggatnya belum lewat dikirim tanpa kunci dengan larangan
+  menjawabnya. Jawaban yang tetap memuat kuncinya ditahan server dan diganti
+  pesan bahwa soal itu masih berjalan (`blocked: true`).
+- Batas 30 pertanyaan per siswa per hari (WIB), teks dan suara digabung. Lebih
+  dari itu: 429 dengan pesan ramah. Gemini gagal tidak menghabiskan jatah.
 
-Hanya siswa anggota kelas, materi sudah terbit. Kelas terhapus: 410.
+#### POST `/student/materials/{material_id}/chat-text`
 
 ```json
-{ "question": "Fotosintesis terjadi di mana?", "section_id": "sec-1" }
+{ "question_text": "Fotosintesis terjadi di mana?" }
 ```
 
-`question` 1 sampai 500 huruf. `section_id` opsional (bawaan halaman pertama).
-Jawaban:
+`question_text` 1 sampai 500 huruf.
+
+#### POST `/student/materials/{material_id}/chat-voice`
+
+Multipart, kolom `audio`. WAV, WEBM, OGG, MP3, M4A, atau AAC, paling besar
+10 MB (aplikasi merekam WAV mono 16 kHz, paling lama 2 menit). Jenis dibaca
+dari `Content-Type`, atau dari nama file kalau `application/octet-stream`.
+Gemini mendengarkan audionya dan mengembalikan transkrip pertanyaan serta
+jawabannya; transkrip dipakai untuk pemeriksaan kunci kuis dan disimpan di
+riwayat. Error tambahan: 415 format tidak dikenali, 413 terlalu besar, 422
+rekaman tidak ada atau kosong.
+
+Jawaban kedua endpoint:
 
 ```json
 {
-  "item": {
-    "id": "...", "question": "...", "answer": "...", "blocked": false,
-    "section_id": "sec-1", "page_position": 1, "created_at": "..."
-  },
+  "answer": "Fotosintesis terjadi di daun.",
+  "question": "Fotosintesis terjadi di mana?",
+  "blocked": false,
   "remaining_today": 29,
   "daily_limit": 30
 }
 ```
 
-Error: 422 pertanyaan kosong, 404 halaman tidak ada, 409 materi belum punya
-halaman, 429 jatah harian habis (pesan ramah), 503 Gemini sedang dibatasi atau
-kunci belum diatur, 502 Odi gagal menjawab.
+`question` untuk chat suara berisi transkrip, atau `""` kalau suaranya tidak
+terdengar. Error lain: 409 materi belum punya halaman, 503 Gemini sedang
+dibatasi, 502 AI gagal menjawab (pesan error asli tidak dikirim).
 
-#### GET `/student/materials/{material_id}/odi`
-
-Riwayat siswa ini untuk materi itu (paling banyak 50, terbaru dulu), dengan
-`remaining_today` dan `daily_limit`.
-
-#### GET `/teacher/materials/{material_id}/odi-questions`
-
-Guru pemilik materi membaca semua pertanyaan siswa, terbaru dulu.
-
-```json
-{
-  "material": { "id": "m1", "title": "Tumbuhan" },
-  "total": 2,
-  "student_count": 1,
-  "items": [ { "...item seperti di atas": "", "student_name": "Sari" } ]
-}
-```
+`chat_history` menyimpan dua baris per tanya jawab (`role` `user` dan
+`assistant`) dengan `subject_id`, `is_voice`, dan `blocked`. Pertanyaan suara
+tanpa transkrip disimpan sebagai `[Pertanyaan suara]`.
 
 ### Insight AI (guru)
 
@@ -952,7 +953,8 @@ Ringkasan progres satu kelas, atau satu siswa kalau `student_id` diisi,
 dibuat Gemini (`backend/ai_insight.py`) di background job. Data yang dikirim
 ke Gemini: nilai pre-test (percobaan pertama) dan post-test (percobaan
 terakhir) per materi, tiga soal yang paling banyak salah per materi, rekap
-presensi, dan pertanyaan Tanya Odi yang paling sering (tanpa nama penanya).
+presensi, dan pertanyaan siswa ke chat AI yang paling sering (dari
+`chat_history`, tanpa nama penanya dan tanpa jawaban AI).
 Siswa disebut dengan kode (`S1`, `S2`, ...) dan nama depan saja, tanpa email
 atau id.
 

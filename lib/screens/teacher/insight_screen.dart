@@ -21,7 +21,7 @@ const Duration kInsightPollInterval = Duration(seconds: 3);
 
 /// Penanda bahwa isinya dari AI. Dibaca TalkBack sebagai teks biasa.
 const String kInsightDisclaimer =
-    'Dibuat AI dari nilai, presensi, dan pertanyaan Tanya Odi. AI bisa '
+    'Dibuat AI dari nilai, presensi, dan pertanyaan siswa ke chat AI. AI bisa '
     'salah, jadi cocokkan dengan angka di Progres siswa.';
 
 /// Insight AI untuk guru: ringkasan progres satu kelas, atau satu siswa kalau

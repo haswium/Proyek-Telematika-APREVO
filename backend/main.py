@@ -56,7 +56,7 @@ from ai_client import GeminiKeyMissing, gemini_client
 from text_material import MAX_PAGES, MAX_TEXT_LENGTH, preview_of, split_pasted_text
 import ai_materi
 import ai_insight
-import ai_odi
+import ai_chat
 import curriculum
 from ai_media import read_photo, transcribe_audio
 from converters import ConversionError, Converted, PageBuilder, require_content
@@ -6171,42 +6171,64 @@ def copy_bank_entry(entry_id: str, data: BankCopyRequest, auth=Depends(require_t
     }
 
 
-# ---- Tanya Odi (tutor AI siswa) ---------------------------------------------------
+# ---- Chat AI siswa (teks dan suara) ------------------------------------------------
 #
-# Siswa bertanya tentang materi yang sedang dibaca; Gemini menjawab hanya
-# dari isi materi itu (ai_odi.py). Riwayat disimpan di odi_questions per
-# siswa per materi, dan guru pemilik materi bisa membacanya. Migrasi
-# 011_tanya_odi_insight.sql wajib.
+# Siswa bertanya tentang materi yang sedang dibaca, lewat teks atau rekaman
+# suara; Gemini menjawab hanya dari isi materi itu (ai_chat.py). Riwayat
+# disimpan di chat_history per siswa per materi dan dipakai sebagai konteks
+# pesan berikutnya serta untuk insight guru. Migrasi 011_chat_insight.sql
+# wajib.
 
-ODI_DAILY_LIMIT = 30
-ODI_HISTORY_LIMIT = 50
-ODI_LIMIT_DETAIL = (
-    "Odi sudah menjawab {limit} pertanyaanmu hari ini. Odi istirahat dulu, "
-    "ya. Besok kamu bisa bertanya lagi, atau tanyakan ke gurumu."
+CHAT_DAILY_LIMIT = 30
+CHAT_MAX_AUDIO_BYTES = 10 * 1024 * 1024
+# Jenis audio yang diterima, dan nama yang dipakai saat dikirim ke Gemini.
+CHAT_AUDIO_TYPES = {
+    "audio/wav": "audio/wav",
+    "audio/x-wav": "audio/wav",
+    "audio/wave": "audio/wav",
+    "audio/webm": "audio/webm",
+    "audio/ogg": "audio/ogg",
+    "audio/mpeg": "audio/mp3",
+    "audio/mp3": "audio/mp3",
+    "audio/mp4": "audio/mp4",
+    "audio/m4a": "audio/mp4",
+    "audio/x-m4a": "audio/mp4",
+    "audio/aac": "audio/aac",
+}
+CHAT_AUDIO_EXTENSIONS = {
+    ".wav": "audio/wav",
+    ".webm": "audio/webm",
+    ".ogg": "audio/ogg",
+    ".mp3": "audio/mpeg",
+    ".m4a": "audio/mp4",
+    ".aac": "audio/aac",
+}
+CHAT_LIMIT_DETAIL = (
+    "Kamu sudah bertanya {limit} kali hari ini. Istirahat dulu, ya. Besok kamu "
+    "bisa bertanya lagi, atau tanyakan ke gurumu."
 )
-ODI_MIGRATION_MISSING = (
-    "Tanya Odi belum siap: database belum memuat migrasi "
-    "011_tanya_odi_insight.sql. Hubungi pengelola server."
+CHAT_MIGRATION_MISSING = (
+    "Chat AI belum siap: database belum memuat migrasi "
+    "011_chat_insight.sql. Hubungi pengelola server."
 )
-ODI_BUSY_DETAIL = "Odi sedang ramai ditanya. Coba lagi beberapa menit lagi."
-ODI_FAILED_DETAIL = "Odi belum bisa menjawab sekarang. Coba lagi sebentar lagi."
+CHAT_BUSY_DETAIL = "AI sedang ramai dipakai. Coba lagi beberapa menit lagi."
+CHAT_FAILED_DETAIL = "AI belum bisa menjawab sekarang. Coba lagi sebentar lagi."
 
 
-class OdiQuestionRequest(BaseModel):
-    question: str = Field(min_length=1, max_length=ai_odi.MAX_QUESTION_LENGTH)
-    section_id: Optional[str] = None
+class ChatRequest(BaseModel):
+    question_text: str = Field(min_length=1, max_length=ai_chat.MAX_QUESTION_LENGTH)
 
 
-def odi_query(run):
+def chat_query(run):
     try:
         return run()
     except APIError as error:
         code = str(getattr(error, "code", "") or "")
         text = str(getattr(error, "message", "") or error).lower()
         if is_missing_column(error) or code in ("42P01", "PGRST205") or (
-            "odi_questions" in text and ("does not exist" in text or "schema cache" in text)
+            "chat_history" in text and ("does not exist" in text or "schema cache" in text)
         ):
-            raise HTTPException(status_code=503, detail=ODI_MIGRATION_MISSING) from None
+            raise HTTPException(status_code=503, detail=CHAT_MIGRATION_MISSING) from None
         raise
 
 
@@ -6215,13 +6237,15 @@ def wib_day_start(now=None):
     return moment.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def odi_used_today(student_id, now=None) -> int:
+def chat_used_today(student_id, now=None) -> int:
+    """Pertanyaan siswa ini sejak pukul 00.00 WIB."""
     start = wib_day_start(now).astimezone(timezone.utc).isoformat()
-    rows = odi_query(
+    rows = chat_query(
         lambda: (
-            supabase_admin.table("odi_questions")
+            supabase_admin.table("chat_history")
             .select("id")
-            .eq("student_id", student_id)
+            .eq("user_id", student_id)
+            .eq("role", "user")
             .gte("created_at", start)
             .execute()
         ).data
@@ -6271,7 +6295,7 @@ def open_quiz_questions(material_id, now=None) -> list:
             # Isian singkat boleh punya beberapa jawaban dipisah titik koma.
             keys = [part for key in keys for part in str(key).split(";")]
         result.append(
-            ai_odi.OpenQuestion(
+            ai_chat.OpenQuestion(
                 text=q.get("question") or "",
                 keys=[k.strip() for k in keys if str(k).strip()],
                 true_false=q["type"] == "true_false",
@@ -6280,161 +6304,158 @@ def open_quiz_questions(material_id, now=None) -> list:
     return result
 
 
-def material_fase(material) -> str | None:
-    cp = curriculum.CP_BY_CODE.get(material.get("curriculum_cp_kode") or "")
-    return cp.fase if cp else None
-
-
-def public_odi(row):
-    return {
-        "id": row["id"],
-        "question": row["question"],
-        "answer": row.get("answer") or "",
-        "blocked": bool(row.get("blocked")),
-        "section_id": row.get("section_id"),
-        "page_position": row.get("page_position"),
-        "created_at": row.get("created_at"),
-    }
-
-
-@app.post("/student/materials/{material_id}/odi")
-def ask_odi(material_id: str, data: OdiQuestionRequest, auth=Depends(require_student)):
-    """Siswa bertanya ke Odi tentang materi yang sedang dibaca."""
+def start_chat(material_id, auth):
+    """Pemeriksaan bersama chat teks dan suara. Mengembalikan materi, konteks
+    untuk ai_chat, soal kuis yang masih berjalan, dan jumlah pertanyaan hari
+    ini."""
     student_id = auth["user_id"]
     material = get_readable_material(material_id, auth)
-    question = " ".join(data.question.split())
-    if not question:
-        raise HTTPException(status_code=422, detail="Pertanyaan belum diisi.")
     require_gemini()
-    used = odi_used_today(student_id)
-    if used >= ODI_DAILY_LIMIT:
+    used = chat_used_today(student_id)
+    if used >= CHAT_DAILY_LIMIT:
         raise HTTPException(
-            status_code=429, detail=ODI_LIMIT_DETAIL.format(limit=ODI_DAILY_LIMIT)
+            status_code=429, detail=CHAT_LIMIT_DETAIL.format(limit=CHAT_DAILY_LIMIT)
         )
     sections = (
         supabase_admin.table("material_sections")
-        .select("id, position, title, content")
+        .select("position, title, content")
         .eq("material_id", material_id)
         .order("position")
         .execute()
     ).data or []
     if not sections:
         raise HTTPException(status_code=409, detail="Materi ini belum punya halaman.")
-    current = sections[0]
-    if data.section_id:
-        current = next((s for s in sections if str(s["id"]) == data.section_id), None)
-        if current is None:
-            raise HTTPException(status_code=404, detail="Halaman tidak ditemukan")
+    history = chat_query(
+        lambda: (
+            supabase_admin.table("chat_history")
+            .select("role, content, created_at")
+            .eq("user_id", student_id)
+            .eq("material_id", material_id)
+            .execute()
+        ).data
+        or []
+    )
+    history.sort(key=lambda row: str(row.get("created_at") or ""))
     open_questions = open_quiz_questions(material_id)
+    context = {
+        "material_title": material["title"],
+        "material_text": "\n\n".join(
+            f"Halaman {s['position']}: {s.get('title') or ''}\n"
+            f"{plain_text(s.get('content') or '')}"
+            for s in sections
+        ),
+        "history": history[-ai_chat.HISTORY_MESSAGES:],
+        "open_questions": open_questions,
+    }
+    return material, context, open_questions, used
+
+
+def run_chat(material_id, call):
     try:
-        answer = ai_odi.ask(
-            material_title=material["title"],
-            page_number=current["position"],
-            page_title=current.get("title") or "",
-            page_text=plain_text(current.get("content") or ""),
-            other_pages=[
-                (s["position"], s.get("title") or "", plain_text(s.get("content") or ""))
-                for s in sections
-                if s["position"] != current["position"]
-            ],
-            question=question,
-            open_questions=open_questions,
-            fase=material_fase(material),
-        )
+        return call()
     except GeminiKeyMissing:
         raise HTTPException(status_code=503, detail=GEMINI_KEY_MISSING_DETAIL) from None
     except Exception as error:
-        logger.warning("ODI_GAGAL materi %s: %s", material_id, type(error).__name__)
+        logger.warning("CHAT_GAGAL materi %s: %s", material_id, type(error).__name__)
         if is_rate_limited(error):
-            raise HTTPException(status_code=503, detail=ODI_BUSY_DETAIL) from None
-        raise HTTPException(status_code=502, detail=ODI_FAILED_DETAIL) from None
-    blocked = ai_odi.leaks_answer(question, answer, open_questions)
+            raise HTTPException(status_code=503, detail=CHAT_BUSY_DETAIL) from None
+        raise HTTPException(status_code=502, detail=CHAT_FAILED_DETAIL) from None
+
+
+def finish_chat(material, student_id, result, open_questions, used, voice):
+    """Menahan jawaban yang membocorkan kunci kuis, menyimpan riwayat, dan
+    menyusun jawaban endpoint."""
+    answer = result.answer
+    blocked = bool(result.question) and ai_chat.leaks_answer(
+        result.question, answer, open_questions
+    )
     if blocked:
-        answer = ai_odi.BLOCKED_ANSWER
-    row = odi_query(
-        lambda: (
-            supabase_admin.table("odi_questions")
-            .insert(
+        answer = ai_chat.BLOCKED_ANSWER
+    now = server_now()
+    base = {
+        "user_id": student_id,
+        "material_id": material["id"],
+        "subject_id": material.get("subject_id"),
+        "is_voice": voice,
+    }
+    chat_query(
+        lambda: supabase_admin.table("chat_history")
+        .insert(
+            [
                 {
-                    "student_id": student_id,
-                    "material_id": material_id,
-                    "subject_id": material.get("subject_id"),
-                    "section_id": current["id"],
-                    "page_position": current["position"],
-                    "question": question,
-                    "answer": answer,
+                    **base,
+                    "role": "user",
+                    "content": result.question or ai_chat.VOICE_PLACEHOLDER,
+                    "blocked": False,
+                    "created_at": now.isoformat(),
+                },
+                {
+                    **base,
+                    "role": "assistant",
+                    "content": answer,
                     "blocked": blocked,
-                    "created_at": server_now().isoformat(),
-                }
-            )
-            .execute()
-        ).data[0]
+                    "created_at": (now + timedelta(milliseconds=1)).isoformat(),
+                },
+            ]
+        )
+        .execute()
     )
     return {
-        "item": public_odi(row),
-        "remaining_today": max(ODI_DAILY_LIMIT - used - 1, 0),
-        "daily_limit": ODI_DAILY_LIMIT,
+        "answer": answer,
+        "question": result.question,
+        "blocked": blocked,
+        "remaining_today": max(CHAT_DAILY_LIMIT - used - 1, 0),
+        "daily_limit": CHAT_DAILY_LIMIT,
     }
 
 
-@app.get("/student/materials/{material_id}/odi")
-def odi_history(material_id: str, auth=Depends(require_student)):
-    """Riwayat tanya jawab siswa ini untuk satu materi, terbaru dulu."""
-    student_id = auth["user_id"]
-    get_readable_material(material_id, auth)
-    rows = odi_query(
-        lambda: (
-            supabase_admin.table("odi_questions")
-            .select("*")
-            .eq("student_id", student_id)
-            .eq("material_id", material_id)
-            .execute()
-        ).data
-        or []
-    )
-    rows.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
-    used = odi_used_today(student_id)
-    return {
-        "items": [public_odi(row) for row in rows[:ODI_HISTORY_LIMIT]],
-        "remaining_today": max(ODI_DAILY_LIMIT - used, 0),
-        "daily_limit": ODI_DAILY_LIMIT,
-    }
+@app.post("/student/materials/{material_id}/chat-text")
+def chat_text(material_id: str, req: ChatRequest, auth=Depends(require_student)):
+    """Chat berbasis teks."""
+    question = " ".join(req.question_text.split())
+    if not question:
+        raise HTTPException(status_code=422, detail="Pertanyaan belum diisi.")
+    material, context, open_questions, used = start_chat(material_id, auth)
+    result = run_chat(material_id, lambda: ai_chat.ask_text(question, **context))
+    return finish_chat(material, auth["user_id"], result, open_questions, used, voice=False)
 
 
-@app.get("/teacher/materials/{material_id}/odi-questions")
-def teacher_odi_questions(material_id: str, auth=Depends(require_teacher)):
-    """Semua pertanyaan siswa ke Odi untuk materi milik guru ini."""
-    material = get_owned_material(material_id, auth["user_id"])
-    rows = odi_query(
-        lambda: (
-            supabase_admin.table("odi_questions")
-            .select("*")
-            .eq("material_id", material_id)
-            .execute()
-        ).data
-        or []
+def chat_audio_type(audio: UploadFile) -> str | None:
+    content_type = (audio.content_type or "").split(";")[0].strip().lower()
+    if content_type in CHAT_AUDIO_TYPES:
+        return CHAT_AUDIO_TYPES[content_type]
+    guessed = CHAT_AUDIO_EXTENSIONS.get(Path(audio.filename or "").suffix.lower())
+    return CHAT_AUDIO_TYPES.get(guessed) if guessed else None
+
+
+@app.post("/student/materials/{material_id}/chat-voice")
+def chat_voice(
+    material_id: str,
+    audio: Optional[UploadFile] = File(None),
+    auth=Depends(require_student),
+):
+    """Chat berbasis suara: rekaman pertanyaan dikirim ke Gemini, yang
+    mengembalikan transkrip dan jawabannya."""
+    material, context, open_questions, used = start_chat(material_id, auth)
+    if audio is None:
+        raise HTTPException(status_code=422, detail="Rekaman suara belum dikirim.")
+    mime_type = chat_audio_type(audio)
+    if mime_type is None:
+        raise HTTPException(
+            status_code=415,
+            detail="Format rekaman tidak dikenali. Gunakan WAV, WEBM, OGG, MP3, atau M4A.",
+        )
+    data = audio.file.read(CHAT_MAX_AUDIO_BYTES + 1)
+    if not data:
+        raise HTTPException(status_code=422, detail="Rekaman suara kosong. Coba rekam lagi.")
+    if len(data) > CHAT_MAX_AUDIO_BYTES:
+        raise HTTPException(
+            status_code=413, detail="Rekaman terlalu panjang. Coba pertanyaan yang lebih singkat."
+        )
+    result = run_chat(
+        material_id, lambda: ai_chat.ask_voice(data, mime_type, **context)
     )
-    rows.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
-    names = {}
-    student_ids = sorted({row["student_id"] for row in rows})
-    if student_ids:
-        for user in (
-            supabase_admin.table("users")
-            .select("id, name")
-            .in_("id", student_ids)
-            .execute()
-        ).data or []:
-            name = " ".join((user.get("name") or "").split())
-            names[user["id"]] = name if name and "@" not in name else "Siswa"
-    return {
-        "material": {"id": material["id"], "title": material["title"]},
-        "total": len(rows),
-        "student_count": len(student_ids),
-        "items": [
-            {**public_odi(row), "student_name": names.get(row["student_id"], "Siswa")}
-            for row in rows
-        ],
-    }
+    return finish_chat(material, auth["user_id"], result, open_questions, used, voice=True)
 
 
 # ---- Insight AI untuk guru -----------------------------------------------------------
@@ -6442,15 +6463,15 @@ def teacher_odi_questions(material_id: str, auth=Depends(require_teacher)):
 # Ringkasan progres kelas atau satu siswa dari Gemini (ai_insight.py), dibuat
 # di latar belakang dan dipantau aplikasi lewat GET. Hasilnya disimpan di
 # ai_insights beserta tanggalnya, jadi bisa dibaca lagi dan dibuat ulang.
-# Migrasi 011_tanya_odi_insight.sql wajib.
+# Migrasi 011_chat_insight.sql wajib.
 
 INSIGHT_JOBS: dict = {}
 INSIGHT_JOBS_LOCK = threading.Lock()
 INSIGHT_TOP_QUESTIONS = 3
-INSIGHT_TOP_ODI = 8
+INSIGHT_TOP_QUESTIONS_ASKED = 8
 INSIGHT_MIGRATION_MISSING = (
     "Insight AI belum siap: database belum memuat migrasi "
-    "011_tanya_odi_insight.sql. Hubungi pengelola server."
+    "011_chat_insight.sql. Hubungi pengelola server."
 )
 INSIGHT_FAILED_DETAIL = "Insight belum bisa dibuat. Coba lagi beberapa saat lagi."
 
@@ -6500,33 +6521,44 @@ def wrong_answer_counts(attempt_ids):
     return counts
 
 
-def frequent_odi_questions(subject_id, student_id, material_numbers):
-    """Pertanyaan Tanya Odi yang paling sering, tanpa nama penanya."""
+def frequent_chat_questions(student_id, material_numbers):
+    """Pertanyaan siswa ke chat AI yang paling sering per materi, tanpa nama
+    penanya. Pertanyaan suara tanpa transkrip dilewati."""
+    material_ids = list(material_numbers)
+    if not material_ids:
+        return []
+    rows = []
     try:
-        query = supabase_admin.table("odi_questions").select(
-            "material_id, page_position, question"
-        ).eq("subject_id", subject_id)
-        if student_id:
-            query = query.eq("student_id", student_id)
-        rows = query.execute().data or []
+        for chunk in chunks(material_ids):
+            query = (
+                supabase_admin.table("chat_history")
+                .select("material_id, content")
+                .eq("role", "user")
+                .in_("material_id", chunk)
+            )
+            if student_id:
+                query = query.eq("user_id", student_id)
+            rows += query.execute().data or []
     except APIError:
-        # Tanpa tabel Tanya Odi, insight tetap dibuat dari nilai dan presensi.
+        # Tanpa tabel chat_history, insight tetap dibuat dari nilai dan presensi.
         return []
     grouped = {}
     for row in rows:
-        key = (row["material_id"], ai_odi.normalize(row["question"]).strip(" ?.!"))
+        text = " ".join(str(row.get("content") or "").split())
+        if not text or text == ai_chat.VOICE_PLACEHOLDER:
+            continue
+        key = (row["material_id"], ai_chat.normalize(text).strip(" ?.!"))
         entry = grouped.setdefault(
             key,
             {
                 "materi": material_numbers.get(row["material_id"]),
-                "halaman": row.get("page_position"),
-                "pertanyaan": " ".join(row["question"].split())[:200],
+                "pertanyaan": text[:200],
                 "jumlah": 0,
             },
         )
         entry["jumlah"] += 1
     ranked = sorted(grouped.values(), key=lambda e: e["jumlah"], reverse=True)
-    return [e for e in ranked if e["materi"] is not None][:INSIGHT_TOP_ODI]
+    return [e for e in ranked if e["materi"] is not None][:INSIGHT_TOP_QUESTIONS_ASKED]
 
 
 def build_insight_data(subject, student_id=None) -> ai_insight.InsightData:
@@ -6647,8 +6679,8 @@ def build_insight_data(subject, student_id=None) -> ai_insight.InsightData:
         ),
         "materi": material_payload,
         "siswa": student_payload,
-        "pertanyaan_tanya_odi": frequent_odi_questions(
-            subject_id, student_id, {ref.material_id: n for n, ref in material_refs.items()}
+        "pertanyaan_siswa_ke_chat_ai": frequent_chat_questions(
+            student_id, {ref.material_id: n for n, ref in material_refs.items()}
         ),
     }
     return ai_insight.InsightData(

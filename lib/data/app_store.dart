@@ -10,7 +10,7 @@ import '../models/bank.dart';
 import '../models/curriculum.dart';
 import '../models/material_file.dart';
 import '../models/insight.dart';
-import '../models/odi.dart';
+import '../models/chat.dart';
 import '../models/models.dart';
 import '../models/pasted_text.dart';
 import '../models/progress.dart';
@@ -630,30 +630,36 @@ class AppStore extends ChangeNotifier {
     );
   }
 
-  // ---- Tanya Odi.
+  // ---- Chat AI siswa (teks dan suara) tentang satu materi.
 
-  Future<OdiHistory> odiHistory(String materialId) async => OdiHistory.fromJson(
-    await _watchingSubject(() => api.get('/student/materials/$materialId/odi')),
-  );
+  Future<ChatReply> chatText(String materialId, String question) async =>
+      ChatReply.fromJson(
+        await _watchingSubject(
+          () => api.post('/student/materials/$materialId/chat-text', {
+            'question_text': question.trim(),
+          }),
+        ),
+      );
 
-  /// Siswa bertanya ke Odi tentang halaman [sectionId] materi ini.
-  Future<OdiReply> askOdi(
+  /// Pertanyaan suara: rekaman dikirim apa adanya, backend yang
+  /// mendengarkan dan menjawab.
+  Future<ChatReply> chatVoice(
     String materialId, {
-    required String question,
-    String? sectionId,
-  }) async => OdiReply.fromJson(
+    required Uint8List bytes,
+    required String fileName,
+    required MediaType contentType,
+  }) async => ChatReply.fromJson(
     await _watchingSubject(
-      () => api.post('/student/materials/$materialId/odi', {
-        'question': question.trim(),
-        'section_id': ?sectionId,
-      }),
+      () => api.upload(
+        '/student/materials/$materialId/chat-voice',
+        fields: const {},
+        fileField: 'audio',
+        fileName: fileName,
+        bytes: bytes,
+        contentType: contentType,
+      ),
     ),
   );
-
-  Future<TeacherOdiQuestions> teacherOdiQuestions(String materialId) async =>
-      TeacherOdiQuestions.fromJson(
-        await api.get('/teacher/materials/$materialId/odi-questions'),
-      );
 
   // ---- Bank materi.
 

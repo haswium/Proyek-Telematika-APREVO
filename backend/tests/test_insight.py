@@ -76,12 +76,19 @@ def setup(kelas, fake_db):  # noqa: F811
             {"id": "s-b", "material_id": "m2", "position": 2, "title": "B", "content": "y"},
         ]
     )
-    fake_db.setdefault("odi_questions", []).extend(
+    fake_db.setdefault("chat_history", []).extend(
         [
-            {"subject_id": kelas.id, "material_id": "m2", "student_id": andi,
-             "page_position": 1, "question": "Apa itu klorofil?"},
-            {"subject_id": kelas.id, "material_id": "m2", "student_id": andi,
-             "page_position": 1, "question": "apa itu  klorofil"},
+            {"material_id": "m2", "user_id": andi, "role": "user",
+             "content": "Apa itu klorofil?"},
+            {"material_id": "m2", "user_id": andi, "role": "assistant",
+             "content": "Zat hijau daun."},
+            {"material_id": "m2", "user_id": andi, "role": "user",
+             "content": "apa itu  klorofil"},
+            {"material_id": "m2", "user_id": andi, "role": "user",
+             "content": "[Pertanyaan suara]"},
+            # Materi kelas lain tidak ikut.
+            {"material_id": "lain", "user_id": andi, "role": "user",
+             "content": "Rahasia kelas lain?"},
         ]
     )
     return kelas
@@ -101,7 +108,11 @@ def test_insight_kelas_dibuat_dan_rujukan_dicek(client, setup, gemini, fake_db):
     # Siswa disebut dengan kode dan nama depan, tanpa email atau id.
     assert '"kode": "S1"' in prompt and setup.students["Andi"] not in prompt
     assert "Fotosintesis terjadi di?" in prompt
-    assert '"jumlah": 2' in prompt  # pertanyaan Odi yang sama digabung
+    # Pertanyaan chat yang sama digabung; jawaban AI, pertanyaan suara tanpa
+    # transkrip, dan materi kelas lain tidak dikirim.
+    assert '"jumlah": 2' in prompt
+    assert "Zat hijau" not in prompt and "Pertanyaan suara" not in prompt
+    assert "Rahasia" not in prompt
 
     data = client.get(f"/teacher/subjects/{setup.id}/insight").json()
     assert data["job"]["status"] == "idle"
@@ -204,7 +215,7 @@ def test_tanpa_migrasi_011_pesannya_jelas(client, setup, gemini, monkeypatch):
     monkeypatch.setattr(main.supabase_admin, "table", table)
     for response in (start(client, setup), client.get(f"/teacher/subjects/{setup.id}/insight")):
         assert response.status_code == 503
-        assert "011_tanya_odi_insight.sql" in response.json()["detail"]
+        assert "011_chat_insight.sql" in response.json()["detail"]
     assert gemini.prompts == []
 
 
