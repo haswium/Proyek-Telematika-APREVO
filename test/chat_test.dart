@@ -6,6 +6,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http_parser/http_parser.dart' show MediaType;
 
@@ -133,6 +134,28 @@ Future<void> _openTab(
 
 Finder _button(String tooltip) => find.byTooltip(tooltip);
 
+/// Label yang dibaca TalkBack lebih dari sekali di layar (node berbeda dengan
+/// label sama, atau label yang mengulang kata yang sama dua kali).
+List<String> _repeatedLabels(WidgetTester tester) {
+  final seen = <String, int>{};
+  void visit(SemanticsNode node) {
+    final label = node.label.trim();
+    if (label.isNotEmpty) seen[label] = (seen[label] ?? 0) + 1;
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  visit(
+    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+  );
+  return [
+    for (final e in seen.entries)
+      if (e.value > 1) e.key,
+  ];
+}
+
 void main() {
   testWidgets('menu bawah siswa: Belajar, Tanya AI, Progres, Profil', (
     tester,
@@ -240,18 +263,21 @@ void main() {
 
     expect(find.text(kChooseMaterialFirst), findsOneWidget);
     expect(_button('Kirim pertanyaan'), findsNothing);
-    final picker = find.bySemanticsLabel('Materi belum dipilih');
+    // Belum ada materi: bar pemilih di atas tidak ada, hanya satu tombol
+    // "Pilih materi" di bawah pesan Odi.
+    expect(find.bySemanticsLabel(RegExp('^Materi')), findsNothing);
+    expect(find.text('Ganti'), findsNothing);
+    expect(find.text('Pilih materi dulu'), findsNothing);
+    final choose = find.bySemanticsLabel('Pilih materi');
+    expect(choose, findsOneWidget);
     expect(
-      tester.getSemantics(picker),
-      isSemantics(
-        label: 'Materi belum dipilih',
-        isButton: true,
-        hasTapAction: true,
-        onTapHint: 'pilih materi',
-      ),
+      tester.getSemantics(choose),
+      isSemantics(label: 'Pilih materi', isButton: true, hasTapAction: true),
     );
+    // TalkBack tidak membaca label yang sama berulang: satu label per node.
+    expect(_repeatedLabels(tester), isEmpty);
 
-    await tester.tap(find.text('Pilih materi dulu'));
+    await tester.tap(choose);
     await tester.pumpAndSettle();
     expect(log.said.last, '3 materi dari 2 kelas.');
     expect(find.text('Kelas TIK B'), findsOneWidget);
@@ -283,7 +309,14 @@ void main() {
         onTapHint: 'ganti materi',
       ),
     );
-    expect(tester.getSize(find.text('Algoritma').first).height, isPositive);
+    // Sudah ada materi: tombol kuning hilang, bar atas dengan "Ganti",
+    // percakapan, dan kolom ketik tampil.
+    expect(find.bySemanticsLabel('Pilih materi'), findsNothing);
+    expect(find.text(kChooseMaterialFirst), findsNothing);
+    expect(find.text('Ganti'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(_button('Kirim pertanyaan'), findsOneWidget);
+    expect(_repeatedLabels(tester), isEmpty);
     expect(find.text(kOdiGreeting), findsOneWidget);
     // Odi hanya hiasan: semua gambar Odi disembunyikan dari screen reader.
     final odis = tester.widgetList<Mascot>(find.byType(Mascot));

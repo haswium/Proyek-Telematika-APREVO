@@ -188,13 +188,18 @@ class _ChatTabScreenState extends State<ChatTabScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                  child: _MaterialButton(
-                    target: target,
-                    onPressed: () => _pick(groups, target),
+                // Bar pemilih hanya ada kalau materi sudah terpilih. Kalau
+                // belum, satu-satunya tombol adalah "Pilih materi" di bawah
+                // pesan Odi, supaya TalkBack tidak membaca "pilih materi"
+                // berulang kali.
+                if (target != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                    child: _MaterialButton(
+                      target: target,
+                      onPressed: () => _pick(groups, target),
+                    ),
                   ),
-                ),
                 Expanded(
                   child: target == null
                       ? ListView(
@@ -236,27 +241,27 @@ class _ChatTabScreenState extends State<ChatTabScreen> {
   }
 }
 
-/// Tombol di atas layar: materi yang sedang ditanyakan. TalkBack membacanya
-/// "Materi: Pesan Rahasia, kelas TIK B", lalu "Ketuk dua kali untuk ganti
-/// materi" (onTapHint).
+/// Bar di atas layar: materi yang sedang ditanyakan dan tulisan "Ganti".
+/// TalkBack membacanya sebagai satu tombol "Materi: Pesan Rahasia, kelas
+/// TIK B", lalu "Ketuk dua kali untuk ganti materi" (onTapHint). Tulisan
+/// "Ganti" tidak dibaca terpisah.
 class _MaterialButton extends StatelessWidget {
   const _MaterialButton({required this.target, required this.onPressed});
 
-  final ChatTarget? target;
+  final ChatTarget target;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final t = target;
-    final subject = t?.subjectName;
-    final label = t == null
-        ? 'Materi belum dipilih'
-        : 'Materi: ${t.materialTitle}'
-              '${subject == null ? '' : ', kelas $subject'}';
+    final subject = t.subjectName;
+    final label =
+        'Materi: ${t.materialTitle}'
+        '${subject == null ? '' : ', kelas $subject'}';
     return Semantics(
       button: true,
       label: label,
-      onTapHint: t == null ? 'pilih materi' : 'ganti materi',
+      onTapHint: 'ganti materi',
       onTap: onPressed,
       excludeSemantics: true,
       child: Material(
@@ -281,19 +286,13 @@ class _MaterialButton extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          t == null ? 'Pilih materi dulu' : t.materialTitle,
-                          style: AppType.titleMedium,
-                        ),
+                        Text(t.materialTitle, style: AppType.titleMedium),
                         if (subject != null)
                           Text('Kelas $subject', style: AppType.bodySmall),
                       ],
                     ),
                   ),
-                  Text(
-                    t == null ? 'Pilih' : 'Ganti',
-                    style: AppType.titleMedium,
-                  ),
+                  Text('Ganti', style: AppType.titleMedium),
                   const Icon(Icons.chevron_right, color: AppColors.ink),
                 ],
               ),

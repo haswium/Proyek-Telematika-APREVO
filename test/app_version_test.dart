@@ -23,9 +23,9 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: AboutAprevoRow())),
     );
-    expect(find.text('Versi 1.3.0 (build 4)'), findsOneWidget);
+    expect(find.text('Versi 1.3.1 (build 5)'), findsOneWidget);
     expect(
-      find.bySemanticsLabel('Tentang APREVO. Versi 1.3.0 (build 4)'),
+      find.bySemanticsLabel('Tentang APREVO. Versi 1.3.1 (build 5)'),
       findsOneWidget,
     );
     handle.dispose();
