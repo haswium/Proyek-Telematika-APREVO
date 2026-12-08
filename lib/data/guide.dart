@@ -79,10 +79,12 @@ const studentGuide = [
     ),
     GuidePage(
       'Tanya AI',
-      'Bingung dengan materi? Di Daftar halaman, tekan Tanya AI tentang '
-          'materi ini. Ketik pertanyaanmu lalu tekan Kirim pertanyaan, atau '
-          'tekan Rekam pertanyaan suara, bicara, lalu tekan lagi untuk '
-          'mengirim. AI menjawab dari isi materi saja.',
+      'Bingung dengan materi? Buka tab Tanya AI di menu bawah. Tombol di '
+          'atas menyebut materi yang ditanyakan; ketuk untuk ganti materi. '
+          'Ketik pertanyaan lalu tekan Kirim pertanyaan, atau tekan Rekam '
+          'pertanyaan suara, bicara, lalu tekan lagi untuk mengirim. Odi '
+          'menjawab dari isi materi saja. Dari Daftar halaman, tombol Tanya '
+          'AI tentang materi ini langsung membuka tab itu.',
       GuideArt.icon(Icons.chat_bubble_outline),
     ),
   ]),

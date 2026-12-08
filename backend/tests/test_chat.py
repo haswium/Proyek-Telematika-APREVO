@@ -393,3 +393,58 @@ def test_tanpa_migrasi_011_pesannya_jelas(client, fake_db, lesson, gemini, clock
     assert response.status_code == 503
     assert "011_chat_insight.sql" in response.json()["detail"]
     assert not gemini.prompts
+
+
+# ---- Riwayat ------------------------------------------------------------------------
+
+
+def test_riwayat_per_materi(client, fake_db, lesson, gemini, clock):
+    assert client.get("/student/materials/m1/chat").json() == {
+        "messages": [],
+        "remaining_today": 30,
+        "daily_limit": 30,
+    }
+    ask(client, "Daun untuk apa?")
+    clock["now"] = NOW + timedelta(minutes=1)
+    gemini.answer = voice_reply("", "")
+    ask_voice(client)
+    # Riwayat siswa lain dan materi lain tidak ikut.
+    fake_db["chat_history"] += [
+        {"id": "x1", "user_id": "lain", "material_id": "m1", "role": "user",
+         "content": "punya orang lain", "created_at": NOW.isoformat()},
+        {"id": "x2", "user_id": lesson.student_id, "material_id": "m9",
+         "role": "user", "content": "materi lain", "created_at": NOW.isoformat()},
+    ]
+    body = client.get("/student/materials/m1/chat").json()
+    assert [(m["role"], m["content"]) for m in body["messages"]] == [
+        ("user", "Daun untuk apa?"),
+        ("assistant", "Fotosintesis terjadi di daun."),
+        ("user", "Pertanyaan suara"),
+        ("assistant", ai_chat.NOT_HEARD),
+    ]
+    assert body["messages"][2]["is_voice"] is True
+    # Jatah harian dihitung dari semua materi, termasuk pertanyaan di m9.
+    assert body["remaining_today"] == 27
+
+
+def test_urutan_riwayat_memakai_waktu_bukan_teks(client, fake_db, lesson, gemini, clock):
+    base = {"user_id": lesson.student_id, "material_id": "m1"}
+    fake_db["chat_history"] = [
+        {**base, "id": "b", "role": "assistant", "content": "kedua",
+         "created_at": "2026-12-03T03:00:00.001+00:00"},
+        {**base, "id": "a", "role": "user", "content": "pertama",
+         "created_at": "2026-12-03T03:00:00+00:00"},
+        {**base, "id": "c", "role": "user", "content": "ketiga",
+         "created_at": "2026-12-03T10:00:01+07:00"},
+    ]
+    body = client.get("/student/materials/m1/chat").json()
+    assert [m["content"] for m in body["messages"]] == ["pertama", "kedua", "ketiga"]
+    ask(client, "Lanjut?")
+    assert "Siswa: pertama" + chr(10) + "Tutor: kedua" + chr(10) + "Siswa: ketiga" in gemini.prompts[0]
+
+
+def test_riwayat_hanya_untuk_siswa_anggota(client, login, fake_db, lesson, clock):
+    login("student", "Orang Luar")
+    assert client.get("/student/materials/m1/chat").status_code == 403
+    login("teacher", "Guru")
+    assert client.get("/student/materials/m1/chat").status_code == 403

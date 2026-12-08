@@ -44,6 +44,7 @@ STUDENT_CASES = [
     ("GET", "/student/attempts/{attempt}/result", None),
     ("GET", "/student/attempts/{attempt}/discussion", None),
     ("GET", "/student/subjects/{subject}/attendance", None),
+    ("GET", "/student/materials/m1/chat", None),
     # Pembandingnya 502: Gemini diblokir di tes, jadi chat gagal menjawab.
     ("POST", "/student/materials/m1/chat-text", {"question_text": "Apa inti materi ini?"}),
     # Pembandingnya 422: tanpa rekaman.

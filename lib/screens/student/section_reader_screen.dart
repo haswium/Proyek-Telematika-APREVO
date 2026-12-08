@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../data/app_store.dart';
+import '../../data/chat_tab.dart';
 import '../../models/models.dart';
 import '../../services/math_speech.dart';
 import '../../services/a11y_focus.dart';
@@ -13,7 +14,6 @@ import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
 import '../../widgets/search_box.dart';
-import 'material_chat_screen.dart';
 
 /// Halaman yang kosong membuat TalkBack berhenti di elemen tanpa suara,
 /// jadi tampilkan kalimat ini.
@@ -157,6 +157,10 @@ class _SectionListState extends State<_SectionList> {
   void initState() {
     super.initState();
     _query.addListener(_search);
+    // Materi terakhir yang dibaca siswa dipilih otomatis di tab Tanya AI.
+    if (store.currentUser?.role == UserRole.student) {
+      chatTab.rememberRead(widget.materialId);
+    }
   }
 
   @override
@@ -265,19 +269,18 @@ class _SectionListState extends State<_SectionList> {
         ),
         const SizedBox(height: 16),
         // Chat AI hanya untuk siswa. Tombol biasa (bukan tombol mengambang)
-        // supaya urutannya jelas saat digeser dengan TalkBack.
+        // supaya urutannya jelas saat digeser dengan TalkBack. Membuka tab
+        // Tanya AI di menu bawah.
         if (sections.isNotEmpty &&
             store.currentUser?.role == UserRole.student) ...[
           OutlinedButton.icon(
             icon: const Icon(Icons.chat_bubble_outline),
             label: const Text('Tanya AI tentang materi ini'),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => MaterialChatScreen(
-                  materialId: widget.materialId,
-                  materialTitle: widget.materialTitle,
-                ),
+            // Membuka tab Tanya AI dengan materi ini terpilih.
+            onPressed: () => chatTab.open(
+              ChatTarget(
+                materialId: widget.materialId,
+                materialTitle: widget.materialTitle,
               ),
             ),
           ),

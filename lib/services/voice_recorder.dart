@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' show MediaType;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -30,9 +31,8 @@ abstract class VoiceRecorder {
   Future<void> dispose();
 }
 
-/// Rekaman suara tersedia di Android dan iOS. Versi web tidak memakainya
-/// karena rekamannya tidak tersimpan sebagai file.
-bool get voiceInputSupported => !kIsWeb;
+/// Rekaman suara tersedia di HP dan di web, supaya tampilannya sama.
+bool get voiceInputSupported => true;
 
 VoiceRecorder createVoiceRecorder() => _RecordVoiceRecorder();
 
@@ -47,9 +47,11 @@ class _RecordVoiceRecorder implements VoiceRecorder {
     // Izin mikrofon diminta saat siswa menekan tombol rekam, bukan saat
     // layar dibuka.
     if (!await _recorder.hasPermission()) return false;
-    final dir = await getTemporaryDirectory();
-    final path =
-        '${dir.path}/pertanyaan_${DateTime.now().millisecondsSinceEpoch}.wav';
+    // Di web rekaman disimpan browser sebagai blob, jadi tanpa path.
+    final path = kIsWeb
+        ? ''
+        : '${(await getTemporaryDirectory()).path}/pertanyaan_'
+              '${DateTime.now().millisecondsSinceEpoch}.wav';
     await _recorder.start(
       const RecordConfig(
         encoder: AudioEncoder.wav,
@@ -66,11 +68,17 @@ class _RecordVoiceRecorder implements VoiceRecorder {
   Future<VoiceClip?> stop() async {
     final path = await _recorder.stop() ?? _path;
     _path = null;
-    if (path == null) return null;
-    final file = File(path);
-    if (!await file.exists()) return null;
-    final bytes = await file.readAsBytes();
-    await file.delete();
+    if (path == null || path.isEmpty) return null;
+    final Uint8List bytes;
+    if (kIsWeb) {
+      // `stop` di web mengembalikan alamat blob rekaman.
+      bytes = (await http.get(Uri.parse(path))).bodyBytes;
+    } else {
+      final file = File(path);
+      if (!await file.exists()) return null;
+      bytes = await file.readAsBytes();
+      await file.delete();
+    }
     if (bytes.isEmpty) return null;
     return VoiceClip(
       bytes: bytes,
@@ -83,7 +91,7 @@ class _RecordVoiceRecorder implements VoiceRecorder {
   Future<void> dispose() async {
     final path = _path;
     await _recorder.dispose();
-    if (path != null) {
+    if (path != null && path.isNotEmpty && !kIsWeb) {
       final file = File(path);
       if (await file.exists()) await file.delete();
     }

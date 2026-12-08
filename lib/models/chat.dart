@@ -26,3 +26,38 @@ class ChatReply {
   final bool blocked;
   final int? remainingToday;
 }
+
+/// Satu pesan di riwayat chat.
+class ChatMessage {
+  const ChatMessage({
+    required this.text,
+    required this.fromUser,
+    this.isVoice = false,
+  });
+
+  factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
+    text: '${json['content'] ?? ''}',
+    fromUser: json['role'] != 'assistant',
+    isVoice: json['is_voice'] == true,
+  );
+
+  final String text;
+  final bool fromUser;
+  final bool isVoice;
+}
+
+/// Riwayat chat siswa untuk satu materi, lama ke baru.
+class ChatHistory {
+  const ChatHistory({required this.messages, this.remainingToday});
+
+  factory ChatHistory.fromJson(Map<String, dynamic> json) => ChatHistory(
+    messages: [
+      for (final m in json['messages'] as List? ?? const [])
+        ChatMessage.fromJson(m as Map<String, dynamic>),
+    ],
+    remainingToday: (json['remaining_today'] as num?)?.toInt(),
+  );
+
+  final List<ChatMessage> messages;
+  final int? remainingToday;
+}

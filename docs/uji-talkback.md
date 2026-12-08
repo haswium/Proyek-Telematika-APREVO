@@ -131,7 +131,7 @@ Periksa sambil mengerjakan layar-layar di bawah. Isi sekali di akhir.
 | 6.10 | Isi kode kelas dari guru, ketuk "Gabung" | "Bergabung ke [nama kelas]." lalu kelas muncul di daftar | | |
 | 6.11 | Gabung lagi dengan kode yang sama | "Kamu sudah ikut [nama kelas]." | | |
 | 6.12 | Daftar kelas | Judul "Kelas yang kamu ikuti (jumlah)", lalu tiap kelas terbaca dalam satu fokus: "Kelas [nama]. [ringkasan]" | | |
-| 6.13 | Menu bawah | "Belajar, tab 1 dari 3, dipilih", "Progres, tab 2 dari 3", "Profil, tab 3 dari 3" | | |
+| 6.13 | Menu bawah | "Belajar, tab 1 dari 4, dipilih", "Tanya AI, tab 2 dari 4", "Progres, tab 3 dari 4", "Profil, tab 4 dari 4" | | |
 
 ## 7. Isi kelas dan layar materi
 
@@ -655,21 +655,30 @@ sampai 38.8 dengan NVDA di versi web.
 | 38.15 | Pilih Batal, lalu ulangi dan pilih "Tarik dari bank" | Batal tidak mengubah apa pun. Setelah ditarik, kembali ke daftar dan terdengar "Materi ... ditarik dari bank." Entri hilang dari hasil | | |
 | 38.16 | Guru B membuka salinannya | Salinan masih ada dan bisa dibaca | | |
 
-## 39. Chat AI (siswa)
+## 39. Tab Tanya AI (siswa)
 
 | No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
 |---|---|---|---|---|
-| 39.1 | Siswa: buka Daftar halaman satu materi, geser dari judul | Setelah jumlah halaman, terdengar tombol "Tanya AI tentang materi ini". Tidak ada tombol mengambang. Guru tidak melihat tombol ini | | |
-| 39.2 | Buka Tanya AI | Judul "Tanya AI: <materi>", lalu "AI menjawab dari isi materi ini saja ..." | | |
-| 39.3 | Tekan Kirim pertanyaan tanpa menulis apa pun | "Tulis pertanyaanmu dulu, atau rekam pertanyaan suara." dibacakan | | |
-| 39.4 | Ketik pertanyaan, tekan Kirim pertanyaan | "AI sedang menjawab." lalu jawaban dibacakan otomatis sebagai "AI: ..." tanpa suara TTS | | |
-| 39.5 | Geser ke percakapan | Tiap gelembung satu label: "Kamu: ..." dan "AI: ...". Simbol matematika dibaca sebagai kata | | |
-| 39.6 | Tekan "Rekam pertanyaan suara" (pertama kali) | Dialog izin mikrofon muncul. Setelah diizinkan, terdengar "Merekam ...", tombol berganti "Berhenti merekam dan kirim" | | |
-| 39.7 | Bicara, lalu tekan "Berhenti merekam dan kirim" | "AI sedang menjawab." Gelembung "Kamu: <transkrip>", lalu jawaban dibacakan | | |
-| 39.8 | Tolak izin mikrofon | Pesan "Izin mikrofon belum diberikan ..." dibacakan | | |
-| 39.9 | Tanyakan hal di luar materi | "Maaf, aku hanya bisa membantu tentang materi ini." | | |
-| 39.10 | Tanyakan jawaban soal kuis yang masih berjalan | Kunci jawaban tidak disebut | | |
-| 39.11 | Matikan TalkBack, kirim pertanyaan | Jawaban tampil di layar, aplikasi tidak bersuara | | |
+| 39.1 | Akun siswa baru (belum membaca materi), buka tab "Tanya AI" | "Tanya AI, tab 2 dari 4, dipilih". Tombol atas: "Materi belum dipilih, tombol, ketuk dua kali untuk pilih materi". Balon Odi: "Pilih materi dulu, supaya Odi tahu materi yang mau kamu tanyakan." Gambar Odi tidak difokus | | |
+| 39.2 | Ketuk dua kali tombol pemilih materi | Layar "Pilih materi". Terdengar jumlah, misalnya "3 materi dari 2 kelas." Judul per kelas ("Kelas TIK B") bisa dilompati dengan navigasi Judul. Materi draf tidak ada | | |
+| 39.3 | Ketik kata di "Cari materi" | Jumlah hasil dibacakan, misalnya "1 materi ditemukan" | | |
+| 39.4 | Pilih satu materi | Kembali ke chat. Terdengar "Bertanya tentang materi <judul>". Tombol atas: "Materi: <judul>, kelas <kelas>, tombol, ketuk dua kali untuk ganti materi" | | |
+| 39.5 | Materi tanpa riwayat | Balon Odi: "Hai, aku Odi. Mau tanya apa tentang materi ini?" | | |
+| 39.6 | Geser ke bawah layar | Urutan: percakapan, lalu kolom "Pertanyaanmu untuk Odi", tombol "Kirim pertanyaan", tombol "Rekam pertanyaan suara". Tidak ada gestur geser khusus | | |
+| 39.7 | Tekan Kirim pertanyaan tanpa menulis apa pun | "Tulis pertanyaanmu dulu, atau rekam pertanyaan suara." dibacakan | | |
+| 39.8 | Ketik pertanyaan, tekan Kirim pertanyaan | "Odi sedang menjawab." Odi bergerak berpikir (diam kalau Hapus animasi aktif). Jawaban dibacakan otomatis sebagai "Odi: ...", lalu fokus TalkBack ada di gelembung jawaban. Tanpa suara TTS | | |
+| 39.9 | Geser ke percakapan | Tiap gelembung satu label: "Kamu: ..." dan "Odi: ...". Simbol matematika dibaca sebagai kata. Avatar Odi tidak difokus | | |
+| 39.10 | Tekan "Rekam pertanyaan suara" (pertama kali) | Dialog izin mikrofon muncul. Setelah diizinkan, terdengar "Merekam ...", tombol berganti "Berhenti merekam dan kirim" | | |
+| 39.11 | Bicara, lalu tekan "Berhenti merekam dan kirim" | "Odi sedang menjawab." Gelembung "Kamu: <transkrip>", lalu jawaban dibacakan dan difokus | | |
+| 39.12 | Tolak izin mikrofon | Pesan "Izin mikrofon belum diberikan ..." dibacakan | | |
+| 39.13 | Ganti ke materi lain yang pernah ditanyakan | Riwayat materi itu tampil. Riwayat tidak dibacakan otomatis | | |
+| 39.14 | Tab Belajar: buka materi, lalu kembali ke tab Tanya AI (aplikasi baru dibuka ulang) | Materi yang terakhir dibuka langsung terpilih | | |
+| 39.15 | Di Daftar halaman materi, tekan "Tanya AI tentang materi ini" | Pindah ke tab Tanya AI (menu bawah "Tanya AI" dipilih), materi itu terpilih, terdengar "Bertanya tentang materi <judul>". Tidak ada tombol mengambang di layar baca | | |
+| 39.16 | Tanyakan hal di luar materi | "Maaf, aku hanya bisa membantu tentang materi ini." | | |
+| 39.17 | Tanyakan jawaban soal kuis yang masih berjalan | Kunci jawaban tidak disebut | | |
+| 39.18 | Buka versi web, ulangi 39.8 dan 39.10 | Tampilan dan tombol sama dengan di HP. Browser meminta izin mikrofon | | |
+| 39.19 | Matikan TalkBack, kirim pertanyaan | Jawaban tampil di layar, aplikasi tidak bersuara | | |
+| 39.20 | Akun guru | Menu bawah tetap "Kelas", "Siswa", "Hasil", "Profil" | | |
 
 ## 40. Insight AI (guru)
 

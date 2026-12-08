@@ -1,6 +1,8 @@
-// Chat AI siswa: tombol di daftar halaman (khusus siswa), kirim teks, label
-// gelembung untuk TalkBack, jawaban di liveRegion, pengumuman "AI sedang
-// menjawab", pertanyaan suara dengan perekam tiruan, dan pesan error.
+// Tab Tanya AI siswa: urutan menu bawah, pemilih materi (dikelompokkan per
+// kelas, cari, jumlah diumumkan), materi terakhir dibaca, riwayat per materi,
+// Odi menyapa dan berpikir, label gelembung "Kamu"/"Odi", jawaban di
+// liveRegion lalu fokus pindah, pertanyaan suara, dan tombol dari daftar
+// halaman.
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -8,16 +10,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http_parser/http_parser.dart' show MediaType;
 
 import 'package:aprevo/data/app_store.dart';
+import 'package:aprevo/data/chat_tab.dart';
 import 'package:aprevo/models/models.dart';
-import 'package:aprevo/screens/student/material_chat_screen.dart';
+import 'package:aprevo/screens/student/chat_tab_screen.dart';
 import 'package:aprevo/screens/student/section_reader_screen.dart';
+import 'package:aprevo/screens/student/student_shell.dart';
+import 'package:aprevo/services/settings.dart';
 import 'package:aprevo/services/voice_recorder.dart';
 import 'package:aprevo/theme/app_theme.dart';
+import 'package:aprevo/widgets/mascot.dart';
 
 import 'fake_server.dart';
 
-const _text = 'POST /student/materials/m1/chat-text';
-const _voice = 'POST /student/materials/m1/chat-voice';
+const _email = 'sari@contoh.id';
 
 class _FakeRecorder implements VoiceRecorder {
   _FakeRecorder({this.allowed = true});
@@ -46,6 +51,13 @@ class _FakeRecorder implements VoiceRecorder {
   Future<void> dispose() async => disposed = true;
 }
 
+Map<String, dynamic> _material(String id, String title, {bool on = true}) => {
+  'id': id,
+  'title': title,
+  'is_published': on,
+  'quizzes': const [],
+};
+
 Map<String, dynamic> _reply(String question, String answer) => {
   'question': question,
   'answer': answer,
@@ -54,111 +66,251 @@ Map<String, dynamic> _reply(String question, String answer) => {
   'daily_limit': 30,
 };
 
-Future<void> _open(
+/// Dua kelas: TIK B (Pesan Rahasia, Algoritma) dan IPA (Tumbuhan, plus satu
+/// draf yang tidak boleh muncul).
+FakeServer _server({
+  Map<String, List<Map<String, dynamic>>> history = const {},
+  Map<String, Object Function(dynamic request)> extra = const {},
+  Duration? delay,
+}) => FakeServer({
+  'GET /student/subjects': (_) => {
+    'subjects': [
+      {'id': 's1', 'name': 'TIK B'},
+      {'id': 's2', 'name': 'IPA'},
+    ],
+  },
+  'GET /student/subjects/s1/materials': (_) => {
+    'subject': {'id': 's1', 'name': 'TIK B'},
+    'materials': [
+      _material('m1', 'Pesan Rahasia'),
+      _material('m2', 'Algoritma'),
+    ],
+  },
+  'GET /student/subjects/s2/materials': (_) => {
+    'subject': {'id': 's2', 'name': 'IPA'},
+    'materials': [
+      _material('m3', 'Tumbuhan'),
+      _material('m4', 'Draf rahasia', on: false),
+    ],
+  },
+  for (final id in ['m1', 'm2', 'm3'])
+    'GET /student/materials/$id/chat': (_) => {
+      'messages': history[id] ?? const [],
+      'remaining_today': 30,
+      'daily_limit': 30,
+    },
+  'POST /student/materials/m1/chat-text': (r) => _reply(
+    jsonBody(r)['question_text'] as String,
+    'Pesan rahasia memakai sandi. Kuncinya 1/2 huruf.',
+  ),
+  'POST /student/materials/m1/chat-voice': (_) =>
+      _reply('Sandi itu apa?', 'Sandi adalah aturan menyamarkan pesan.'),
+  ...extra,
+}, delay: delay);
+
+void _signIn({String? lastRead}) {
+  store.currentUser = Account(
+    name: 'Sari',
+    email: _email,
+    role: UserRole.student,
+  );
+  if (lastRead != null) Settings.setLastMaterial(_email, lastRead);
+  addTearDown(() {
+    store.currentUser = null;
+    chatTab.reset();
+    Settings.reset();
+  });
+}
+
+Future<void> _openTab(
   WidgetTester tester, {
   VoiceRecorder Function()? recorder,
-  bool voice = true,
 }) async {
   tallScreen(tester);
-  await tester.pumpWidget(
-    testApp(
-      MaterialChatScreen(
-        materialId: 'm1',
-        materialTitle: 'Tumbuhan',
-        recorderFactory: recorder,
-        voiceInput: voice,
-      ),
-    ),
-  );
+  await tester.pumpWidget(testApp(ChatTabScreen(recorderFactory: recorder)));
   await tester.pumpAndSettle();
 }
 
+Finder _button(String tooltip) => find.byTooltip(tooltip);
+
 void main() {
-  testWidgets('tombol Tanya AI hanya untuk siswa, bukan tombol mengambang', (
+  testWidgets('menu bawah siswa: Belajar, Tanya AI, Progres, Profil', (
     tester,
   ) async {
+    _signIn(lastRead: 'm1');
+    _server().install();
     tallScreen(tester);
-    FakeServer({
-      'GET /materials/m1/sections': (_) => {
-        'sections': [
-          {'id': 's1', 'position': 1, 'title': 'Daun', 'content': 'Isi.'},
-        ],
-      },
-    }).install();
-    Future<void> openAs(UserRole role) async {
-      store.currentUser = Account(name: 'Sari', email: 'a@b.id', role: role);
-      await tester.pumpWidget(
-        testApp(
-          MaterialSectionsScreen(
-            key: ValueKey(role),
-            materialId: 'm1',
-            materialTitle: 'Tumbuhan',
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    addTearDown(() => store.currentUser = null);
-    await openAs(UserRole.teacher);
-    expect(find.text('Tanya AI tentang materi ini'), findsNothing);
-
-    await openAs(UserRole.student);
-    final button = find.widgetWithText(
-      OutlinedButton,
-      'Tanya AI tentang materi ini',
-    );
-    expect(button, findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsNothing);
-    expect(tester.getSize(button).height, greaterThanOrEqualTo(kTouchTarget));
-    await tapAndPump(tester, button);
+    await tester.pumpWidget(testApp(const StudentShell(studentName: 'Sari')));
     await tester.pumpAndSettle();
-    expect(find.text('Tanya AI: Tumbuhan'), findsOneWidget);
+    final labels = tester
+        .widgetList<NavigationDestination>(find.byType(NavigationDestination))
+        .map((d) => d.label)
+        .toList();
+    expect(labels, ['Belajar', 'Tanya AI', 'Progres', 'Profil']);
+    final chat = tester.widget<NavigationDestination>(
+      find.widgetWithText(NavigationDestination, 'Tanya AI'),
+    );
+    expect((chat.icon as Icon).icon, Icons.chat_bubble_outline);
+    // Tab chat baru dibangun saat dibuka.
+    expect(find.byType(ChatTabScreen), findsNothing);
+
+    await tester.tap(find.text('Tanya AI'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatTabScreen), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Materi: Pesan Rahasia, kelas TIK B'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('kirim teks: diumumkan, jawaban di liveRegion dengan label', (
+  testWidgets('belum ada materi dibaca: siswa diminta memilih, lalu memilih', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    final server = FakeServer({
-      _text: (r) => _reply(
-        jsonBody(r)['question_text'] as String,
-        'Daun membuat makanan. Hasilnya 1/2 bagian.',
-      ),
-    }, delay: const Duration(milliseconds: 50))..install();
+    _signIn();
+    _server().install();
     final log = watchScreenReader(tester);
-    await _open(tester);
+    await _openTab(tester);
+
+    expect(find.text(kChooseMaterialFirst), findsOneWidget);
+    expect(_button('Kirim pertanyaan'), findsNothing);
+    final picker = find.bySemanticsLabel('Materi belum dipilih');
+    expect(
+      tester.getSemantics(picker),
+      isSemantics(
+        label: 'Materi belum dipilih',
+        isButton: true,
+        hasTapAction: true,
+        onTapHint: 'pilih materi',
+      ),
+    );
+
+    await tester.tap(find.text('Pilih materi dulu'));
+    await tester.pumpAndSettle();
+    expect(log.said.last, '3 materi dari 2 kelas.');
+    expect(find.text('Kelas TIK B'), findsOneWidget);
+    expect(find.text('Kelas IPA'), findsOneWidget);
+    // Materi draf tidak ditawarkan.
+    expect(find.text('Draf rahasia'), findsNothing);
+    expect(find.bySemanticsLabel('Tumbuhan, kelas IPA'), findsOneWidget);
+
+    // Cari: jumlah hasil diumumkan lewat status pencarian.
+    await tester.enterText(find.byType(TextField), 'algo');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Pesan Rahasia'), findsNothing);
+    expect(find.text('1 materi ditemukan'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Algoritma, kelas TIK B'));
+    await tester.pumpAndSettle();
+    expect(log.said, contains('Bertanya tentang materi Algoritma'));
+    final label = find.bySemanticsLabel('Materi: Algoritma, kelas TIK B');
+    expect(
+      tester.getSemantics(label),
+      isSemantics(
+        label: 'Materi: Algoritma, kelas TIK B',
+        isButton: true,
+        onTapHint: 'ganti materi',
+      ),
+    );
+    expect(tester.getSize(find.text('Algoritma').first).height, isPositive);
+    expect(find.text(kOdiGreeting), findsOneWidget);
+    // Odi hanya hiasan: semua gambar Odi disembunyikan dari screen reader.
+    final odis = tester.widgetList<Mascot>(find.byType(Mascot));
+    expect(odis, isNotEmpty);
+    expect(odis.every((m) => m.decorative), isTrue);
+    handle.dispose();
+  });
+
+  testWidgets('materi terakhir dibaca dipilih dan riwayatnya tampil', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    _signIn(lastRead: 'm1');
+    _server(
+      history: {
+        'm1': [
+          {'role': 'user', 'content': 'Apa itu sandi?'},
+          {'role': 'assistant', 'content': 'Sandi menyamarkan pesan.'},
+        ],
+        'm3': [
+          {'role': 'user', 'content': 'Daun untuk apa?'},
+        ],
+      },
+    ).install();
+    final log = watchScreenReader(tester);
+    await _openTab(tester);
 
     expect(
-      find.text(
-        'AI menjawab dari isi materi ini saja. Ketik pertanyaanmu, '
-        'atau rekam pertanyaan suara.',
+      find.bySemanticsLabel('Materi: Pesan Rahasia, kelas TIK B'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('Kamu: Apa itu sandi?'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Odi: Sandi menyamarkan pesan.'),
+      findsOneWidget,
+    );
+    expect(find.text(kOdiGreeting), findsNothing);
+    // Riwayat tidak dibacakan otomatis.
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel('Odi: Sandi menyamarkan pesan.'),
+      ),
+      isNot(isSemantics(isLiveRegion: true)),
+    );
+
+    // Ganti materi: riwayat materi itu yang tampil.
+    await tester.tap(find.text('Ganti'));
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('Pesan Rahasia, kelas TIK B, sedang dipilih'),
+      findsOneWidget,
+    );
+    await tester.tap(find.bySemanticsLabel('Tumbuhan, kelas IPA'));
+    await tester.pumpAndSettle();
+    expect(log.said, contains('Bertanya tentang materi Tumbuhan'));
+    expect(find.bySemanticsLabel('Kamu: Daun untuk apa?'), findsOneWidget);
+    expect(find.bySemanticsLabel('Kamu: Apa itu sandi?'), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('kirim teks: Odi berpikir, jawaban di liveRegion lalu difokus', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    _signIn(lastRead: 'm1');
+    final server = _server(delay: const Duration(milliseconds: 50))..install();
+    final log = watchScreenReader(tester);
+    await _openTab(tester);
+
+    for (final tooltip in ['Kirim pertanyaan', 'Rekam pertanyaan suara']) {
+      final size = tester.getSize(_button(tooltip));
+      expect(size.height, greaterThanOrEqualTo(kTouchTarget));
+      expect(size.width, greaterThanOrEqualTo(kTouchTarget));
+    }
+
+    await tester.enterText(find.byType(TextField), '  Sandi itu apa?  ');
+    await tapAndPump(tester, _button('Kirim pertanyaan'));
+    expect(log.said, contains(kOdiThinking));
+    expect(find.bySemanticsLabel(kOdiThinking), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Mascot && w.mood == MascotMood.thinking && w.decorative,
       ),
       findsOneWidget,
     );
-    for (final label in ['Kirim pertanyaan', 'Rekam pertanyaan suara']) {
-      final button = find.ancestor(
-        of: find.text(label),
-        matching: find.byWidgetPredicate(
-          (w) => w is FilledButton || w is OutlinedButton,
-        ),
-      );
-      expect(tester.getSize(button).height, greaterThanOrEqualTo(kTouchTarget));
-    }
-
-    await tester.enterText(find.byType(TextField), '  Daun untuk apa?  ');
-    await tapAndPump(tester, find.text('Kirim pertanyaan'));
-    expect(log.said, contains(kChatThinking));
-    expect(find.bySemanticsLabel(kChatThinking), findsOneWidget);
     await tester.pumpAndSettle();
 
-    expect(server.bodyOf(_text), {'question_text': 'Daun untuk apa?'});
-    expect(find.bySemanticsLabel('Kamu: Daun untuk apa?'), findsOneWidget);
-    const answer = 'AI: Daun membuat makanan. Hasilnya satu per dua bagian.';
+    expect(server.bodyOf('POST /student/materials/m1/chat-text'), {
+      'question_text': 'Sandi itu apa?',
+    });
+    expect(find.bySemanticsLabel('Kamu: Sandi itu apa?'), findsOneWidget);
+    const answer =
+        'Odi: Pesan rahasia memakai sandi. Kuncinya satu per dua huruf.';
     expectLive(tester, answer);
+    expect(log.focusedOn(tester, find.bySemanticsLabel(answer)), isTrue);
+    expect(find.bySemanticsLabel(kOdiThinking), findsNothing);
     expect(find.text('Sisa pertanyaan hari ini: 29.'), findsOneWidget);
-    expect(find.bySemanticsLabel(kChatThinking), findsNothing);
-    // Kolom pertanyaan dikosongkan setelah dikirim.
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       '',
@@ -168,62 +320,61 @@ void main() {
 
   testWidgets('pertanyaan kosong dan error backend dibacakan', (tester) async {
     final handle = tester.ensureSemantics();
-    FakeServer({
-      _text: (_) => jsonResponse({
-        'detail': 'Kamu sudah bertanya 30 kali hari ini.',
-      }, 429),
-    }).install();
-    await _open(tester);
-    await tapAndPump(tester, find.text('Kirim pertanyaan'));
+    _signIn(lastRead: 'm1');
+    _server(
+      extra: {
+        'POST /student/materials/m1/chat-text': (_) => jsonResponse({
+          'detail': 'Kamu sudah bertanya 30 kali hari ini.',
+        }, 429),
+      },
+    ).install();
+    await _openTab(tester);
+    await tapAndPump(tester, _button('Kirim pertanyaan'));
     expectLive(tester, 'Tulis pertanyaanmu dulu, atau rekam pertanyaan suara.');
 
-    await tester.enterText(find.byType(TextField), 'Akar?');
-    await tapAndPump(tester, find.text('Kirim pertanyaan'));
+    await tester.enterText(find.byType(TextField), 'Sandi?');
+    await tapAndPump(tester, _button('Kirim pertanyaan'));
     await tester.pumpAndSettle();
     expectLive(tester, 'Kamu sudah bertanya 30 kali hari ini.');
-    // Pertanyaan yang gagal tidak tertinggal di percakapan.
-    expect(find.bySemanticsLabel('Kamu: Akar?'), findsNothing);
+    expect(find.bySemanticsLabel('Kamu: Sandi?'), findsNothing);
     handle.dispose();
   });
 
-  testWidgets('pertanyaan suara: rekam, kirim WAV, transkrip tampil', (
+  testWidgets('pertanyaan suara: rekam, kirim, transkrip dan jawaban', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    final server = FakeServer({
-      _voice: (_) => _reply('Akar gunanya apa?', 'Akar menyerap air.'),
-    })..install();
+    _signIn(lastRead: 'm1');
+    final server = _server()..install();
     final recorder = _FakeRecorder();
     final log = watchScreenReader(tester);
-    await _open(tester, recorder: () => recorder);
+    await _openTab(tester, recorder: () => recorder);
 
-    await tapAndPump(tester, find.text('Rekam pertanyaan suara'));
+    await tapAndPump(tester, _button('Rekam pertanyaan suara'));
     await tester.pumpAndSettle();
     expect(recorder.recording, isTrue);
     expect(log.said.last, startsWith('Merekam.'));
-    expect(find.text('Berhenti merekam dan kirim'), findsOneWidget);
-    // Selama merekam, kirim teks dimatikan.
+    expect(_button('Berhenti merekam dan kirim'), findsOneWidget);
     expect(
       tester
-          .widget<FilledButton>(
+          .widget<IconButton>(
             find.ancestor(
-              of: find.text('Kirim pertanyaan'),
-              matching: find.byWidgetPredicate((w) => w is FilledButton),
+              of: _button('Kirim pertanyaan'),
+              matching: find.byType(IconButton),
             ),
           )
           .onPressed,
       isNull,
     );
 
-    await tapAndPump(tester, find.text('Berhenti merekam dan kirim'));
+    await tapAndPump(tester, _button('Berhenti merekam dan kirim'));
     await tester.pumpAndSettle();
-    final request = server.requests.single;
+    final request = server.requests.last;
     expect(request.url.path, '/student/materials/m1/chat-voice');
     expect(request.headers['content-type'], startsWith('multipart/form-data'));
-    expect(log.said, contains(kChatThinking));
-    expect(find.bySemanticsLabel('Kamu: Akar gunanya apa?'), findsOneWidget);
-    expectLive(tester, 'AI: Akar menyerap air.');
-    expect(find.text('Rekam pertanyaan suara'), findsOneWidget);
+    expect(log.said, contains(kOdiThinking));
+    expect(find.bySemanticsLabel('Kamu: Sandi itu apa?'), findsOneWidget);
+    expectLive(tester, 'Odi: Sandi adalah aturan menyamarkan pesan.');
 
     await tester.pumpWidget(const SizedBox());
     expect(recorder.disposed, isTrue);
@@ -232,27 +383,100 @@ void main() {
 
   testWidgets('izin mikrofon ditolak', (tester) async {
     final handle = tester.ensureSemantics();
-    FakeServer({}).install();
-    await _open(tester, recorder: () => _FakeRecorder(allowed: false));
-    await tapAndPump(tester, find.text('Rekam pertanyaan suara'));
+    _signIn(lastRead: 'm1');
+    _server().install();
+    await _openTab(tester, recorder: () => _FakeRecorder(allowed: false));
+    await tapAndPump(tester, _button('Rekam pertanyaan suara'));
     await tester.pumpAndSettle();
     expectLive(
       tester,
-      'Izin mikrofon belum diberikan. Izinkan mikrofon untuk APREVO di '
-      'pengaturan HP, atau ketik pertanyaanmu.',
+      'Izin mikrofon belum diberikan. Izinkan mikrofon untuk APREVO, '
+      'atau ketik pertanyaanmu.',
     );
     handle.dispose();
   });
 
-  testWidgets('tanpa input suara (web): tombol rekam tidak ada', (
+  testWidgets('daftar halaman: tombol membuka tab Tanya AI dengan materinya', (
     tester,
   ) async {
-    FakeServer({}).install();
-    await _open(tester, voice: false);
-    expect(find.text('Rekam pertanyaan suara'), findsNothing);
+    final handle = tester.ensureSemantics();
+    _signIn(lastRead: 'm3');
+    _server(
+      extra: {
+        'GET /materials/m2/sections': (_) => {
+          'sections': [
+            {'id': 'a', 'position': 1, 'title': 'Urutan', 'content': 'Isi.'},
+          ],
+        },
+      },
+    ).install();
+    final log = watchScreenReader(tester);
+    tallScreen(tester);
+    await tester.pumpWidget(testApp(const StudentShell(studentName: 'Sari')));
+    await tester.pumpAndSettle();
+    final shell = tester.element(find.byType(StudentShell));
+    Navigator.of(shell).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const MaterialSectionsScreen(
+          materialId: 'm2',
+          materialTitle: 'Algoritma',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Membuka daftar halaman mencatat materi terakhir dibaca.
+    expect(Settings.lastMaterial(_email), 'm2');
+    expect(find.byType(FloatingActionButton), findsNothing);
+    final button = find.widgetWithText(
+      OutlinedButton,
+      'Tanya AI tentang materi ini',
+    );
+    expect(tester.getSize(button).height, greaterThanOrEqualTo(kTouchTarget));
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MaterialSectionsScreen), findsNothing);
+    expect(find.byType(ChatTabScreen), findsOneWidget);
     expect(
-      find.text('AI menjawab dari isi materi ini saja. Ketik pertanyaanmu.'),
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      kStudentChatTab,
+    );
+    expect(
+      find.bySemanticsLabel('Materi: Algoritma, kelas TIK B'),
       findsOneWidget,
     );
+    expect(log.said, contains('Bertanya tentang materi Algoritma'));
+    handle.dispose();
+  });
+
+  testWidgets('guru tidak melihat tombol Tanya AI di daftar halaman', (
+    tester,
+  ) async {
+    store.currentUser = Account(
+      name: 'Bu',
+      email: 'g@b.id',
+      role: UserRole.teacher,
+    );
+    addTearDown(() => store.currentUser = null);
+    FakeServer({
+      'GET /materials/m1/sections': (_) => {
+        'sections': [
+          {'id': 'a', 'position': 1, 'title': 'Daun', 'content': 'Isi.'},
+        ],
+      },
+    }).install();
+    tallScreen(tester);
+    await tester.pumpWidget(
+      testApp(
+        const MaterialSectionsScreen(
+          materialId: 'm1',
+          materialTitle: 'Tumbuhan',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tanya AI tentang materi ini'), findsNothing);
+    expect(Settings.lastMaterial('g@b.id'), isNull);
   });
 }

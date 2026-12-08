@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/app_store.dart';
+import '../../data/chat_tab.dart';
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -10,12 +11,18 @@ import '../../widgets/nav_bar.dart';
 import '../../widgets/playful.dart';
 import '../guide_screen.dart';
 import '../profile_tab.dart';
+import 'chat_tab_screen.dart';
 import 'join_screen.dart';
 
-/// Kerangka siswa dengan menu bawah: Belajar, Progres, Profil.
+/// Kerangka siswa dengan menu bawah: Belajar, Tanya AI, Progres, Profil.
 ///
 /// Di Figma ada tab "Games". Tab itu tidak ada di sini karena pre-test dan
-/// post-test dibuka dari dalam materinya, jadi siswa cukup mengingat tiga tab.
+/// post-test dibuka dari dalam materinya.
+///
+/// Tab Tanya AI baru dibangun saat pertama dibuka, supaya materi terakhir
+/// yang dibaca saat itu yang terpilih. Permintaan dari [chatTab] (tombol
+/// "Tanya AI tentang materi ini") menutup layar di atas kerangka ini lalu
+/// pindah ke tab Tanya AI.
 class StudentShell extends StatefulWidget {
   const StudentShell({super.key, required this.studentName});
 
@@ -25,12 +32,39 @@ class StudentShell extends StatefulWidget {
   State<StudentShell> createState() => _StudentShellState();
 }
 
+/// Urutan tab siswa.
+const int kStudentChatTab = 1;
+
 class _StudentShellState extends State<StudentShell> {
   int _index = 0;
+  bool _chatBuilt = false;
+
+  void _select(int index) {
+    setState(() {
+      _index = index;
+      if (index == kStudentChatTab) _chatBuilt = true;
+    });
+  }
+
+  void _onChatRequest() {
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null) {
+      Navigator.of(context).popUntil((r) => r == route);
+    }
+    _select(kStudentChatTab);
+  }
+
+  @override
+  void dispose() {
+    chatTab.removeListener(_onChatRequest);
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    chatTab.addListener(_onChatRequest);
     // Tawarkan panduan saat pertama kali sampai di beranda, setelah transisi
     // layar selesai supaya judul dialog yang dibacakan TalkBack.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -59,18 +93,24 @@ class _StudentShellState extends State<StudentShell> {
         index: _index,
         children: [
           StudentHomeScreen(studentName: widget.studentName),
+          _chatBuilt ? const ChatTabScreen() : const SizedBox.shrink(),
           StudentProgressTab(studentName: widget.studentName),
           const ProfileTab(),
         ],
       ),
       bottomNavigationBar: AprevoNavBar(
         index: _index,
-        onChanged: (i) => setState(() => _index = i),
+        onChanged: _select,
         items: const [
           NavItem(
             label: 'Belajar',
             icon: Icons.headphones_outlined,
             selectedIcon: Icons.headphones,
+          ),
+          NavItem(
+            label: 'Tanya AI',
+            icon: Icons.chat_bubble_outline,
+            selectedIcon: Icons.chat_bubble,
           ),
           NavItem(
             label: 'Progres',

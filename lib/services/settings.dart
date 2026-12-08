@@ -15,6 +15,7 @@ class Settings {
   static const String _onboardedKey = 'onboarded_emails';
   static const String _soundKey = 'sound_effects';
   static const String _guideKey = 'guide_offered_emails';
+  static const String _lastMaterialKey = 'last_material';
 
   static SharedPreferences? _prefs;
 
@@ -22,6 +23,9 @@ class Settings {
   static final Set<String> _onboarded = {};
   static bool _soundEffects = true;
   static final Set<String> _guideOffered = {};
+
+  /// Materi terakhir yang dibuka siswa, per akun: "email|id materi".
+  static final Map<String, String> _lastMaterial = {};
 
   static Future<void> load() async {
     try {
@@ -31,6 +35,12 @@ class Settings {
       _onboarded.addAll(prefs.getStringList(_onboardedKey) ?? const []);
       _soundEffects = prefs.getBool(_soundKey) ?? true;
       _guideOffered.addAll(prefs.getStringList(_guideKey) ?? const []);
+      for (final entry in prefs.getStringList(_lastMaterialKey) ?? const []) {
+        final split = entry.lastIndexOf('|');
+        if (split > 0) {
+          _lastMaterial[entry.substring(0, split)] = entry.substring(split + 1);
+        }
+      }
     } catch (_) {
       // Penyimpanan tidak tersedia: pakai nilai bawaan.
     }
@@ -88,6 +98,18 @@ class Settings {
     } catch (_) {}
   }
 
+  /// Materi terakhir yang dibaca akun [email], untuk tab Tanya AI.
+  static String? lastMaterial(String email) => _lastMaterial[email];
+
+  static Future<void> setLastMaterial(String email, String materialId) async {
+    _lastMaterial[email] = materialId;
+    try {
+      await _prefs?.setStringList(_lastMaterialKey, [
+        for (final e in _lastMaterial.entries) '${e.key}|${e.value}',
+      ]);
+    } catch (_) {}
+  }
+
   /// Mengembalikan nilai bawaan di antara tes.
   @visibleForTesting
   static void reset() {
@@ -95,5 +117,6 @@ class Settings {
     _onboarded.clear();
     _soundEffects = true;
     _guideOffered.clear();
+    _lastMaterial.clear();
   }
 }

@@ -6237,6 +6237,13 @@ def wib_day_start(now=None):
     return moment.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
+def chat_order(row):
+    """Urutan waktu pesan. Dibandingkan sebagai waktu, bukan teks:
+    "...00+00:00" dan "...00.001+00:00" salah urut kalau dibandingkan teks."""
+    created = row.get("created_at")
+    return parse_time(created) if created else datetime.min.replace(tzinfo=timezone.utc)
+
+
 def chat_used_today(student_id, now=None) -> int:
     """Pertanyaan siswa ini sejak pukul 00.00 WIB."""
     start = wib_day_start(now).astimezone(timezone.utc).isoformat()
@@ -6335,7 +6342,7 @@ def start_chat(material_id, auth):
         ).data
         or []
     )
-    history.sort(key=lambda row: str(row.get("created_at") or ""))
+    history.sort(key=chat_order)
     open_questions = open_quiz_questions(material_id)
     context = {
         "material_title": material["title"],
@@ -6456,6 +6463,48 @@ def chat_voice(
         material_id, lambda: ai_chat.ask_voice(data, mime_type, **context)
     )
     return finish_chat(material, auth["user_id"], result, open_questions, used, voice=True)
+
+
+CHAT_HISTORY_LIMIT = 50
+
+
+@app.get("/student/materials/{material_id}/chat")
+def chat_history(material_id: str, auth=Depends(require_student)):
+    """Riwayat chat siswa ini untuk satu materi, urut lama ke baru (paling
+    banyak 50 pesan terakhir), dan sisa jatah hari ini."""
+    student_id = auth["user_id"]
+    get_readable_material(material_id, auth)
+    rows = chat_query(
+        lambda: (
+            supabase_admin.table("chat_history")
+            .select("id, role, content, blocked, is_voice, created_at")
+            .eq("user_id", student_id)
+            .eq("material_id", material_id)
+            .execute()
+        ).data
+        or []
+    )
+    rows.sort(key=chat_order)
+    used = chat_used_today(student_id)
+    return {
+        "messages": [
+            {
+                "id": row.get("id"),
+                "role": "assistant" if row.get("role") == "assistant" else "user",
+                "content": (
+                    "Pertanyaan suara"
+                    if row.get("content") == ai_chat.VOICE_PLACEHOLDER
+                    else row.get("content") or ""
+                ),
+                "blocked": bool(row.get("blocked")),
+                "is_voice": bool(row.get("is_voice")),
+                "created_at": row.get("created_at"),
+            }
+            for row in rows[-CHAT_HISTORY_LIMIT:]
+        ],
+        "remaining_today": max(CHAT_DAILY_LIMIT - used, 0),
+        "daily_limit": CHAT_DAILY_LIMIT,
+    }
 
 
 # ---- Insight AI untuk guru -----------------------------------------------------------

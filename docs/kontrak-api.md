@@ -943,6 +943,27 @@ Jawaban kedua endpoint:
 terdengar. Error lain: 409 materi belum punya halaman, 503 Gemini sedang
 dibatasi, 502 AI gagal menjawab (pesan error asli tidak dikirim).
 
+#### GET `/student/materials/{material_id}/chat`
+
+Riwayat chat siswa ini untuk satu materi, urut lama ke baru (paling banyak 50
+pesan terakhir), untuk tab Tanya AI. Aturan akses sama dengan chat-text.
+
+```json
+{
+  "messages": [
+    { "id": "...", "role": "user", "content": "Apa itu sandi?",
+      "blocked": false, "is_voice": false, "created_at": "..." },
+    { "id": "...", "role": "assistant", "content": "...", "blocked": false,
+      "is_voice": false, "created_at": "..." }
+  ],
+  "remaining_today": 28,
+  "daily_limit": 30
+}
+```
+
+Pertanyaan suara tanpa transkrip tampil sebagai `"Pertanyaan suara"`.
+Urutan memakai waktu `created_at` (bukan urutan teks).
+
 `chat_history` menyimpan dua baris per tanya jawab (`role` `user` dan
 `assistant`) dengan `subject_id`, `is_voice`, dan `blocked`. Pertanyaan suara
 tanpa transkrip disimpan sebagai `[Pertanyaan suara]`.

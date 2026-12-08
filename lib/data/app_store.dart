@@ -632,6 +632,13 @@ class AppStore extends ChangeNotifier {
 
   // ---- Chat AI siswa (teks dan suara) tentang satu materi.
 
+  Future<ChatHistory> chatHistory(String materialId) async =>
+      ChatHistory.fromJson(
+        await _watchingSubject(
+          () => api.get('/student/materials/$materialId/chat'),
+        ),
+      );
+
   Future<ChatReply> chatText(String materialId, String question) async =>
       ChatReply.fromJson(
         await _watchingSubject(
