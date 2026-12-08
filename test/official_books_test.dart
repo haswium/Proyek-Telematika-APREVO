@@ -96,7 +96,7 @@ void main() {
       final link = find.bySemanticsLabel(
         'Buku teks Matematika kelas 7 di SIBI. Membuka browser',
       );
-      expect(tester.getSemantics(link), containsSemantics(isLink: true));
+      expect(tester.getSemantics(link), isSemantics(isLink: true));
 
       await tapAndPump(
         tester,

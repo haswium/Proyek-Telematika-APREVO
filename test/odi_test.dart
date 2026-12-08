@@ -100,7 +100,7 @@ void main() {
     expect(tester.getSize(button).height, greaterThanOrEqualTo(kTouchTarget));
     expect(
       tester.getSemantics(button),
-      containsSemantics(
+      isSemantics(
         label: 'Tanya Odi tentang halaman ini',
         isButton: true,
         hasTapAction: true,
