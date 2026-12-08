@@ -671,6 +671,9 @@ sampai 38.8 dengan NVDA di versi web.
 | 39.10 | Tekan "Rekam pertanyaan suara" (pertama kali) | Dialog izin mikrofon muncul. Setelah diizinkan, terdengar "Merekam ...", tombol berganti "Berhenti merekam dan kirim" | | |
 | 39.11 | Bicara, lalu tekan "Berhenti merekam dan kirim" | "Odi sedang menjawab." Gelembung "Kamu: <transkrip>", lalu jawaban dibacakan dan difokus | | |
 | 39.12 | Tolak izin mikrofon | Pesan "Izin mikrofon belum diberikan ..." dibacakan | | |
+| 39.12a | Tekan Rekam, diam saja, lalu langsung tekan "Berhenti merekam dan kirim" | "Suaramu belum terdengar. Coba rekam lagi lebih dekat ke HP, atau ketik pertanyaanmu." dibacakan. Tidak ada gelembung "Kamu: Pertanyaan suara". Sisa pertanyaan tidak berubah | | |
+| 39.12b | Kirim tiga pertanyaan (teks dan suara) | "Sisa pertanyaan hari ini" turun satu setiap jawaban: 29, 28, 27. Tutup lalu buka lagi tab Tanya AI: angkanya tetap 27 | | |
+| 39.12c | Saat kuota Gemini penuh (atau server memakai kunci yang dibatasi) | "Kuota AI sedang penuh. Coba lagi 1 menit lagi." dibacakan, sisa pertanyaan tidak berubah | | |
 | 39.13 | Ganti ke materi lain yang pernah ditanyakan | Riwayat materi itu tampil. Riwayat tidak dibacakan otomatis | | |
 | 39.14 | Tanpa memilih materi lewat tombol atas: tab Belajar, buka materi lain, lalu kembali ke tab Tanya AI | Materi yang terakhir dibuka langsung terpilih, terdengar "Bertanya tentang materi <judul>" dan jumlah percakapannya. Setelah memilih sendiri lewat tombol atas, pilihan itu tetap dipakai selama aplikasi terbuka | | |
 | 39.15 | Di Daftar halaman materi, tekan "Tanya AI tentang materi ini" | Pindah ke tab Tanya AI (menu bawah "Tanya AI" dipilih), materi itu terpilih, terdengar "Bertanya tentang materi <judul>". Tidak ada tombol mengambang di layar baca | | |

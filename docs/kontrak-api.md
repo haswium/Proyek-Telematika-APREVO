@@ -925,7 +925,12 @@ dari `Content-Type`, atau dari nama file kalau `application/octet-stream`.
 Gemini mendengarkan audionya dan mengembalikan transkrip pertanyaan serta
 jawabannya; transkrip dipakai untuk pemeriksaan kunci kuis dan disimpan di
 riwayat. Error tambahan: 415 format tidak dikenali, 413 terlalu besar, 422
-rekaman tidak ada atau kosong.
+rekaman tidak ada. Suara yang tidak terdengar menjawab 422 dengan pesan
+"Suaramu belum terdengar. Coba rekam lagi lebih dekat ke HP, atau ketik
+pertanyaanmu.", tidak disimpan, dan tidak mengurangi jatah. Ini terjadi
+kalau rekaman kosong, WAV lebih pendek dari 0,5 detik, WAV hening (puncak di
+bawah 200 dari 32767; keduanya diperiksa sebelum memanggil Gemini), atau
+Gemini tidak menangkap pertanyaan.
 
 Jawaban kedua endpoint:
 
@@ -939,9 +944,36 @@ Jawaban kedua endpoint:
 }
 ```
 
-`question` untuk chat suara berisi transkrip, atau `""` kalau suaranya tidak
-terdengar. Error lain: 409 materi belum punya halaman, 503 Gemini sedang
-dibatasi, 502 AI gagal menjawab (pesan error asli tidak dikirim).
+`question` untuk chat suara berisi transkrip, atau `""` kalau Gemini
+menjawab tanpa transkrip. `remaining_today` dihitung ulang setelah pertanyaan
+disimpan, dan selalu satu lebih kecil dari sebelum bertanya.
+
+Error lain:
+- 409 materi belum punya halaman.
+- 429 kuota Gemini penuh: "Kuota AI sedang penuh. Coba lagi 1 menit lagi.",
+  dengan `Retry-After: 60`. (429 batas harian siswa memakai pesannya
+  sendiri.)
+- 502 AI gagal menjawab: "AI belum bisa menjawab sekarang. Coba lagi sebentar
+  lagi." Pesan error asli tidak dikirim. Gemini 500/503/504 dicoba sekali
+  lagi sebelum 502.
+- 503 kunci Gemini belum diatur atau migrasi 011 belum dijalankan.
+
+Permintaan ke Gemini: aturan menjawab, isi materi, dan soal kuis yang masih
+berjalan dikirim lewat `system_instruction`. `contents` berisi riwayat
+sebagai giliran `user`/`model` (role `assistant`/`ai` di database menjadi
+`model`), lalu pertanyaan baru (teks, atau audio) sebagai giliran `user`
+terakhir. Riwayat dibersihkan dulu (`ai_chat.history_turns`): pesan kosong
+dan pertanyaan suara tanpa transkrip (beserta jawabannya) dibuang, pesan
+berurutan dengan role sama digabung, pertanyaan tanpa jawaban di akhir
+dibuang, paling banyak 10 pesan terakhir, dan selalu diawali `user`.
+Pertanyaan yang gagal tidak disimpan ke `chat_history`.
+
+Alasan gagal dicatat di log server dengan awalan `CHAT_GAGAL` (jalur teks
+atau suara, jenis error, kode, status, model, jenis dan ukuran audio, pesan
+singkat dari Gemini). Isi audio, pertanyaan, dan kunci tidak dicatat.
+Rekaman yang ditolak sebelum Gemini: `CHAT_SUARA_DITOLAK` (alasan pendek atau
+hening); Gemini tidak menangkap pertanyaan: `CHAT_SUARA_TIDAK_TERDENGAR`;
+hitungan jatah yang belum memuat pertanyaan baru: `CHAT_HITUNG_TIDAK_COCOK`.
 
 #### GET `/student/materials/{material_id}/chat`
 

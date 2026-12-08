@@ -12,12 +12,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from schemas.ai_output import AIOutput
 from dotenv import load_dotenv
+import array
 import asyncio
 import base64
+import io
 import json
 import os
 import threading
 import time
+import wave
 from dataclasses import dataclass, field
 from supabase import create_client, ClientOptions
 from postgrest.exceptions import APIError
@@ -27,6 +30,7 @@ import random
 import re
 import secrets
 import string
+import sys
 import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -52,7 +56,7 @@ from pdf_sections import (
     search_snippet,
     split_pdf_bytes,
 )
-from ai_client import GeminiKeyMissing, gemini_client
+from ai_client import GeminiKeyMissing, gemini_client, gemini_model
 from text_material import MAX_PAGES, MAX_TEXT_LENGTH, preview_of, split_pasted_text
 import ai_materi
 import ai_insight
@@ -6211,8 +6215,19 @@ CHAT_MIGRATION_MISSING = (
     "Chat AI belum siap: database belum memuat migrasi "
     "011_chat_insight.sql. Hubungi pengelola server."
 )
-CHAT_BUSY_DETAIL = "AI sedang ramai dipakai. Coba lagi beberapa menit lagi."
+CHAT_QUOTA_DETAIL = "Kuota AI sedang penuh. Coba lagi 1 menit lagi."
 CHAT_FAILED_DETAIL = "AI belum bisa menjawab sekarang. Coba lagi sebentar lagi."
+CHAT_NOT_HEARD_DETAIL = (
+    "Suaramu belum terdengar. Coba rekam lagi lebih dekat ke HP, atau ketik "
+    "pertanyaanmu."
+)
+# Rekaman WAV yang lebih pendek dari ini, atau yang puncak suaranya di bawah
+# ambang (dari 32767, sekitar -44 dBFS), tidak dikirim ke Gemini.
+CHAT_MIN_AUDIO_SECONDS = 0.5
+CHAT_SILENCE_PEAK = 200
+# Gemini sesekali menjawab 500/503 (model sedang penuh). Dicoba sekali lagi.
+CHAT_GEMINI_RETRY_CODES = {500, 503, 504}
+CHAT_GEMINI_RETRY_DELAY = 1.0
 
 
 class ChatRequest(BaseModel):
@@ -6245,20 +6260,30 @@ def chat_order(row):
 
 
 def chat_used_today(student_id, now=None) -> int:
-    """Pertanyaan siswa ini sejak pukul 00.00 WIB."""
-    start = wib_day_start(now).astimezone(timezone.utc).isoformat()
+    """Pertanyaan siswa ini sejak pukul 00.00 WIB.
+
+    Batas hari dibandingkan di Python dengan parse_time, bukan hanya lewat
+    filter waktu di database: kolom created_at yang dibuat manual sebelum
+    migrasi 011 bisa saja tanpa zona waktu. Filter database hanya mempersempit
+    (mulai satu hari sebelumnya)."""
+    start = wib_day_start(now)
+    rough = (start - timedelta(days=1)).astimezone(timezone.utc).isoformat()
     rows = chat_query(
         lambda: (
             supabase_admin.table("chat_history")
-            .select("id")
+            .select("id, created_at")
             .eq("user_id", student_id)
             .eq("role", "user")
-            .gte("created_at", start)
+            .gte("created_at", rough)
             .execute()
         ).data
         or []
     )
-    return len(rows)
+    return sum(
+        1
+        for row in rows
+        if row.get("created_at") and parse_time(row["created_at"]) >= start
+    )
 
 
 def open_quiz_questions(material_id, now=None) -> list:
@@ -6351,22 +6376,91 @@ def start_chat(material_id, auth):
             f"{plain_text(s.get('content') or '')}"
             for s in sections
         ),
-        "history": history[-ai_chat.HISTORY_MESSAGES:],
+        # Dibersihkan dan dibatasi oleh ai_chat.history_turns.
+        "history": history,
         "open_questions": open_questions,
     }
     return material, context, open_questions, used
 
 
-def run_chat(material_id, call):
+def gemini_error_code(error: Exception):
+    """Kode HTTP dari error google-genai (APIError.code), kalau ada."""
+    code = getattr(error, "code", None)
+    return code if isinstance(code, int) else None
+
+
+def chat_error_summary(error: Exception) -> str:
+    """Pesan error untuk log: satu baris, paling banyak 300 huruf, tanpa kunci
+    Gemini. Tidak pernah berisi isi audio."""
+    text = " ".join(str(getattr(error, "message", None) or error).split())
+    key = os.environ.get("GEMINI_API_KEY")
+    if key:
+        text = text.replace(key, "[kunci]")
+    return text[:300]
+
+
+def run_chat(material_id, call, *, voice=False, audio_type=None, audio_bytes=None):
+    """Memanggil Gemini. 500/503/504 dicoba sekali lagi. Kuota penuh (429)
+    menjadi 429 dengan pesan "coba 1 menit lagi", error lain 502. Alasan gagal
+    dicatat di log tanpa isi audio atau token."""
+    for attempt in (1, 2):
+        try:
+            return call()
+        except GeminiKeyMissing:
+            raise HTTPException(status_code=503, detail=GEMINI_KEY_MISSING_DETAIL) from None
+        except Exception as error:
+            code = gemini_error_code(error)
+            logger.warning(
+                "CHAT_GAGAL materi=%s jalur=%s percobaan=%d jenis=%s kode=%s "
+                "status=%s model=%s audio=%s byte=%s pesan=%s",
+                material_id,
+                "suara" if voice else "teks",
+                attempt,
+                type(error).__name__,
+                code,
+                getattr(error, "status", None),
+                gemini_model(),
+                audio_type,
+                audio_bytes,
+                chat_error_summary(error),
+            )
+            if code == 429 or is_rate_limited(error):
+                raise HTTPException(
+                    status_code=429,
+                    detail=CHAT_QUOTA_DETAIL,
+                    headers={"Retry-After": "60"},
+                ) from None
+            if attempt == 1 and code in CHAT_GEMINI_RETRY_CODES:
+                time.sleep(CHAT_GEMINI_RETRY_DELAY)
+                continue
+            raise HTTPException(status_code=502, detail=CHAT_FAILED_DETAIL) from None
+
+
+def wav_problem(data: bytes) -> str | None:
+    """Rekaman WAV yang jelas tidak berisi suara: "pendek" atau "hening".
+    WAV yang tidak bisa dibaca di sini tetap dikirim ke Gemini (None)."""
     try:
-        return call()
-    except GeminiKeyMissing:
-        raise HTTPException(status_code=503, detail=GEMINI_KEY_MISSING_DETAIL) from None
-    except Exception as error:
-        logger.warning("CHAT_GAGAL materi %s: %s", material_id, type(error).__name__)
-        if is_rate_limited(error):
-            raise HTTPException(status_code=503, detail=CHAT_BUSY_DETAIL) from None
-        raise HTTPException(status_code=502, detail=CHAT_FAILED_DETAIL) from None
+        with wave.open(io.BytesIO(data)) as clip:
+            rate = clip.getframerate()
+            width = clip.getsampwidth()
+            frames = clip.getnframes()
+            pcm = clip.readframes(frames)
+    except (wave.Error, EOFError, ValueError):
+        return None
+    if not frames or not rate:
+        # Header tanpa jumlah frame (penulis WAV yang tidak menutup file):
+        # tidak bisa dinilai, kecuali memang hampir tanpa data.
+        return "pendek" if len(data) <= 64 else None
+    if frames / rate < CHAT_MIN_AUDIO_SECONDS:
+        return "pendek"
+    if width == 2 and pcm:
+        samples = array.array("h")
+        samples.frombytes(pcm[: len(pcm) // 2 * 2])
+        if sys.byteorder == "big":
+            samples.byteswap()
+        if samples and max(max(samples), -min(samples)) < CHAT_SILENCE_PEAK:
+            return "hening"
+    return None
 
 
 def finish_chat(material, student_id, result, open_questions, used, voice):
@@ -6407,11 +6501,26 @@ def finish_chat(material, student_id, result, open_questions, used, voice):
         )
         .execute()
     )
+    # Dihitung ulang setelah disimpan, supaya sama dengan yang dilihat di
+    # riwayat. Kalau hitungan belum memuat pertanyaan ini, pakai hitungan awal
+    # ditambah satu.
+    try:
+        counted = chat_used_today(student_id)
+    except Exception:
+        logger.exception("CHAT_HITUNG_GAGAL siswa %s", student_id)
+        counted = 0
+    if counted < used + 1:
+        logger.warning(
+            "CHAT_HITUNG_TIDAK_COCOK siswa=%s sebelum=%d sesudah=%d",
+            student_id,
+            used,
+            counted,
+        )
     return {
         "answer": answer,
         "question": result.question,
         "blocked": blocked,
-        "remaining_today": max(CHAT_DAILY_LIMIT - used - 1, 0),
+        "remaining_today": max(CHAT_DAILY_LIMIT - max(counted, used + 1), 0),
         "daily_limit": CHAT_DAILY_LIMIT,
     }
 
@@ -6454,14 +6563,33 @@ def chat_voice(
         )
     data = audio.file.read(CHAT_MAX_AUDIO_BYTES + 1)
     if not data:
-        raise HTTPException(status_code=422, detail="Rekaman suara kosong. Coba rekam lagi.")
+        raise HTTPException(status_code=422, detail=CHAT_NOT_HEARD_DETAIL)
     if len(data) > CHAT_MAX_AUDIO_BYTES:
         raise HTTPException(
             status_code=413, detail="Rekaman terlalu panjang. Coba pertanyaan yang lebih singkat."
         )
+    if mime_type == "audio/wav":
+        problem = wav_problem(data)
+        if problem:
+            logger.info(
+                "CHAT_SUARA_DITOLAK materi=%s alasan=%s byte=%d",
+                material_id,
+                problem,
+                len(data),
+            )
+            raise HTTPException(status_code=422, detail=CHAT_NOT_HEARD_DETAIL)
     result = run_chat(
-        material_id, lambda: ai_chat.ask_voice(data, mime_type, **context)
+        material_id,
+        lambda: ai_chat.ask_voice(data, mime_type, **context),
+        voice=True,
+        audio_type=mime_type,
+        audio_bytes=len(data),
     )
+    if not result.question and result.answer == ai_chat.NOT_HEARD:
+        # Gemini tidak menangkap pertanyaan: tidak disimpan dan tidak
+        # mengurangi jatah.
+        logger.info("CHAT_SUARA_TIDAK_TERDENGAR materi=%s byte=%d", material_id, len(data))
+        raise HTTPException(status_code=422, detail=CHAT_NOT_HEARD_DETAIL)
     return finish_chat(material, auth["user_id"], result, open_questions, used, voice=True)
 
 

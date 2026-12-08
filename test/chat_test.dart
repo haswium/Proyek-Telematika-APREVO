@@ -490,6 +490,86 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('sisa pertanyaan berkurang setiap jawaban berhasil', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    _signIn(lastRead: 'm1');
+    var asked = 0;
+    _server(
+      extra: {
+        // Server yang hitungannya tertinggal tetap mengirim 30.
+        'POST /student/materials/m1/chat-text': (r) {
+          asked++;
+          return {
+            ..._reply('Tanya $asked', 'Jawab $asked.'),
+            'remaining_today': 30,
+          };
+        },
+        'POST /student/materials/m1/chat-voice': (_) => jsonResponse({
+          'detail': 'Kuota AI sedang penuh. Coba lagi 1 menit lagi.',
+        }, 429),
+      },
+    ).install();
+    await _openTab(tester, recorder: () => _FakeRecorder());
+    expect(find.text('Sisa pertanyaan hari ini: 30.'), findsOneWidget);
+
+    for (final expected in [29, 28]) {
+      await tester.enterText(find.byType(TextField), 'Tanya');
+      await tapAndPump(tester, _button('Kirim pertanyaan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sisa pertanyaan hari ini: $expected.'), findsOneWidget);
+    }
+
+    // Pertanyaan yang gagal tidak mengurangi sisa.
+    await tapAndPump(tester, _button('Rekam pertanyaan suara'));
+    await tester.pumpAndSettle();
+    await tapAndPump(tester, _button('Berhenti merekam dan kirim'));
+    await tester.pumpAndSettle();
+    expectLive(tester, 'Kuota AI sedang penuh. Coba lagi 1 menit lagi.');
+    expect(find.text('Sisa pertanyaan hari ini: 28.'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('suara tidak terdengar: pesan khusus, pertanyaan dibuang', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    _signIn(lastRead: 'm1');
+    _server(
+      extra: {
+        'POST /student/materials/m1/chat-voice': (_) => jsonResponse({
+          'detail':
+              'Suaramu belum terdengar. Coba rekam lagi lebih dekat ke HP, '
+              'atau ketik pertanyaanmu.',
+        }, 422),
+      },
+    ).install();
+    await _openTab(tester, recorder: () => _FakeRecorder());
+    await tapAndPump(tester, _button('Rekam pertanyaan suara'));
+    await tester.pumpAndSettle();
+    await tapAndPump(tester, _button('Berhenti merekam dan kirim'));
+    await tester.pumpAndSettle();
+    expectLive(
+      tester,
+      'Suaramu belum terdengar. Coba rekam lagi lebih dekat ke HP, '
+      'atau ketik pertanyaanmu.',
+    );
+    expect(find.bySemanticsLabel('Kamu: Pertanyaan suara'), findsNothing);
+    expect(find.text('Sisa pertanyaan hari ini: 30.'), findsOneWidget);
+    handle.dispose();
+  });
+
+  test('remainingAfterAnswer', () {
+    expect(remainingAfterAnswer(30, 29), 29);
+    expect(remainingAfterAnswer(30, 30), 29);
+    expect(remainingAfterAnswer(30, 25), 25);
+    expect(remainingAfterAnswer(30, null), 29);
+    expect(remainingAfterAnswer(null, 12), 12);
+    expect(remainingAfterAnswer(0, 0), 0);
+    expect(remainingAfterAnswer(null, null), isNull);
+  });
+
   testWidgets('izin mikrofon ditolak', (tester) async {
     final handle = tester.ensureSemantics();
     _signIn(lastRead: 'm1');

@@ -1,7 +1,10 @@
 """Chat AI siswa tentang satu materi, lewat teks atau suara.
 
-Gemini menerima isi materi (semua halaman) dan beberapa pesan terakhir, dan
-hanya boleh menjawab dari materi itu. Jawaban dibaca TalkBack, jadi berupa
+Gemini menerima isi materi dan aturan menjawab lewat `system_instruction`,
+lalu riwayat sebagai giliran `user`/`model` (paling banyak HISTORY_MESSAGES
+pesan terakhir, diawali `user`, tanpa pesan kosong atau pertanyaan tanpa
+jawaban), dan pertanyaan baru sebagai giliran `user` terakhir. Gemini hanya
+boleh menjawab dari materi itu. Jawaban dibaca TalkBack, jadi berupa
 teks biasa: pendek, tanpa markdown atau emoji, dengan aturan format
 matematika yang sama dengan `mathSpeech` di aplikasi.
 
@@ -126,24 +129,54 @@ def clean_answer(text: str) -> str:
     return " ".join(sentences[:MAX_SENTENCES]).strip()
 
 
-def _history_text(history: list[dict]) -> str:
-    lines = []
-    for row in history[-HISTORY_MESSAGES:]:
-        who = "Siswa" if row.get("role") == "user" else "Tutor"
-        content = " ".join(str(row.get("content") or "").split())[:HISTORY_CHARS]
-        if content and content != VOICE_PLACEHOLDER:
-            lines.append(f"{who}: {content}")
-    return "\n".join(lines) or "Belum ada"
+# Role di chat_history yang berarti jawaban AI. Selain itu dianggap siswa.
+MODEL_ROLES = {"assistant", "model", "ai"}
+# Tampilan pertanyaan suara tanpa transkrip (riwayat lama atau endpoint
+# riwayat): bukan pertanyaan yang bisa dipahami Gemini.
+VOICE_LABELS = {VOICE_PLACEHOLDER, "Pertanyaan suara"}
 
 
-def build_prompt(
+def history_turns(history: list[dict]) -> list[tuple[str, str]]:
+    """Riwayat untuk Gemini sebagai (role, teks), role "user" atau "model".
+
+    - Pesan kosong dibuang. Pertanyaan suara tanpa transkrip dibuang beserta
+      jawabannya.
+    - Pesan berurutan dengan role sama digabung.
+    - Pertanyaan tanpa jawaban (gagal) dibuang, jadi riwayat selalu berakhir
+      dengan "model" dan pertanyaan baru menjadi giliran "user" berikutnya.
+    - Paling banyak HISTORY_MESSAGES pesan terakhir, dan selalu diawali
+      "user"."""
+    turns: list[list[str]] = []
+    skip_answer = False
+    for row in history:
+        role = "model" if str(row.get("role") or "").lower() in MODEL_ROLES else "user"
+        text = " ".join(str(row.get("content") or "").split())[:HISTORY_CHARS]
+        if role == "user":
+            skip_answer = text in VOICE_LABELS
+            if not text or skip_answer:
+                continue
+        elif skip_answer or not text:
+            continue
+        if turns and turns[-1][0] == role:
+            turns[-1][1] = f"{turns[-1][1]}\n{text}"
+        else:
+            turns.append([role, text])
+    if turns and turns[-1][0] == "user":
+        turns.pop()
+    turns = turns[-HISTORY_MESSAGES:]
+    while turns and turns[0][0] != "user":
+        turns.pop(0)
+    return [(role, text) for role, text in turns]
+
+
+def system_instruction(
     *,
     material_title: str,
     material_text: str,
-    history: list[dict],
     open_questions: list[OpenQuestion],
-    question: str | None,
+    voice: bool = False,
 ) -> str:
+    """Aturan menjawab dan isi materi, dikirim lewat system_instruction."""
     quiz_rule = ""
     if open_questions:
         listed = "\n".join(f"- {q.text}" for q in open_questions)
@@ -153,22 +186,20 @@ salah satunya, jangan sebutkan jawabannya, pilihan yang benar, atau benar
 salahnya. Jelaskan saja konsep di materi yang membantu siswa berpikir sendiri:
 {listed}
 """
-    if question is None:
-        ask = f"""Siswa bertanya melalui audio yang dilampirkan. Dengarkan
-pertanyaannya, lalu keluarkan JSON valid saja:
+    voice_rule = ""
+    if voice:
+        voice_rule = f"""
+Pertanyaan terakhir siswa berupa audio. Dengarkan pertanyaannya, lalu
+keluarkan JSON valid saja:
 {{"pertanyaan": "transkrip pertanyaan siswa", "jawaban": "jawabanmu"}}
 Kalau suaranya tidak jelas atau kosong, isi "pertanyaan" dengan "" dan
-"jawaban" dengan "{NOT_HEARD}"."""
-    else:
-        ask = f"PERTANYAAN SISWA: {question}\n\nJAWABAN:"
+"jawaban" dengan "{NOT_HEARD}".
+"""
     return f"""Kamu adalah tutor ramah dan sabar untuk siswa Sekolah Luar Biasa (SLB) tunanetra.
 Kamu sedang membantu siswa memahami materi berjudul: "{material_title}"
 
 MATERI YANG SEDANG DIPELAJARI:
 {material_text[:MATERIAL_CHARS]}
-
-RIWAYAT PERCAKAPAN SEBELUMNYA:
-{_history_text(history)}
 
 ATURAN MENJAWAB:
 1. Jawab HANYA berdasarkan materi di atas. Jika pertanyaan di luar konteks, jawab: "{OUT_OF_SCOPE}"
@@ -178,14 +209,51 @@ ATURAN MENJAWAB:
 5. Kalimat pendek-pendek, maksimal 3-4 kalimat.
 6. JANGAN gunakan emoji, bullet points, atau format markdown.
 7. Jawaban harus ramah saat dibacakan oleh screen reader. Jangan merujuk gambar atau warna.
-{MATH_FORMAT_RULES}{quiz_rule}
-{ask}"""
+{MATH_FORMAT_RULES}{quiz_rule}{voice_rule}"""
+
+
+def build_request(
+    *,
+    material_title: str,
+    material_text: str,
+    history: list[dict],
+    open_questions: list[OpenQuestion],
+    question: str | None = None,
+    audio: bytes | None = None,
+    mime_type: str | None = None,
+):
+    """(system_instruction, contents) untuk generate_content. Pertanyaan teks
+    atau audio menjadi giliran "user" terakhir."""
+    from google.genai import types
+
+    voice = question is None
+    contents = [
+        types.Content(role=role, parts=[types.Part.from_text(text=text)])
+        for role, text in history_turns(history)
+    ]
+    if voice:
+        parts = [
+            types.Part.from_bytes(data=audio or b"", mime_type=mime_type or "audio/wav"),
+            types.Part.from_text(text="Ini pertanyaanku dalam bentuk suara."),
+        ]
+    else:
+        parts = [types.Part.from_text(text=question)]
+    contents.append(types.Content(role="user", parts=parts))
+    system = system_instruction(
+        material_title=material_title,
+        material_text=material_text,
+        open_questions=open_questions,
+        voice=voice,
+    )
+    return system, contents
 
 
 def ask_text(question: str, **context) -> ChatResult:
+    system, contents = build_request(question=question, **context)
     response = gemini_client().models.generate_content(
         model=gemini_model(),
-        contents=[build_prompt(question=question, **context)],
+        contents=contents,
+        config={"system_instruction": system},
     )
     return ChatResult(question=question, answer=clean_answer(response.text or "") or OUT_OF_SCOPE)
 
@@ -207,14 +275,13 @@ def parse_voice(text: str) -> ChatResult:
 
 
 def ask_voice(audio: bytes, mime_type: str, **context) -> ChatResult:
-    from google.genai import types
-
+    system, contents = build_request(audio=audio, mime_type=mime_type, **context)
     response = gemini_client().models.generate_content(
         model=gemini_model(),
-        contents=[
-            build_prompt(question=None, **context),
-            types.Part.from_bytes(data=audio, mime_type=mime_type),
-        ],
-        config={"response_mime_type": "application/json"},
+        contents=contents,
+        config={
+            "system_instruction": system,
+            "response_mime_type": "application/json",
+        },
     )
     return parse_voice(response.text or "")

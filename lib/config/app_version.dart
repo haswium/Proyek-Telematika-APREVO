@@ -5,8 +5,8 @@
 /// memakai APK yang mana. Naikkan keduanya bersamaan setiap membuat APK baru;
 /// angka build (setelah `+`) harus selalu naik supaya APK bisa dipasang
 /// sebagai update tanpa uninstall.
-const String kAppVersion = '1.3.1';
-const int kAppBuild = 5;
+const String kAppVersion = '1.3.2';
+const int kAppBuild = 6;
 
 /// Teks versi untuk layar dan TalkBack, misalnya "Versi 1.1.0 (build 2)".
 const String kAppVersionLabel = 'Versi $kAppVersion (build $kAppBuild)';

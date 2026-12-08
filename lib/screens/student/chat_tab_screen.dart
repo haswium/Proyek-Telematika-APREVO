@@ -33,6 +33,17 @@ String chatHistoryCount(int questions) => questions == 0
     ? 'Belum ada percakapan'
     : '$questions percakapan sebelumnya';
 
+/// Sisa pertanyaan setelah satu jawaban berhasil: selalu turun satu dari
+/// angka di layar, atau lebih rendah lagi kalau server mencatat lebih banyak
+/// (misalnya siswa juga bertanya di HP lain). Angka server yang tidak turun
+/// tidak dipakai.
+int? remainingAfterAnswer(int? shown, int? fromServer) {
+  final local = shown == null ? null : (shown - 1).clamp(0, shown);
+  if (fromServer == null) return local;
+  if (local == null) return fromServer;
+  return fromServer < local ? fromServer : local;
+}
+
 /// Kelas siswa beserta materi terbitnya.
 typedef MaterialGroups = List<(Subject, List<LessonMaterial>)>;
 
@@ -408,7 +419,7 @@ class _ConversationState extends State<_Conversation> {
         if (heard.isNotEmpty) user.text = heard;
         _messages.add(answer);
         _fresh = answer;
-        _remaining = reply.remainingToday ?? _remaining;
+        _remaining = remainingAfterAnswer(_remaining, reply.remainingToday);
         _busy = false;
       });
       moveScreenReaderFocus(_answerKey);
