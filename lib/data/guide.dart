@@ -77,6 +77,14 @@ const studentGuide = [
           'di kolom Cari isi materi.',
       GuideArt.icon(Icons.search),
     ),
+    GuidePage(
+      'Tanya AI',
+      'Bingung dengan materi? Di Daftar halaman, tekan Tanya AI tentang '
+          'materi ini. Ketik pertanyaanmu lalu tekan Kirim pertanyaan, atau '
+          'tekan Rekam pertanyaan suara, bicara, lalu tekan lagi untuk '
+          'mengirim. AI menjawab dari isi materi saja.',
+      GuideArt.icon(Icons.chat_bubble_outline),
+    ),
   ]),
   GuideChapter('Kuis', Icons.quiz_outlined, [
     GuidePage(
@@ -271,6 +279,14 @@ const teacherGuide = [
       'Pilih nama siswa untuk melihat semua kuisnya. Pre-test memakai '
           'percobaan pertama, post-test memakai percobaan terakhir.',
       _odiCheer,
+    ),
+    GuidePage(
+      'Insight AI',
+      'Di Progres siswa, pilih Insight AI kelas, atau Insight AI di progres '
+          'satu siswa, lalu tekan Buat insight. Odi merangkum materi yang '
+          'perlu dijelaskan ulang, siswa yang perlu perhatian, dan saran '
+          'tindakan. AI bisa salah, jadi cocokkan dengan angka di tabel.',
+      GuideArt.icon(Icons.auto_awesome),
     ),
   ]),
 ];

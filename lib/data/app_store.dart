@@ -9,6 +9,8 @@ import '../models/attendance.dart';
 import '../models/bank.dart';
 import '../models/curriculum.dart';
 import '../models/material_file.dart';
+import '../models/insight.dart';
+import '../models/chat.dart';
 import '../models/models.dart';
 import '../models/pasted_text.dart';
 import '../models/progress.dart';
@@ -391,6 +393,28 @@ class AppStore extends ChangeNotifier {
     await api.get('/teacher/subjects/$subjectId/students/$studentId/progress'),
   );
 
+  // ---- Insight AI (guru). Dibuat backend di latar belakang; layar insight
+  // memantau statusnya. Tanpa [studentId]: insight satu kelas.
+
+  String _insightPath(String subjectId, String? studentId) =>
+      '/teacher/subjects/$subjectId/insight'
+      '${studentId == null ? '' : '?student_id=${Uri.encodeQueryComponent(studentId)}'}';
+
+  Future<InsightState> insightFor(
+    String subjectId, {
+    String? studentId,
+  }) async =>
+      InsightState.fromJson(await api.get(_insightPath(subjectId, studentId)));
+
+  Future<InsightState> startInsight(
+    String subjectId, {
+    String? studentId,
+  }) async => InsightState.fromJson(
+    await api.post('/teacher/subjects/$subjectId/insight', {
+      'student_id': ?studentId,
+    }),
+  );
+
   /// Nama guru dan teman sekelas untuk siswa.
   Future<ClassmateList> classmates(String subjectId) async =>
       ClassmateList.fromJson(
@@ -605,6 +629,37 @@ class AppStore extends ChangeNotifier {
       source: source,
     );
   }
+
+  // ---- Chat AI siswa (teks dan suara) tentang satu materi.
+
+  Future<ChatReply> chatText(String materialId, String question) async =>
+      ChatReply.fromJson(
+        await _watchingSubject(
+          () => api.post('/student/materials/$materialId/chat-text', {
+            'question_text': question.trim(),
+          }),
+        ),
+      );
+
+  /// Pertanyaan suara: rekaman dikirim apa adanya, backend yang
+  /// mendengarkan dan menjawab.
+  Future<ChatReply> chatVoice(
+    String materialId, {
+    required Uint8List bytes,
+    required String fileName,
+    required MediaType contentType,
+  }) async => ChatReply.fromJson(
+    await _watchingSubject(
+      () => api.upload(
+        '/student/materials/$materialId/chat-voice',
+        fields: const {},
+        fileField: 'audio',
+        fileName: fileName,
+        bytes: bytes,
+        contentType: contentType,
+      ),
+    ),
+  );
 
   // ---- Bank materi.
 

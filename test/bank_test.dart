@@ -260,7 +260,7 @@ void main() {
     final cancel = tester.getSemantics(
       find.widgetWithText(TextButton, 'Batal'),
     );
-    expect(cancel, containsSemantics(isFocused: true));
+    expect(cancel, isSemantics(isFocused: true));
     await _tap(tester, find.widgetWithText(TextButton, 'Batal'));
     expect(server.requests.any((r) => r.method == 'DELETE'), isFalse);
 
@@ -314,7 +314,7 @@ void main() {
   });
 
   testWidgets('draf tidak bisa dibagikan', (tester) async {
-    _server()..install();
+    _server().install();
     tallScreen(tester);
     await tester.pumpWidget(
       testApp(

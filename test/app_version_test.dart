@@ -11,8 +11,9 @@ void main() {
         .readAsLinesSync()
         .firstWhere((l) => l.startsWith('version:'));
     expect(line, 'version: $kAppVersion+$kAppBuild');
-    // Lebih besar dari APK pertama (1.0.0+1), supaya bisa dipasang sebagai update.
-    expect(kAppBuild, greaterThan(1));
+    // Lebih besar dari APK sebelumnya (1.1.0+2), supaya bisa dipasang sebagai
+    // update.
+    expect(kAppBuild, greaterThan(2));
   });
 
   testWidgets('Tentang APREVO menampilkan dan membacakan nomor versi', (
@@ -22,9 +23,9 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: AboutAprevoRow())),
     );
-    expect(find.text('Versi 1.1.0 (build 2)'), findsOneWidget);
+    expect(find.text('Versi 1.2.0 (build 3)'), findsOneWidget);
     expect(
-      find.bySemanticsLabel('Tentang APREVO. Versi 1.1.0 (build 2)'),
+      find.bySemanticsLabel('Tentang APREVO. Versi 1.2.0 (build 3)'),
       findsOneWidget,
     );
     handle.dispose();

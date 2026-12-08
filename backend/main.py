@@ -55,6 +55,8 @@ from pdf_sections import (
 from ai_client import GeminiKeyMissing, gemini_client
 from text_material import MAX_PAGES, MAX_TEXT_LENGTH, preview_of, split_pasted_text
 import ai_materi
+import ai_insight
+import ai_chat
 import curriculum
 from ai_media import read_photo, transcribe_audio
 from converters import ConversionError, Converted, PageBuilder, require_content
@@ -81,7 +83,6 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 load_dotenv()
-
 
 def env_value(name):
     """Nilai variabel lingkungan tanpa spasi, baris baru, atau tanda kutip yang
@@ -112,7 +113,7 @@ def jwt_claims(token):
 
 
 def project_ref(url):
-    """ "abcd" dari https://abcd.supabase.co."""
+    """"abcd" dari https://abcd.supabase.co."""
     host = urlparse(url or "").hostname or ""
     return host.split(".")[0] if host.endswith(".supabase.co") else None
 
@@ -134,9 +135,7 @@ def check_supabase_key(name, key, url, roles, prefix):
         )
     ref, url_ref = claims.get("ref"), project_ref(url)
     if ref and url_ref and ref != url_ref:
-        problems.append(
-            f"{name} milik proyek Supabase lain, bukan proyek di SUPABASE_URL"
-        )
+        problems.append(f"{name} milik proyek Supabase lain, bukan proyek di SUPABASE_URL")
     return problems
 
 
@@ -150,9 +149,7 @@ def supabase_config_problems(url, key, service_key):
         problems.append("SUPABASE_URL harus diawali https://")
     elif project_ref(url) is None:
         problems.append("SUPABASE_URL bukan alamat proyek <ref>.supabase.co")
-    problems += check_supabase_key(
-        "SUPABASE_KEY", key, url, ("anon",), "sb_publishable_"
-    )
+    problems += check_supabase_key("SUPABASE_KEY", key, url, ("anon",), "sb_publishable_")
     problems += check_supabase_key(
         "SUPABASE_SERVICE_KEY", service_key, url, ("service_role",), "sb_secret_"
     )
@@ -164,8 +161,6 @@ SUPABASE_CONFIG_PROBLEMS = supabase_config_problems(
 )
 for _problem in SUPABASE_CONFIG_PROBLEMS:
     logger.error("Konfigurasi Supabase: %s", _problem)
-
-
 class ThreadLocalSupabase:
     """Klien Supabase tersendiri untuk setiap thread.
 
@@ -223,7 +218,6 @@ EXTRA_CORS_ORIGINS = [WEB_APP_ORIGIN] + [
     for origin in os.getenv("CORS_ORIGINS", "").split(",")
     if origin.strip() and origin.strip() != WEB_APP_ORIGIN
 ]
-
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -420,9 +414,7 @@ def upload_setup_problems() -> list[str]:
     /teacher/materials/files."""
     problems = []
     try:
-        supabase_admin.table("materials").select(MIGRATION_008_COLUMNS).limit(
-            1
-        ).execute()
+        supabase_admin.table("materials").select(MIGRATION_008_COLUMNS).limit(1).execute()
     except Exception as error:
         problems.append(
             MIGRATION_008_MISSING
@@ -466,8 +458,7 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     if not SUPABASE_URL or not SUPABASE_KEY:
         logger.error(
             "Verifikasi token tidak bisa dijalankan: %s",
-            "; ".join(SUPABASE_CONFIG_PROBLEMS)
-            or "SUPABASE_URL atau SUPABASE_KEY kosong",
+            "; ".join(SUPABASE_CONFIG_PROBLEMS) or "SUPABASE_URL atau SUPABASE_KEY kosong",
         )
         raise HTTPException(status_code=503, detail=AUTH_MISCONFIGURED)
     try:
@@ -658,7 +649,9 @@ def get_member_subject(subject_id, student_id):
     if subject is not None and subject.get("deleted_at"):
         raise HTTPException(status_code=410, detail=SUBJECT_DELETED_DETAIL)
     if not is_subject_member(subject_id, student_id):
-        raise HTTPException(status_code=403, detail="Kamu belum bergabung di kelas ini")
+        raise HTTPException(
+            status_code=403, detail="Kamu belum bergabung di kelas ini"
+        )
     if subject is None:
         raise HTTPException(status_code=404, detail="Kelas tidak ditemukan")
     return subject
@@ -804,7 +797,10 @@ def test_login():
 
     try:
         response = supabase.auth.sign_in_with_password(
-            {"email": TEST_LOGIN_EMAIL, "password": TEST_LOGIN_PASSWORD}
+            {
+                "email": TEST_LOGIN_EMAIL,
+                "password": TEST_LOGIN_PASSWORD,
+            }
         )
     except Exception:
         raise HTTPException(
@@ -2191,9 +2187,7 @@ def curriculum_cp_list(
 def curriculum_cp_detail(kode: str, auth=Depends(require_teacher)):
     cp = curriculum.CP_BY_CODE.get(kode)
     if cp is None:
-        raise HTTPException(
-            status_code=404, detail="Capaian Pembelajaran tidak ditemukan"
-        )
+        raise HTTPException(status_code=404, detail="Capaian Pembelajaran tidak ditemukan")
     return {"cp": cp.as_dict(), "sumber": curriculum.SUBJECTS[cp.mapel].sumber}
 
 
@@ -2634,10 +2628,7 @@ def run_conversion(material, detected, path: Path, teacher_id):
                 supabase_admin.storage.from_(MATERIAL_FILES_BUCKET).upload(
                     path=source_path,
                     file=str(path),
-                    file_options={
-                        "content-type": detected.content_type,
-                        "upsert": "true",
-                    },
+                    file_options={"content-type": detected.content_type, "upsert": "true"},
                 )
                 supabase_admin.table("materials").update(
                     {"source_path": source_path}
@@ -2693,9 +2684,7 @@ def run_conversion(material, detected, path: Path, teacher_id):
 # background job satu per satu, dan status dipantau lewat
 # GET /teacher/materials/{id}/conversion.
 
-CURRICULUM_STEP = (
-    "Menyusun materi dengan AI dari Capaian Pembelajaran. Bisa sampai satu menit."
-)
+CURRICULUM_STEP = "Menyusun materi dengan AI dari Capaian Pembelajaran. Bisa sampai satu menit."
 MIGRATION_010_MISSING = (
     "Server belum siap membuat materi dari kurikulum: database belum memuat "
     "migrasi 010_bank_materi.sql. Hubungi pengelola server."
@@ -2725,9 +2714,7 @@ def create_curriculum_material(
     get_owned_subject(data.subject_id, teacher_id)
     cp = curriculum.CP_BY_CODE.get(data.cp_kode)
     if cp is None:
-        raise HTTPException(
-            status_code=404, detail="Capaian Pembelajaran tidak ditemukan"
-        )
+        raise HTTPException(status_code=404, detail="Capaian Pembelajaran tidak ditemukan")
     require_gemini()
     custom_title = " ".join((data.judul or "").split())
     try:
@@ -2801,9 +2788,7 @@ def run_curriculum_material(material, cp, length, topic, teacher_id, keep_title)
             )
         discard_partial(material_id, [], None)
         try:
-            set_conversion(
-                material_id, status="failed", step=None, error=conversion_failure(error)
-            )
+            set_conversion(material_id, status="failed", step=None, error=conversion_failure(error))
         except Exception:
             logger.exception("Status gagal materi %s tidak tersimpan", material_id)
 
@@ -2947,9 +2932,7 @@ def get_material_audio(material_id: str, auth=Depends(get_current_profile)):
     )
     url = signed.get("signedURL") or signed.get("signedUrl")
     if not url:
-        raise HTTPException(
-            status_code=502, detail="Audio belum bisa diputar. Coba lagi"
-        )
+        raise HTTPException(status_code=502, detail="Audio belum bisa diputar. Coba lagi")
     return {
         "url": url,
         "expires_in": AUDIO_URL_SECONDS,
@@ -3190,9 +3173,7 @@ def list_teacher_subject_materials(subject_id: str, auth=Depends(require_teacher
                 "conversion": material_conversion(material),
                 "section_count": counts.get(material["id"], 0),
                 "hidden_image_count": (
-                    hidden_image_count(material["id"])
-                    if material["is_published"]
-                    else 0
+                    hidden_image_count(material["id"]) if material["is_published"] else 0
                 ),
                 "quizzes": [
                     {**quiz, "status": quiz_status(quiz)}
@@ -3291,9 +3272,7 @@ def require_gemini():
     try:
         gemini_client()
     except GeminiKeyMissing as error:
-        raise HTTPException(
-            status_code=503, detail=GEMINI_KEY_MISSING_DETAIL
-        ) from error
+        raise HTTPException(status_code=503, detail=GEMINI_KEY_MISSING_DETAIL) from error
 
 
 def material_plain_text(material_id):
@@ -3306,8 +3285,7 @@ def material_plain_text(material_id):
         .execute()
     )
     return "\n\n".join(
-        plain_text(section.get("content") or "")
-        for section in sections_result.data or []
+        plain_text(section.get("content") or "") for section in sections_result.data or []
     ).strip()
 
 
@@ -3457,10 +3435,7 @@ def ordered_image_rows(material_id):
     order = {key: i for i, key in enumerate(material_content_image_keys(material_id))}
     return sorted(
         material_image_rows(material_id),
-        key=lambda row: (
-            order.get(row["image_key"], len(order)),
-            row.get("page_number") or 0,
-        ),
+        key=lambda row: (order.get(row["image_key"], len(order)), row.get("page_number") or 0),
     )
 
 
@@ -3471,9 +3446,7 @@ def undescribed_image_pages(material_id):
     rows = material_image_rows(material_id)
     pages = [row.get("page_number") for row in rows if needs_description(row)]
     known = {row["image_key"] for row in rows}
-    pages += [
-        None for key in material_content_image_keys(material_id) if key not in known
-    ]
+    pages += [None for key in material_content_image_keys(material_id) if key not in known]
     return pages
 
 
@@ -3710,9 +3683,7 @@ def generate_material_image_description(
             job = DescribeJob(subject_id=material.get("subject_id"))
             DESCRIBE_JOBS[material_id] = job
     if start_new:
-        pending = [
-            row for row in material_image_rows(material_id) if needs_description(row)
-        ]
+        pending = [row for row in material_image_rows(material_id) if needs_description(row)]
         job.total = len(pending)
         background_tasks.add_task(run_describe_job, job, material, auth["user_id"])
     return describe_status(material_id)
@@ -3801,10 +3772,7 @@ def run_question_job(job: QuestionDraftJob, materi: str):
             except Exception as error:
                 logger.exception("Gagal membuat soal dengan Gemini")
                 failures += 1
-                if (
-                    isinstance(error, GeminiKeyMissing)
-                    or failures >= QUESTION_MAX_FAILURES
-                ):
+                if isinstance(error, GeminiKeyMissing) or failures >= QUESTION_MAX_FAILURES:
                     job.error = question_failure_message(error)
                     return
                 if is_rate_limited(error):
@@ -3944,9 +3912,7 @@ def clear_generated_questions(
 
 
 @app.post("/teacher/materials/{material_id}/images/{image_id}/describe")
-def describe_single_image(
-    material_id: str, image_id: str, auth=Depends(require_teacher)
-):
+def describe_single_image(material_id: str, image_id: str, auth=Depends(require_teacher)):
     """Mencoba ulang deskripsi satu gambar. Cukup satu panggilan Gemini,
     jadi dijawab langsung tanpa proses latar belakang."""
     material = get_owned_material(material_id, auth["user_id"])
@@ -4053,9 +4019,7 @@ class MaterialTableUpdateRequest(BaseModel):
     rows: list[list[str]]
 
 
-@app.patch(
-    "/teacher/materials/{material_id}/sections/{section_id}/tables/{table_index}"
-)
+@app.patch("/teacher/materials/{material_id}/sections/{section_id}/tables/{table_index}")
 def update_material_table(
     material_id: str,
     section_id: str,
@@ -4068,13 +4032,10 @@ def update_material_table(
     columns = [name.strip() for name in data.columns]
     rows = [[cell.strip() for cell in row] for row in data.rows]
     if len(columns) < 2 or not all(columns):
-        raise HTTPException(
-            status_code=400, detail="Semua kolom tabel harus punya nama."
-        )
+        raise HTTPException(status_code=400, detail="Semua kolom tabel harus punya nama.")
     if any(len(row) != len(columns) for row in rows):
         raise HTTPException(
-            status_code=400,
-            detail="Jumlah sel tiap baris harus sama dengan jumlah kolom.",
+            status_code=400, detail="Jumlah sel tiap baris harus sama dengan jumlah kolom."
         )
     if not any(any(row) for row in rows):
         raise HTTPException(status_code=400, detail="Tabel harus punya isi.")
@@ -4378,8 +4339,7 @@ def delete_subject(subject_id: str, auth=Depends(require_teacher)):
         or EMPTY_RESPONSE
     ).data
     if subject is None or (
-        subject.get("deleted_at")
-        and subject_id not in subjects_with_leftovers([subject_id])
+        subject.get("deleted_at") and subject_id not in subjects_with_leftovers([subject_id])
     ):
         raise HTTPException(status_code=404, detail="Kelas tidak ditemukan")
     try:
@@ -4738,9 +4698,7 @@ def get_student_progress(
         row = material_progress(quizzes[material["id"]], student_id, attempts)
         if row["gain"] is not None:
             gains.append(row["gain"])
-        result_materials.append(
-            {"id": material["id"], "title": material["title"], **row}
-        )
+        result_materials.append({"id": material["id"], "title": material["title"], **row})
     return {
         "subject": {"id": subject["id"], "name": subject["name"]},
         "student": {
@@ -5435,7 +5393,9 @@ def delete_attendance_session(session_id: str, auth=Depends(require_teacher)):
     supabase_admin.table("attendance_records").delete().eq(
         "session_id", session_id
     ).execute()
-    supabase_admin.table("attendance_sessions").delete().eq("id", session_id).execute()
+    supabase_admin.table("attendance_sessions").delete().eq(
+        "id", session_id
+    ).execute()
     return {"message": "Sesi presensi dihapus", "session_id": session["id"]}
 
 
@@ -5645,9 +5605,7 @@ def bank_cp(cp_kode: str, kelas: int):
     """CP yang dipilih harus ada dan berlaku untuk kelas itu."""
     cp = curriculum.CP_BY_CODE.get(cp_kode)
     if cp is None:
-        raise HTTPException(
-            status_code=404, detail="Capaian Pembelajaran tidak ditemukan"
-        )
+        raise HTTPException(status_code=404, detail="Capaian Pembelajaran tidak ditemukan")
     if kelas not in cp.kelas:
         raise HTTPException(
             status_code=422,
@@ -5662,10 +5620,7 @@ def bank_missing_migration(error) -> bool:
     return (
         is_missing_column(error)
         or code in ("42P01", "PGRST205")
-        or (
-            "material_bank" in text
-            and ("does not exist" in text or "schema cache" in text)
-        )
+        or ("material_bank" in text and ("does not exist" in text or "schema cache" in text))
     )
 
 
@@ -5676,9 +5631,7 @@ def bank_query(run):
         return run()
     except APIError as error:
         if bank_missing_migration(error):
-            raise HTTPException(
-                status_code=503, detail=BANK_MIGRATION_MISSING
-            ) from None
+            raise HTTPException(status_code=503, detail=BANK_MIGRATION_MISSING) from None
         raise
 
 
@@ -5689,15 +5642,13 @@ def bank_table(name):
 def get_bank_entry(entry_id: str):
     entry = bank_query(
         lambda: (
-            (
-                bank_table("material_bank_entries")
-                .select("*")
-                .eq("id", entry_id)
-                .maybe_single()
-                .execute()
-                or EMPTY_RESPONSE
-            ).data
-        )
+            bank_table("material_bank_entries")
+            .select("*")
+            .eq("id", entry_id)
+            .maybe_single()
+            .execute()
+            or EMPTY_RESPONSE
+        ).data
     )
     if entry is None or entry.get("withdrawn_at"):
         raise HTTPException(status_code=404, detail="Materi bank tidak ditemukan")
@@ -5777,9 +5728,7 @@ def snapshot_images(rows, prefix, copied):
     [(bucket, path)] supaya bisa dibersihkan kalau langkah lain gagal."""
     images = []
     for row in rows:
-        path = (
-            f"{prefix}/images/{row['image_key']}.{storage_extension(row['image_url'])}"
-        )
+        path = f"{prefix}/images/{row['image_key']}.{storage_extension(row['image_url'])}"
         supabase_admin.storage.from_(BANK_IMAGES_BUCKET).copy(row["image_url"], path)
         copied.append((BANK_IMAGES_BUCKET, path))
         images.append(
@@ -5853,9 +5802,7 @@ def shareable_material(material_id, teacher_id):
             detail="Terbitkan materi ini dulu sebelum membagikannya ke bank materi.",
         )
     if (material.get("conversion_status") or "ready") != "ready":
-        raise HTTPException(
-            status_code=409, detail="Materi ini belum selesai diproses."
-        )
+        raise HTTPException(status_code=409, detail="Materi ini belum selesai diproses.")
     sections = material_section_rows(material_id)
     if not sections:
         raise HTTPException(status_code=409, detail="Materi ini belum punya halaman.")
@@ -5924,15 +5871,13 @@ def share_to_bank(data: BankShareRequest, auth=Depends(require_teacher)):
     description = " ".join(data.description.split())
     active = bank_query(
         lambda: (
-            (
-                bank_table("material_bank_entries")
-                .select("id")
-                .eq("source_material_id", material["id"])
-                .is_("withdrawn_at", "null")
-                .execute()
-            ).data
-            or []
-        )
+            bank_table("material_bank_entries")
+            .select("id")
+            .eq("source_material_id", material["id"])
+            .is_("withdrawn_at", "null")
+            .execute()
+        ).data
+        or []
     )
     if active:
         raise HTTPException(
@@ -6037,18 +5982,14 @@ def read_bank_entry(entry_id: str, auth=Depends(require_teacher)):
     for section in sections:
         section["content"] = normalize_content(section.get("content") or "")
     return {
-        "entry": bank_summary(
-            entry, bank_owner_names([entry["owner_id"]]), auth["user_id"]
-        ),
+        "entry": bank_summary(entry, bank_owner_names([entry["owner_id"]]), auth["user_id"]),
         "sections": sections,
         "images": [public_image(row) for row in bank_image_rows(entry_id)],
     }
 
 
 @app.patch("/teacher/bank/{entry_id}")
-def update_bank_entry(
-    entry_id: str, data: BankUpdateRequest, auth=Depends(require_teacher)
-):
+def update_bank_entry(entry_id: str, data: BankUpdateRequest, auth=Depends(require_teacher)):
     teacher_id = auth["user_id"]
     entry = get_owned_bank_entry(entry_id, teacher_id)
     kelas = data.kelas or entry["kelas"]
@@ -6145,9 +6086,7 @@ def withdraw_bank_entry(entry_id: str, auth=Depends(require_teacher)):
 
 
 @app.post("/teacher/bank/{entry_id}/copy", status_code=201)
-def copy_bank_entry(
-    entry_id: str, data: BankCopyRequest, auth=Depends(require_teacher)
-):
+def copy_bank_entry(entry_id: str, data: BankCopyRequest, auth=Depends(require_teacher)):
     """Menyalin entri bank ke kelas sendiri sebagai materi draf baru dengan
     halaman, gambar, dan berkas sendiri."""
     teacher_id = auth["user_id"]
@@ -6155,9 +6094,7 @@ def copy_bank_entry(
     get_owned_subject(data.subject_id, teacher_id)
     sections = bank_section_rows(entry_id)
     if not sections:
-        raise HTTPException(
-            status_code=409, detail="Materi bank ini tidak punya halaman."
-        )
+        raise HTTPException(status_code=409, detail="Materi bank ini tidak punya halaman.")
     material = (
         supabase_admin.table("materials")
         .insert(
@@ -6234,207 +6171,637 @@ def copy_bank_entry(
     }
 
 
-# import tempfile
-# import os
-# from pathlib import Path
+# ---- Chat AI siswa (teks dan suara) ------------------------------------------------
+#
+# Siswa bertanya tentang materi yang sedang dibaca, lewat teks atau rekaman
+# suara; Gemini menjawab hanya dari isi materi itu (ai_chat.py). Riwayat
+# disimpan di chat_history per siswa per materi dan dipakai sebagai konteks
+# pesan berikutnya serta untuk insight guru. Migrasi 011_chat_insight.sql
+# wajib.
 
-# ============================================
-# FITUR: VOICE AI TUTOR (Chat Suara tentang Materi)
-# ============================================
-
-from google.genai import types
+CHAT_DAILY_LIMIT = 30
+CHAT_MAX_AUDIO_BYTES = 10 * 1024 * 1024
+# Jenis audio yang diterima, dan nama yang dipakai saat dikirim ke Gemini.
+CHAT_AUDIO_TYPES = {
+    "audio/wav": "audio/wav",
+    "audio/x-wav": "audio/wav",
+    "audio/wave": "audio/wav",
+    "audio/webm": "audio/webm",
+    "audio/ogg": "audio/ogg",
+    "audio/mpeg": "audio/mp3",
+    "audio/mp3": "audio/mp3",
+    "audio/mp4": "audio/mp4",
+    "audio/m4a": "audio/mp4",
+    "audio/x-m4a": "audio/mp4",
+    "audio/aac": "audio/aac",
+}
+CHAT_AUDIO_EXTENSIONS = {
+    ".wav": "audio/wav",
+    ".webm": "audio/webm",
+    ".ogg": "audio/ogg",
+    ".mp3": "audio/mpeg",
+    ".m4a": "audio/mp4",
+    ".aac": "audio/aac",
+}
+CHAT_LIMIT_DETAIL = (
+    "Kamu sudah bertanya {limit} kali hari ini. Istirahat dulu, ya. Besok kamu "
+    "bisa bertanya lagi, atau tanyakan ke gurumu."
+)
+CHAT_MIGRATION_MISSING = (
+    "Chat AI belum siap: database belum memuat migrasi "
+    "011_chat_insight.sql. Hubungi pengelola server."
+)
+CHAT_BUSY_DETAIL = "AI sedang ramai dipakai. Coba lagi beberapa menit lagi."
+CHAT_FAILED_DETAIL = "AI belum bisa menjawab sekarang. Coba lagi sebentar lagi."
 
 
 class ChatRequest(BaseModel):
-    question_text: str  # Hapus material_id dari sini (sudah ada di URL)
+    question_text: str = Field(min_length=1, max_length=ai_chat.MAX_QUESTION_LENGTH)
+
+
+def chat_query(run):
+    try:
+        return run()
+    except APIError as error:
+        code = str(getattr(error, "code", "") or "")
+        text = str(getattr(error, "message", "") or error).lower()
+        if is_missing_column(error) or code in ("42P01", "PGRST205") or (
+            "chat_history" in text and ("does not exist" in text or "schema cache" in text)
+        ):
+            raise HTTPException(status_code=503, detail=CHAT_MIGRATION_MISSING) from None
+        raise
+
+
+def wib_day_start(now=None):
+    moment = (now or server_now()).astimezone(JAKARTA)
+    return moment.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def chat_used_today(student_id, now=None) -> int:
+    """Pertanyaan siswa ini sejak pukul 00.00 WIB."""
+    start = wib_day_start(now).astimezone(timezone.utc).isoformat()
+    rows = chat_query(
+        lambda: (
+            supabase_admin.table("chat_history")
+            .select("id")
+            .eq("user_id", student_id)
+            .eq("role", "user")
+            .gte("created_at", start)
+            .execute()
+        ).data
+        or []
+    )
+    return len(rows)
+
+
+def open_quiz_questions(material_id, now=None) -> list:
+    """Soal kuis materi ini yang pembahasannya belum terbuka (tenggat belum
+    lewat), beserta teks kunci jawabannya. Hanya dipakai di server."""
+    quizzes = [
+        quiz
+        for quiz in quizzes_by_material([material_id])[material_id]
+        if not discussion_available(quiz, now)
+    ]
+    if not quizzes:
+        return []
+    questions = (
+        supabase_admin.table("questions")
+        .select("id, type, question, correct_answer")
+        .in_("quiz_id", [quiz["id"] for quiz in quizzes])
+        .execute()
+    ).data or []
+    ids = [q["id"] for q in questions]
+    options, answers = {}, {}
+    if ids:
+        for row in (
+            supabase_admin.table("question_options")
+            .select("question_id, text, is_correct")
+            .in_("question_id", ids)
+            .execute()
+        ).data or []:
+            if row.get("is_correct"):
+                options.setdefault(row["question_id"], []).append(row["text"])
+        for row in (
+            supabase_admin.table("question_answers")
+            .select("question_id, answer")
+            .in_("question_id", ids)
+            .execute()
+        ).data or []:
+            answers.setdefault(row["question_id"], []).append(row["answer"])
+    result = []
+    for q in questions:
+        keys = options.get(q["id"], []) + answers.get(q["id"], [])
+        if q["type"] == "text":
+            # Isian singkat boleh punya beberapa jawaban dipisah titik koma.
+            keys = [part for key in keys for part in str(key).split(";")]
+        result.append(
+            ai_chat.OpenQuestion(
+                text=q.get("question") or "",
+                keys=[k.strip() for k in keys if str(k).strip()],
+                true_false=q["type"] == "true_false",
+            )
+        )
+    return result
+
+
+def start_chat(material_id, auth):
+    """Pemeriksaan bersama chat teks dan suara. Mengembalikan materi, konteks
+    untuk ai_chat, soal kuis yang masih berjalan, dan jumlah pertanyaan hari
+    ini."""
+    student_id = auth["user_id"]
+    material = get_readable_material(material_id, auth)
+    require_gemini()
+    used = chat_used_today(student_id)
+    if used >= CHAT_DAILY_LIMIT:
+        raise HTTPException(
+            status_code=429, detail=CHAT_LIMIT_DETAIL.format(limit=CHAT_DAILY_LIMIT)
+        )
+    sections = (
+        supabase_admin.table("material_sections")
+        .select("position, title, content")
+        .eq("material_id", material_id)
+        .order("position")
+        .execute()
+    ).data or []
+    if not sections:
+        raise HTTPException(status_code=409, detail="Materi ini belum punya halaman.")
+    history = chat_query(
+        lambda: (
+            supabase_admin.table("chat_history")
+            .select("role, content, created_at")
+            .eq("user_id", student_id)
+            .eq("material_id", material_id)
+            .execute()
+        ).data
+        or []
+    )
+    history.sort(key=lambda row: str(row.get("created_at") or ""))
+    open_questions = open_quiz_questions(material_id)
+    context = {
+        "material_title": material["title"],
+        "material_text": "\n\n".join(
+            f"Halaman {s['position']}: {s.get('title') or ''}\n"
+            f"{plain_text(s.get('content') or '')}"
+            for s in sections
+        ),
+        "history": history[-ai_chat.HISTORY_MESSAGES:],
+        "open_questions": open_questions,
+    }
+    return material, context, open_questions, used
+
+
+def run_chat(material_id, call):
+    try:
+        return call()
+    except GeminiKeyMissing:
+        raise HTTPException(status_code=503, detail=GEMINI_KEY_MISSING_DETAIL) from None
+    except Exception as error:
+        logger.warning("CHAT_GAGAL materi %s: %s", material_id, type(error).__name__)
+        if is_rate_limited(error):
+            raise HTTPException(status_code=503, detail=CHAT_BUSY_DETAIL) from None
+        raise HTTPException(status_code=502, detail=CHAT_FAILED_DETAIL) from None
+
+
+def finish_chat(material, student_id, result, open_questions, used, voice):
+    """Menahan jawaban yang membocorkan kunci kuis, menyimpan riwayat, dan
+    menyusun jawaban endpoint."""
+    answer = result.answer
+    blocked = bool(result.question) and ai_chat.leaks_answer(
+        result.question, answer, open_questions
+    )
+    if blocked:
+        answer = ai_chat.BLOCKED_ANSWER
+    now = server_now()
+    base = {
+        "user_id": student_id,
+        "material_id": material["id"],
+        "subject_id": material.get("subject_id"),
+        "is_voice": voice,
+    }
+    chat_query(
+        lambda: supabase_admin.table("chat_history")
+        .insert(
+            [
+                {
+                    **base,
+                    "role": "user",
+                    "content": result.question or ai_chat.VOICE_PLACEHOLDER,
+                    "blocked": False,
+                    "created_at": now.isoformat(),
+                },
+                {
+                    **base,
+                    "role": "assistant",
+                    "content": answer,
+                    "blocked": blocked,
+                    "created_at": (now + timedelta(milliseconds=1)).isoformat(),
+                },
+            ]
+        )
+        .execute()
+    )
+    return {
+        "answer": answer,
+        "question": result.question,
+        "blocked": blocked,
+        "remaining_today": max(CHAT_DAILY_LIMIT - used - 1, 0),
+        "daily_limit": CHAT_DAILY_LIMIT,
+    }
 
 
 @app.post("/student/materials/{material_id}/chat-text")
-async def chat_text(material_id: str, req: ChatRequest, user=Depends(get_current_user)):
+def chat_text(material_id: str, req: ChatRequest, auth=Depends(require_student)):
     """Chat berbasis teks."""
-    try:
-        user_id = str(user["user"].id)  # ← PERBAIKAN DI SINI
+    question = " ".join(req.question_text.split())
+    if not question:
+        raise HTTPException(status_code=422, detail="Pertanyaan belum diisi.")
+    material, context, open_questions, used = start_chat(material_id, auth)
+    result = run_chat(material_id, lambda: ai_chat.ask_text(question, **context))
+    return finish_chat(material, auth["user_id"], result, open_questions, used, voice=False)
 
-        # 1. Ambil SEMUA section materi (bukan kolom 'content' yang tidak ada)
-        sections = (
-            supabase_admin.table("material_sections")
-            .select("content")
-            .eq("material_id", material_id)
-            .order("position")
-            .execute()
-        )
 
-        if not sections.data:
-            raise HTTPException(status_code=404, detail="Materi tidak ditemukan")
-
-        # Gabungkan semua section jadi satu teks
-        materi_teks = "\n\n".join(s.get("content", "") for s in sections.data)
-
-        # Ambil judul materi
-        material = (
-            supabase_admin.table("materials")
-            .select("title")
-            .eq("id", material_id)
-            .execute()
-        )
-        judul_materi = material.data[0].get("title", "") if material.data else ""
-
-        # 2. Riwayat chat
-        history = (
-            supabase_admin.table("chat_history")
-            .select("role, content")
-            .eq("user_id", user_id)
-            .eq("material_id", material_id)
-            .order("created_at", desc=False)
-            .limit(10)
-            .execute()
-        )
-
-        # 3. Prompt Gemini
-        prompt = f"""Kamu adalah tutor ramah dan sabar untuk siswa Sekolah Luar Biasa (SLB) tunanetra.
-Kamu sedang membantu siswa memahami materi berjudul: "{judul_materi}"
-
-MATERI YANG SEDANG DIPELAJARI:
-{materi_teks[:3000]}
-
-RIWAYAT PERCAKAPAN SEBELUMNYA:
-{chr(10).join([f"{h['role']}: {h['content']}" for h in history.data]) if history.data else "Belum ada"}
-
-PERTANYAAN SISWA: {req.question_text}
-
-ATURAN MENJAWAB:
-1. Jawab HANYA berdasarkan materi di atas. Jika pertanyaan di luar konteks, jawab: "Maaf, aku hanya bisa membantu tentang materi ini."
-2. LANGSUNG JAWAB PERTANYAAN. JANGAN awali dengan sapaan seperti "Halo", "Hai", "Tentu", "Oke", atau basa-basi lainnya.
-3. Gunakan bahasa Indonesia yang sederhana, hangat, dan mudah dipahami siswa SLB tunanetra.
-4. Gunakan analogi atau contoh kehidupan sehari-hari jika membantu.
-5. Kalimat pendek-pendek, maksimal 3-4 kalimat.
-6. JANGAN gunakan emoji, bullet points, atau format markdown.
-7. Jawaban harus ramah saat dibacakan oleh screen reader.
-
-JAWABAN:"""
-
-        # 4. Panggil Gemini
-        response = gemini_client().models.generate_content(
-            model="gemini-3.5-flash", contents=[prompt]
-        )
-        jawaban = response.text.strip()
-
-        # 5. Simpan riwayat
-        supabase_admin.table("chat_history").insert(
-            [
-                {
-                    "user_id": user_id,
-                    "material_id": material_id,
-                    "role": "user",
-                    "content": req.question_text,
-                },
-                {
-                    "user_id": user_id,
-                    "material_id": material_id,
-                    "role": "assistant",
-                    "content": jawaban,
-                },
-            ]
-        ).execute()
-
-        return {"answer": jawaban}
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+def chat_audio_type(audio: UploadFile) -> str | None:
+    content_type = (audio.content_type or "").split(";")[0].strip().lower()
+    if content_type in CHAT_AUDIO_TYPES:
+        return CHAT_AUDIO_TYPES[content_type]
+    guessed = CHAT_AUDIO_EXTENSIONS.get(Path(audio.filename or "").suffix.lower())
+    return CHAT_AUDIO_TYPES.get(guessed) if guessed else None
 
 
 @app.post("/student/materials/{material_id}/chat-voice")
-async def chat_voice(
-    material_id: str, audio: UploadFile = File(...), user=Depends(get_current_user)
+def chat_voice(
+    material_id: str,
+    audio: Optional[UploadFile] = File(None),
+    auth=Depends(require_student),
 ):
-    """Chat berbasis suara."""
-    audio_path = None
+    """Chat berbasis suara: rekaman pertanyaan dikirim ke Gemini, yang
+    mengembalikan transkrip dan jawabannya."""
+    material, context, open_questions, used = start_chat(material_id, auth)
+    if audio is None:
+        raise HTTPException(status_code=422, detail="Rekaman suara belum dikirim.")
+    mime_type = chat_audio_type(audio)
+    if mime_type is None:
+        raise HTTPException(
+            status_code=415,
+            detail="Format rekaman tidak dikenali. Gunakan WAV, WEBM, OGG, MP3, atau M4A.",
+        )
+    data = audio.file.read(CHAT_MAX_AUDIO_BYTES + 1)
+    if not data:
+        raise HTTPException(status_code=422, detail="Rekaman suara kosong. Coba rekam lagi.")
+    if len(data) > CHAT_MAX_AUDIO_BYTES:
+        raise HTTPException(
+            status_code=413, detail="Rekaman terlalu panjang. Coba pertanyaan yang lebih singkat."
+        )
+    result = run_chat(
+        material_id, lambda: ai_chat.ask_voice(data, mime_type, **context)
+    )
+    return finish_chat(material, auth["user_id"], result, open_questions, used, voice=True)
+
+
+# ---- Insight AI untuk guru -----------------------------------------------------------
+#
+# Ringkasan progres kelas atau satu siswa dari Gemini (ai_insight.py), dibuat
+# di latar belakang dan dipantau aplikasi lewat GET. Hasilnya disimpan di
+# ai_insights beserta tanggalnya, jadi bisa dibaca lagi dan dibuat ulang.
+# Migrasi 011_chat_insight.sql wajib.
+
+INSIGHT_JOBS: dict = {}
+INSIGHT_JOBS_LOCK = threading.Lock()
+INSIGHT_TOP_QUESTIONS = 3
+INSIGHT_TOP_QUESTIONS_ASKED = 8
+INSIGHT_MIGRATION_MISSING = (
+    "Insight AI belum siap: database belum memuat migrasi "
+    "011_chat_insight.sql. Hubungi pengelola server."
+)
+INSIGHT_FAILED_DETAIL = "Insight belum bisa dibuat. Coba lagi beberapa saat lagi."
+
+
+class InsightRequest(BaseModel):
+    student_id: Optional[str] = None
+
+
+def insight_query(run):
     try:
-        user_id = str(user["user"].id)  # ← PERBAIKAN DI SINI
-
-        # 1. Simpan audio sementara
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".webm") as tmp:
-            tmp.write(await audio.read())
-            audio_path = tmp.name
-
-        # 2. Ambil materi
-        sections = (
-            supabase_admin.table("material_sections")
-            .select("content")
-            .eq("material_id", material_id)
-            .order("position")
-            .execute()
-        )
-
-        if not sections.data:
-            raise HTTPException(status_code=404, detail="Materi tidak ditemukan")
-
-        materi_teks = "\n\n".join(s.get("content", "") for s in sections.data)
-
-        material = (
-            supabase_admin.table("materials")
-            .select("title")
-            .eq("id", material_id)
-            .execute()
-        )
-        judul_materi = material.data[0].get("title", "") if material.data else ""
-
-        # 3. Kirim ke Gemini (multimodal)
-        from google.genai import types
-
-        prompt = f"""Kamu adalah tutor ramah untuk siswa SLB tunanetra.
-Materi yang dipelajari: "{judul_materi}"
-
-KONTEKS MATERI:
-{materi_teks[:3000]}
-
-Siswa akan bertanya melalui audio. Dengarkan pertanyaannya, lalu jawab:
-1. HANYA berdasarkan materi di atas
-2. LANGSUNG JAWAB PERTANYAAN. JANGAN awali dengan sapaan seperti "Halo", "Hai", "Tentu", "Oke", atau basa-basi lainnya.
-3. Bahasa sederhana, hangat, mudah dipahami
-4. Kalimat pendek, ramah screen reader
-5. Jika pertanyaan di "luar konteks, jawab: "Maaf, aku hanya bisa membantu tentang materi ini."
-
-JAWABAN:"""
-
-        audio_data = Path(audio_path).read_bytes()
-        response = gemini_client().models.generate_content(
-            model="gemini-3.5-flash",
-            contents=[
-                prompt,
-                types.Part.from_bytes(
-                    data=audio_data, mime_type=audio.content_type or "audio/webm"
-                ),
-            ],
-        )
-        jawaban = response.text.strip()
-
-        # 4. Simpan riwayat
-        supabase_admin.table("chat_history").insert(
-            [
-                {
-                    "user_id": user_id,
-                    "material_id": material_id,
-                    "role": "user",
-                    "content": "[Pertanyaan suara]",
-                },
-                {
-                    "user_id": user_id,
-                    "material_id": material_id,
-                    "role": "assistant",
-                    "content": jawaban,
-                },
-            ]
-        ).execute()
-
-        return {"answer": jawaban}
-
-    except HTTPException:
+        return run()
+    except APIError as error:
+        code = str(getattr(error, "code", "") or "")
+        text = str(getattr(error, "message", "") or error).lower()
+        if is_missing_column(error) or code in ("42P01", "PGRST205") or (
+            "ai_insights" in text and ("does not exist" in text or "schema cache" in text)
+        ):
+            raise HTTPException(status_code=503, detail=INSIGHT_MIGRATION_MISSING) from None
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-    finally:
-        if audio_path and os.path.exists(audio_path):
-            os.unlink(audio_path)
+
+
+def quiz_question_rows(quiz_id):
+    return (
+        supabase_admin.table("questions")
+        .select("id, question")
+        .eq("quiz_id", quiz_id)
+        .execute()
+    ).data or []
+
+
+def wrong_answer_counts(attempt_ids):
+    """(salah, dijawab) per question_id dari percobaan `attempt_ids`."""
+    counts = {}
+    for chunk in chunks(list(attempt_ids)):
+        rows = (
+            supabase_admin.table("answers")
+            .select("attempt_id, question_id, is_correct")
+            .in_("attempt_id", chunk)
+            .execute()
+        ).data or []
+        for row in rows:
+            wrong, answered = counts.get(row["question_id"], (0, 0))
+            counts[row["question_id"]] = (
+                wrong + (0 if row.get("is_correct") else 1),
+                answered + 1,
+            )
+    return counts
+
+
+def frequent_chat_questions(student_id, material_numbers):
+    """Pertanyaan siswa ke chat AI yang paling sering per materi, tanpa nama
+    penanya. Pertanyaan suara tanpa transkrip dilewati."""
+    material_ids = list(material_numbers)
+    if not material_ids:
+        return []
+    rows = []
+    try:
+        for chunk in chunks(material_ids):
+            query = (
+                supabase_admin.table("chat_history")
+                .select("material_id, content")
+                .eq("role", "user")
+                .in_("material_id", chunk)
+            )
+            if student_id:
+                query = query.eq("user_id", student_id)
+            rows += query.execute().data or []
+    except APIError:
+        # Tanpa tabel chat_history, insight tetap dibuat dari nilai dan presensi.
+        return []
+    grouped = {}
+    for row in rows:
+        text = " ".join(str(row.get("content") or "").split())
+        if not text or text == ai_chat.VOICE_PLACEHOLDER:
+            continue
+        key = (row["material_id"], ai_chat.normalize(text).strip(" ?.!"))
+        entry = grouped.setdefault(
+            key,
+            {
+                "materi": material_numbers.get(row["material_id"]),
+                "pertanyaan": text[:200],
+                "jumlah": 0,
+            },
+        )
+        entry["jumlah"] += 1
+    ranked = sorted(grouped.values(), key=lambda e: e["jumlah"], reverse=True)
+    return [e for e in ranked if e["materi"] is not None][:INSIGHT_TOP_QUESTIONS_ASKED]
+
+
+def build_insight_data(subject, student_id=None) -> ai_insight.InsightData:
+    subject_id = subject["id"]
+    members = subject_member_rows(subject_id)
+    if student_id:
+        members = [m for m in members if m["id"] == student_id]
+        if not members:
+            raise HTTPException(status_code=404, detail="Siswa bukan anggota kelas ini")
+    materials, quizzes = subject_quiz_materials(subject_id)
+    member_ids = [m["id"] for m in members]
+    attempts = submitted_attempts(quiz_ids_of(materials, quizzes), member_ids)
+    if not attempts:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Belum ada pre-test atau post-test yang dikumpulkan, jadi "
+                "insight belum bisa dibuat."
+            ),
+        )
+    firsts = ai_insight.first_names([m["name"] for m in members])
+    students = {}
+    for index, (member, first) in enumerate(zip(members, firsts), start=1):
+        code = f"S{index}"
+        students[code] = ai_insight.StudentRef(
+            code=code, student_id=member["id"], name=member["name"], first_name=first
+        )
+    by_id = {s.student_id: s for s in students.values()}
+
+    pages = section_counts([m["id"] for m in materials])
+    material_refs, material_payload = {}, []
+    gains = {m["id"]: [] for m in members}
+    rows_by_student = {m["id"]: [] for m in members}
+    for number, material in enumerate(materials, start=1):
+        ref = ai_insight.MaterialRef(
+            number=number,
+            material_id=material["id"],
+            title=material["title"],
+            page_count=pages.get(material["id"], 0),
+        )
+        material_refs[number] = ref
+        missed = []
+        for quiz in quizzes[material["id"]]:
+            kind = quiz["kind"]
+            questions = quiz_question_rows(quiz["id"])
+            chosen = []
+            for member in members:
+                group = attempts.get((quiz["id"], member["id"]))
+                if group:
+                    chosen.append((group[0] if kind == "pre" else group[-1])["id"])
+            counts = wrong_answer_counts(chosen)
+            for position, question in enumerate(questions, start=1):
+                text = " ".join((question.get("question") or "").split())[:200]
+                ref.questions[(kind, position)] = text
+                wrong, answered = counts.get(question["id"], (0, 0))
+                if wrong:
+                    missed.append(
+                        {"kuis": kind, "nomor": position, "soal": text,
+                         "salah": wrong, "dijawab": answered}
+                    )
+        missed.sort(key=lambda m: (m["salah"], m["salah"] / m["dijawab"]), reverse=True)
+        pre_scores, post_scores, material_gains = [], [], []
+        for member in members:
+            row = material_progress(quizzes[material["id"]], member["id"], attempts)
+            pre = row["pre"]["score"] if row["pre"] else None
+            post = row["post"]["score"] if row["post"] else None
+            if pre is not None:
+                pre_scores.append(pre)
+            if post is not None:
+                post_scores.append(post)
+            if row["gain"] is not None:
+                material_gains.append(row["gain"])
+                gains[member["id"]].append(row["gain"])
+            if pre is not None or post is not None:
+                rows_by_student[member["id"]].append(
+                    {"materi": number, "pre": pre, "post": post, "kenaikan": row["gain"]}
+                )
+        material_payload.append(
+            {
+                "nomor": number,
+                "judul": material["title"],
+                "jumlah_halaman": ref.page_count,
+                "rata_pre": average_of(pre_scores),
+                "rata_post": average_of(post_scores),
+                "rata_kenaikan": average_of(material_gains),
+                "soal_paling_banyak_salah": missed[:INSIGHT_TOP_QUESTIONS],
+            }
+        )
+
+    now = server_now()
+    sessions = subject_sessions(subject_id)
+    records = session_records([row["id"] for row in sessions])
+    student_payload = []
+    for member in members:
+        ref = by_id[member["id"]]
+        ref.average_gain = average_of(gains[member["id"]])
+        counts = empty_counts()
+        for session in sessions:
+            _, status = member_status(session, member, records, now)
+            if status is not None:
+                counts[status] += 1
+        student_payload.append(
+            {
+                "kode": ref.code,
+                "nama": ref.first_name,
+                "nilai": rows_by_student[member["id"]],
+                "rata_kenaikan": ref.average_gain,
+                "presensi": counts,
+            }
+        )
+    payload = {
+        "kelas": subject["name"],
+        "jumlah_siswa": len(members),
+        "jumlah_sesi_presensi": len(sessions),
+        "aturan_nilai": (
+            "Nilai 0 sampai 100. Pre-test memakai percobaan pertama, post-test "
+            "percobaan terakhir. Kenaikan = post-test dikurangi pre-test."
+        ),
+        "materi": material_payload,
+        "siswa": student_payload,
+        "pertanyaan_siswa_ke_chat_ai": frequent_chat_questions(
+            student_id, {ref.material_id: n for n, ref in material_refs.items()}
+        ),
+    }
+    return ai_insight.InsightData(
+        scope="student" if student_id else "class",
+        payload=payload,
+        materials=material_refs,
+        students=students,
+    )
+
+
+def insight_key(subject_id, student_id):
+    return (subject_id, student_id or "")
+
+
+def latest_insight(subject_id, student_id):
+    def run():
+        query = supabase_admin.table("ai_insights").select("*").eq("subject_id", subject_id)
+        query = (
+            query.eq("student_id", student_id) if student_id else query.is_("student_id", "null")
+        )
+        return query.execute().data or []
+
+    rows = insight_query(run)
+    if not rows:
+        return None
+    row = max(rows, key=lambda r: str(r.get("created_at") or ""))
+    return {
+        "id": row["id"],
+        "created_at": row.get("created_at"),
+        "ai_generated": True,
+        **(row.get("data") or {}),
+    }
+
+
+def insight_status(subject_id, student_id):
+    with INSIGHT_JOBS_LOCK:
+        job = dict(INSIGHT_JOBS.get(insight_key(subject_id, student_id)) or {})
+    return {
+        "job": {
+            "status": job.get("status", "idle"),
+            "error": job.get("error"),
+        },
+        "insight": latest_insight(subject_id, student_id),
+    }
+
+
+def run_insight_job(key, subject_id, student_id, teacher_id, data):
+    try:
+        result = ai_insight.generate_insight(data)
+        insight_query(
+            lambda: supabase_admin.table("ai_insights")
+            .insert(
+                {
+                    "subject_id": subject_id,
+                    "student_id": student_id,
+                    "created_by": teacher_id,
+                    "scope": data.scope,
+                    "data": result,
+                    "created_at": server_now().isoformat(),
+                }
+            )
+            .execute()
+        )
+        with INSIGHT_JOBS_LOCK:
+            INSIGHT_JOBS.pop(key, None)
+    except Exception as error:
+        if isinstance(error, ai_insight.InsightError):
+            message = str(error)
+        elif isinstance(error, GeminiKeyMissing):
+            message = GEMINI_KEY_MISSING_DETAIL
+        elif is_rate_limited(error):
+            message = "Batas pemakaian Gemini tercapai. Coba lagi beberapa menit lagi."
+        elif isinstance(error, HTTPException):
+            message = str(error.detail)
+        else:
+            logger.exception("INSIGHT_GAGAL kelas %s", subject_id)
+            message = INSIGHT_FAILED_DETAIL
+        with INSIGHT_JOBS_LOCK:
+            INSIGHT_JOBS[key] = {"status": "failed", "error": message}
+
+
+@app.post("/teacher/subjects/{subject_id}/insight", status_code=202)
+def start_insight(
+    subject_id: str,
+    data: InsightRequest,
+    background_tasks: BackgroundTasks,
+    auth=Depends(require_teacher),
+):
+    """Memulai pembuatan insight kelas (atau satu siswa kalau student_id
+    diisi) di latar belakang. Status dan hasilnya dibaca lewat GET."""
+    teacher_id = auth["user_id"]
+    subject = get_owned_subject(subject_id, teacher_id)
+    require_gemini()
+    insight_data = build_insight_data(subject, data.student_id)
+    # Pastikan tabelnya ada sebelum job berjalan.
+    latest_insight(subject_id, data.student_id)
+    key = insight_key(subject_id, data.student_id)
+    with INSIGHT_JOBS_LOCK:
+        running = (INSIGHT_JOBS.get(key) or {}).get("status") == "running"
+        if not running:
+            INSIGHT_JOBS[key] = {"status": "running", "error": None}
+    if not running:
+        background_tasks.add_task(
+            run_insight_job, key, subject_id, data.student_id, teacher_id, insight_data
+        )
+    # Status dibaca sebelum job berjalan, jadi selalu "running".
+    return {
+        "job": {"status": "running", "error": None},
+        "insight": latest_insight(subject_id, data.student_id),
+    }
+
+
+@app.get("/teacher/subjects/{subject_id}/insight")
+def get_insight(
+    subject_id: str,
+    student_id: Optional[str] = None,
+    auth=Depends(require_teacher),
+):
+    get_owned_subject(subject_id, auth["user_id"])
+    if student_id and not any(
+        m["id"] == student_id for m in subject_member_rows(subject_id)
+    ):
+        raise HTTPException(status_code=404, detail="Siswa bukan anggota kelas ini")
+    return insight_status(subject_id, student_id)

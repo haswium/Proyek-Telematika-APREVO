@@ -365,7 +365,7 @@ Uji dengan APK release (`docs/deploy.md`), bukan `flutter run`.
 | 25.8 | Guru: unggah PDF sebesar mungkin sampai 20 MB saat server sudah bangun | Berhasil tanpa spanduk. Cek menu Logs di Render: layanan tidak restart | | |
 | 25.9 | Ketuk dua kali "Tentang APREVO" | Terdengar penjelasan singkat APREVO beserta nomor versi | | |
 | 25.10 | Lanjutkan sampai 7 kali | Dari ketukan ke-4 terdengar "Ketuk 3 kali lagi untuk membuka menu pengembang". Ketukan ke-7 membuka "Menu pengembang" | | |
-| 25.11 | Fokus ke baris "Tentang APREVO" di Profil | Terdengar "Tentang APREVO. Versi 1.1.0 (build 2)", sama dengan `version` di `pubspec.yaml` | | |
+| 25.11 | Fokus ke baris "Tentang APREVO" di Profil | Terdengar "Tentang APREVO. Versi 1.2.0 (build 3)", sama dengan `version` di `pubspec.yaml` | | |
 | 25.12 | Pasang APK baru di atas APK lama tanpa uninstall | Terpasang sebagai update, akun tetap masuk, versi di Tentang APREVO berubah | | |
 | 25.13 | Lihat ikon di layar utama HP dan buka aplikasi | Ikon logo APREVO (huruf A pita) di atas ungu tua, tidak terpotong; nama "APREVO". Splash memakai logo yang sama di atas ungu tua, tanpa logo Flutter dan tanpa kilatan putih | | |
 | 25.14 | Android 13 ke atas: nyalakan Ikon bertema (Wallpaper & gaya) | Ikon APREVO ikut berwarna tema, bentuk huruf A tetap jelas | | |
@@ -654,6 +654,35 @@ sampai 38.8 dengan NVDA di versi web.
 | 38.14 | Guru A: "Tarik dari bank" | Dialog "Tarik dari bank?" dibaca dengan judulnya (bukan "Peringatan"). Fokus awal di Batal | | |
 | 38.15 | Pilih Batal, lalu ulangi dan pilih "Tarik dari bank" | Batal tidak mengubah apa pun. Setelah ditarik, kembali ke daftar dan terdengar "Materi ... ditarik dari bank." Entri hilang dari hasil | | |
 | 38.16 | Guru B membuka salinannya | Salinan masih ada dan bisa dibaca | | |
+
+## 39. Chat AI (siswa)
+
+| No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 39.1 | Siswa: buka Daftar halaman satu materi, geser dari judul | Setelah jumlah halaman, terdengar tombol "Tanya AI tentang materi ini". Tidak ada tombol mengambang. Guru tidak melihat tombol ini | | |
+| 39.2 | Buka Tanya AI | Judul "Tanya AI: <materi>", lalu "AI menjawab dari isi materi ini saja ..." | | |
+| 39.3 | Tekan Kirim pertanyaan tanpa menulis apa pun | "Tulis pertanyaanmu dulu, atau rekam pertanyaan suara." dibacakan | | |
+| 39.4 | Ketik pertanyaan, tekan Kirim pertanyaan | "AI sedang menjawab." lalu jawaban dibacakan otomatis sebagai "AI: ..." tanpa suara TTS | | |
+| 39.5 | Geser ke percakapan | Tiap gelembung satu label: "Kamu: ..." dan "AI: ...". Simbol matematika dibaca sebagai kata | | |
+| 39.6 | Tekan "Rekam pertanyaan suara" (pertama kali) | Dialog izin mikrofon muncul. Setelah diizinkan, terdengar "Merekam ...", tombol berganti "Berhenti merekam dan kirim" | | |
+| 39.7 | Bicara, lalu tekan "Berhenti merekam dan kirim" | "AI sedang menjawab." Gelembung "Kamu: <transkrip>", lalu jawaban dibacakan | | |
+| 39.8 | Tolak izin mikrofon | Pesan "Izin mikrofon belum diberikan ..." dibacakan | | |
+| 39.9 | Tanyakan hal di luar materi | "Maaf, aku hanya bisa membantu tentang materi ini." | | |
+| 39.10 | Tanyakan jawaban soal kuis yang masih berjalan | Kunci jawaban tidak disebut | | |
+| 39.11 | Matikan TalkBack, kirim pertanyaan | Jawaban tampil di layar, aplikasi tidak bersuara | | |
+
+## 40. Insight AI (guru)
+
+| No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 40.1 | Di Progres siswa, tekan "Insight AI kelas" | Judul "Insight <kelas>", lalu kalimat "Dibuat AI dari nilai, presensi, dan pertanyaan siswa ke chat AI. AI bisa salah ..." | | |
+| 40.2 | Belum ada insight | "Belum ada insight untuk kelas ini. Tekan Buat insight." | | |
+| 40.3 | Tekan "Buat insight" | "Odi sedang membuat insight ... Tunggu sebentar ..." dibacakan. Tombol tidak bisa ditekan selama proses | | |
+| 40.4 | Tunggu sampai selesai | "Insight selesai dibuat." lalu fokus TalkBack pindah ke ringkasan, dan tanggal pembuatannya ikut dibaca | | |
+| 40.5 | Geser kanan sampai akhir | Judul bagian "Perlu dijelaskan ulang", "Siswa yang perlu perhatian", "Kenaikan terbanyak", "Saran tindakan" bisa dilompati dengan navigasi Judul. Tiap butir satu label utuh, termasuk halaman dan nomor soal | | |
+| 40.6 | Kelas tanpa nilai kuis, tekan Buat insight | Pesan "Belum ada pre-test atau post-test yang dikumpulkan ..." dibacakan | | |
+| 40.7 | Buka progres satu siswa, tekan "Insight AI <nama>" | Insight khusus siswa itu, tanpa bagian siswa yang perlu perhatian | | |
+| 40.8 | Tekan "Buat ulang insight" | Insight lama tetap tampil sampai yang baru selesai, lalu diganti | | |
 
 ## Tanpa TalkBack
 

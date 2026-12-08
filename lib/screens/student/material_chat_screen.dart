@@ -1,326 +1,322 @@
-import 'dart:io';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:record/record.dart';
-import 'package:flutter_tts/flutter_tts.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
-import '../../services/chat_service.dart';
+
+import '../../data/app_store.dart';
+import '../../models/chat.dart';
+import '../../services/announce.dart';
+import '../../services/api_client.dart';
+import '../../services/voice_recorder.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/chat_bubble.dart';
+import '../../widgets/common.dart';
+import '../../widgets/playful.dart';
 
+/// Rekaman dihentikan dan dikirim otomatis setelah selama ini.
+const Duration kMaxVoiceQuestion = Duration(minutes: 2);
+
+const String kChatThinking = 'AI sedang menjawab.';
+
+class _ChatMessage {
+  _ChatMessage(this.text, {required this.isUser});
+
+  String text;
+  final bool isUser;
+}
+
+/// Chat AI siswa tentang satu materi, lewat teks atau suara. Urutan fokus
+/// TalkBack: judul, penjelasan singkat, percakapan (tiap gelembung satu label
+/// "Kamu: ..." atau "AI: ..."), status, lalu kolom pertanyaan dan tombol
+/// Kirim dan Rekam. Jawaban terbaru ada di liveRegion, jadi langsung
+/// dibacakan TalkBack. Tanpa TTS dan tanpa gestur geser.
 class MaterialChatScreen extends StatefulWidget {
-  final String materialId;
-  final String materialTitle;
-  final String baseUrl;
-  final String accessToken;
-
   const MaterialChatScreen({
     super.key,
     required this.materialId,
     required this.materialTitle,
-    required this.baseUrl,
-    required this.accessToken,
+    this.recorderFactory,
+    this.voiceInput,
   });
+
+  final String materialId;
+  final String materialTitle;
+
+  /// Untuk tes: perekam tiruan. Bawaan memakai mikrofon perangkat.
+  final VoiceRecorder Function()? recorderFactory;
+
+  /// Untuk tes. Bawaan: tersedia kecuali di web.
+  final bool? voiceInput;
 
   @override
   State<MaterialChatScreen> createState() => _MaterialChatScreenState();
 }
 
 class _MaterialChatScreenState extends State<MaterialChatScreen> {
-  final List<Map<String, dynamic>> _messages = [];
-  final TextEditingController _textController = TextEditingController();
-  final ScrollController _scrollController = ScrollController();
-  
-  final AudioRecorder _recorder = AudioRecorder();
-  final FlutterTts _flutterTts = FlutterTts();
-  
-  bool _isRecording = false;
-  bool _isProcessing = false;
-  String? _recordingPath;
-  
-  late ChatService _chatService;
+  final _messages = <_ChatMessage>[];
+  final _question = TextEditingController();
+  final _scroll = ScrollController();
+  VoiceRecorder? _recorder;
+  Timer? _recordLimit;
+  bool _busy = false;
+  bool _recording = false;
+  String? _error;
+  int _serial = 0;
+  int? _remaining;
 
-  @override
-  void initState() {
-    super.initState();
-    _chatService = ChatService(
-      baseUrl: widget.baseUrl,
-      accessToken: widget.accessToken,
-    );
-    _initTTS();
-    _requestPermissions();
-  }
-
-  Future<void> _initTTS() async {
-    await _flutterTts.setLanguage('id-ID');
-    await _flutterTts.setSpeechRate(0.5);
-    await _flutterTts.setVolume(1.0);
-    await _flutterTts.setPitch(1.0);
-  }
-
-  Future<void> _requestPermissions() async {
-    await Permission.microphone.request();
-  }
-
-  Future<void> _startRecording() async {
-    try {
-      if (await _recorder.hasPermission()) {
-        final dir = await getTemporaryDirectory();
-        _recordingPath = '${dir.path}/recording_${DateTime.now().millisecondsSinceEpoch}.webm';
-        
-        await _recorder.start(
-          const RecordConfig(
-            encoder: AudioEncoder.wav,
-            sampleRate: 44100,
-            numChannels: 1,
-          ),
-          path: _recordingPath!,
-        );
-        
-        setState(() {
-          _isRecording = true;
-        });
-        
-        // Feedback audio
-        await _flutterTts.speak('Merekam');
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memulai rekaman: $e')),
-      );
-    }
-  }
-
-  Future<void> _stopRecordingAndSend() async {
-    try {
-      await _recorder.stop();
-      
-      setState(() {
-        _isRecording = false;
-      });
-      
-      if (_recordingPath != null) {
-        final audioFile = File(_recordingPath!);
-        if (await audioFile.exists()) {
-          await _sendVoiceMessage(audioFile);
-        }
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menghentikan rekaman: $e')),
-      );
-    }
-  }
-
-  Future<void> _sendTextMessage() async {
-    final question = _textController.text.trim();
-    if (question.isEmpty) return;
-    
-    setState(() {
-      _messages.add({
-        'message': question,
-        'isUser': true,
-        'isLoading': false,
-      });
-      _isProcessing = true;
-    });
-    
-    _textController.clear();
-    _scrollToBottom();
-    
-    try {
-      final answer = await _chatService.sendTextMessage(widget.materialId, question);
-      
-      setState(() {
-        _messages.add({
-          'message': answer,
-          'isUser': false,
-          'isLoading': false,
-        });
-        _isProcessing = false;
-      });
-      
-      // Bacakan jawaban
-      await _flutterTts.speak(answer);
-    } catch (e) {
-      setState(() {
-        _messages.add({
-          'message': 'Maaf, terjadi kesalahan. Silakan coba lagi.',
-          'isUser': false,
-          'isLoading': false,
-        });
-        _isProcessing = false;
-      });
-      
-      await _flutterTts.speak('Maaf, terjadi kesalahan. Silakan coba lagi.');
-    }
-    
-    _scrollToBottom();
-  }
-
-  Future<void> _sendVoiceMessage(File audioFile) async {
-    setState(() {
-      _messages.add({
-        'message': '[Pesan suara]',
-        'isUser': true,
-        'isLoading': false,
-      });
-      _isProcessing = true;
-    });
-    
-    _scrollToBottom();
-    
-    try {
-      final answer = await _chatService.sendVoiceMessage(widget.materialId, audioFile);
-      
-      setState(() {
-        _messages.add({
-          'message': answer,
-          'isUser': false,
-          'isLoading': false,
-        });
-        _isProcessing = false;
-      });
-      
-      // Bacakan jawaban
-      await _flutterTts.speak(answer);
-      
-      // Hapus file sementara
-      await audioFile.delete();
-    } catch (e) {
-      setState(() {
-        _messages.add({
-          'message': 'Maaf, terjadi kesalahan. Silakan coba lagi.',
-          'isUser': false,
-          'isLoading': false,
-        });
-        _isProcessing = false;
-      });
-      
-      await _flutterTts.speak('Maaf, terjadi kesalahan. Silakan coba lagi.');
-    }
-    
-    _scrollToBottom();
-  }
-
-  void _scrollToBottom() {
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    });
-  }
+  bool get _voice => widget.voiceInput ?? voiceInputSupported;
 
   @override
   void dispose() {
-    _textController.dispose();
-    _scrollController.dispose();
-    _recorder.dispose();
-    _flutterTts.stop();
+    _recordLimit?.cancel();
+    _recorder?.dispose();
+    _question.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  void _showError(String message) {
+    setState(() {
+      _error = message;
+      _serial++;
+    });
+  }
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      }
+    });
+  }
+
+  /// Mengirim pertanyaan ke backend dan menampilkan jawabannya. [user] sudah
+  /// ada di percakapan; untuk pertanyaan suara isinya diganti transkrip.
+  Future<void> _ask(
+    _ChatMessage user,
+    Future<ChatReply> Function() request,
+  ) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    announce(kChatThinking);
+    _scrollToEnd();
+    try {
+      final reply = await request();
+      if (!mounted) return;
+      setState(() {
+        final heard = reply.question?.trim() ?? '';
+        if (heard.isNotEmpty) user.text = heard;
+        _messages.add(_ChatMessage(reply.answer, isUser: false));
+        _remaining = reply.remainingToday;
+        _busy = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      // Pertanyaan yang gagal dijawab dibuang supaya bisa dikirim ulang.
+      setState(() {
+        _messages.remove(user);
+        _busy = false;
+      });
+      _showError(e.message);
+    }
+    _scrollToEnd();
+  }
+
+  Future<void> _sendText() async {
+    final question = _question.text.trim();
+    if (question.isEmpty) {
+      _showError(
+        _voice
+            ? 'Tulis pertanyaanmu dulu, atau rekam pertanyaan suara.'
+            : 'Tulis pertanyaanmu dulu.',
+      );
+      return;
+    }
+    final user = _ChatMessage(question, isUser: true);
+    setState(() => _messages.add(user));
+    _question.clear();
+    await _ask(user, () => store.chatText(widget.materialId, question));
+  }
+
+  Future<void> _startRecording() async {
+    setState(() => _error = null);
+    final recorder = _recorder ??=
+        (widget.recorderFactory ?? createVoiceRecorder)();
+    try {
+      final started = await recorder.start();
+      if (!mounted) return;
+      if (!started) {
+        _showError(
+          'Izin mikrofon belum diberikan. Izinkan mikrofon untuk APREVO di '
+          'pengaturan HP, atau ketik pertanyaanmu.',
+        );
+        return;
+      }
+    } catch (_) {
+      if (mounted) _showError('Rekaman belum bisa dimulai. Coba lagi.');
+      return;
+    }
+    setState(() => _recording = true);
+    announce('Merekam. Tekan Berhenti merekam dan kirim kalau sudah selesai.');
+    _recordLimit = Timer(kMaxVoiceQuestion, () {
+      if (mounted && _recording) _stopRecording();
+    });
+  }
+
+  Future<void> _stopRecording() async {
+    _recordLimit?.cancel();
+    _recordLimit = null;
+    setState(() => _recording = false);
+    VoiceClip? clip;
+    try {
+      clip = await _recorder?.stop();
+    } catch (_) {
+      clip = null;
+    }
+    if (!mounted) return;
+    if (clip == null) {
+      _showError('Rekaman kosong. Coba rekam lagi.');
+      return;
+    }
+    final audio = clip;
+    final user = _ChatMessage('Pertanyaan suara', isUser: true);
+    setState(() => _messages.add(user));
+    await _ask(
+      user,
+      () => store.chatVoice(
+        widget.materialId,
+        bytes: audio.bytes,
+        fileName: audio.fileName,
+        contentType: audio.contentType,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Semantics(
-          label: 'Chat tentang ${widget.materialTitle}',
-          child: Text(widget.materialTitle),
-        ),
-      ),
-      body: Column(
-        children: [
-          // Daftar pesan
-          Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                final msg = _messages[index];
-                return ChatBubble(
-                  message: msg['message'],
-                  isUser: msg['isUser'],
-                  isLoading: msg['isLoading'] ?? false,
-                );
-              },
-            ),
-          ),
-          
-          // Indikator sedang memproses
-          if (_isProcessing)
-            const Padding(
-              padding: EdgeInsets.all(8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  SizedBox(width: 8),
-                  Text('AI sedang berpikir...'),
-                ],
+    final white = AppType.bodyMedium.copyWith(color: AppColors.white);
+    final lastAnswer = _messages.lastIndexWhere((m) => !m.isUser);
+    return PurpleScaffold(
+      appBar: aprevoAppBar('Tanya AI'),
+      body: SafeArea(
+        child: ListView(
+          controller: _scroll,
+          padding: const EdgeInsets.all(20),
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                'Tanya AI: ${widget.materialTitle}',
+                style: AppType.headlineMedium.copyWith(color: AppColors.white),
               ),
             ),
-          
-          // Input area
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.grey[100],
-              border: Border(top: BorderSide(color: Colors.grey[300]!)),
+            const SizedBox(height: 8),
+            Text(
+              _voice
+                  ? 'AI menjawab dari isi materi ini saja. Ketik pertanyaanmu, '
+                        'atau rekam pertanyaan suara.'
+                  : 'AI menjawab dari isi materi ini saja. Ketik '
+                        'pertanyaanmu.',
+              style: white,
             ),
-            child: Row(
-              children: [
-                // Tombol mikrofon
-                Semantics(
-                  button: true,
-                  label: _isRecording ? 'Berhenti merekam' : 'Mulai merekam',
-                  child: IconButton(
-                    icon: Icon(
-                      _isRecording ? Icons.stop : Icons.mic,
-                      color: _isRecording ? Colors.red : Colors.blue,
-                      size: 32,
-                    ),
-                    onPressed: _isProcessing
-                        ? null
-                        : (_isRecording ? _stopRecordingAndSend : _startRecording),
+            const SizedBox(height: 16),
+            if (_messages.isNotEmpty) const _OnPurpleTitle('Percakapan'),
+            for (final (i, message) in _messages.indexed)
+              ChatBubble(
+                // Key baru tiap jawaban supaya liveRegion dibacakan.
+                key: ValueKey('pesan-$i'),
+                message: message.text,
+                isUser: message.isUser,
+                live: i == lastAnswer,
+              ),
+            if (_busy)
+              Semantics(
+                container: true,
+                label: kChatThinking,
+                excludeSemantics: true,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    children: [
+                      const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(kChatThinking, style: white)),
+                    ],
                   ),
                 ),
-                
-                // Input teks
-                Expanded(
-                  child: TextField(
-                    controller: _textController,
-                    decoration: const InputDecoration(
-                      hintText: 'Ketik pertanyaan...',
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    ),
-                    enabled: !_isProcessing && !_isRecording,
-                    onSubmitted: (_) => _sendTextMessage(),
-                  ),
+              ),
+            if (_error != null) ...[
+              ErrorCard(key: ErrorCard.keyFor(_serial), message: _error!),
+              const SizedBox(height: 12),
+            ],
+            if (_remaining != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Sisa pertanyaan hari ini: $_remaining.',
+                  style: white,
                 ),
-                
-                // Tombol kirim
-                Semantics(
-                  button: true,
-                  label: 'Kirim pesan',
-                  child: IconButton(
-                    icon: const Icon(Icons.send, color: Colors.blue, size: 32),
-                    onPressed: _isProcessing || _isRecording ? null : _sendTextMessage,
-                  ),
-                ),
-              ],
+              ),
+            TextField(
+              controller: _question,
+              enabled: !_busy && !_recording,
+              minLines: 1,
+              maxLines: 4,
+              maxLength: 500,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _sendText(),
+              decoration: fieldDecoration('Pertanyaanmu untuk AI'),
             ),
-          ),
-        ],
+            PrimaryButton(
+              label: 'Kirim pertanyaan',
+              icon: Icons.send,
+              onPressed: _busy || _recording ? null : _sendText,
+            ),
+            if (_voice) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                icon: Icon(_recording ? Icons.stop : Icons.mic),
+                label: Text(
+                  _recording
+                      ? 'Berhenti merekam dan kirim'
+                      : 'Rekam pertanyaan suara',
+                ),
+                onPressed: _busy
+                    ? null
+                    : (_recording ? _stopRecording : _startRecording),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OnPurpleTitle extends StatelessWidget {
+  const _OnPurpleTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: AppType.titleLarge.copyWith(color: AppColors.white),
+        ),
       ),
     );
   }

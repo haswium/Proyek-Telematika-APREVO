@@ -1,50 +1,49 @@
 import 'package:flutter/material.dart';
 
-class ChatBubble extends StatelessWidget {
-  final String message;
-  final bool isUser;
-  final bool isLoading;
+import '../services/math_speech.dart';
+import '../theme/app_theme.dart';
+import 'common.dart';
 
+/// Satu gelembung chat. TalkBack membacanya sebagai satu label utuh:
+/// "Kamu: ..." atau "AI: ...". [live]: jawaban terbaru, langsung dibacakan.
+class ChatBubble extends StatelessWidget {
   const ChatBubble({
     super.key,
     required this.message,
     required this.isUser,
-    this.isLoading = false,
+    this.live = false,
   });
+
+  final String message;
+  final bool isUser;
+  final bool live;
+
+  String get semanticLabel =>
+      '${isUser ? 'Kamu' : 'AI'}: ${mathSpeech(message)}';
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: isUser ? 'Pesan kamu: $message' : 'Jawaban AI: $message',
-      child: Align(
-        alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
-          padding: const EdgeInsets.all(12),
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.of(context).size.width * 0.75,
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: 12,
+        left: isUser ? 40 : 0,
+        right: isUser ? 0 : 40,
+      ),
+      child: Semantics(
+        container: true,
+        liveRegion: live,
+        label: semanticLabel,
+        excludeSemantics: true,
+        child: AppCard(
+          color: isUser ? AppColors.highlight : AppColors.white,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(isUser ? 'Kamu' : 'AI', style: AppType.bodySmall),
+              const SizedBox(height: 4),
+              Text(message, style: AppType.bodyLarge),
+            ],
           ),
-          decoration: BoxDecoration(
-            color: isUser ? Colors.blue[100] : Colors.grey[200],
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: isLoading
-              ? const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                    SizedBox(width: 8),
-                    Text('Sedang berpikir...'),
-                  ],
-                )
-              : Text(
-                  message,
-                  style: const TextStyle(fontSize: 16),
-                ),
         ),
       ),
     );

@@ -13,6 +13,12 @@ Hasil:
   untuk themed icon Android 13.
 - android/app/src/main/res/drawable-*/splash_logo.png: logo untuk splash
   bawaan Android 12 (kanvas 288 dp) dan layar pembuka Android lama.
+- web/favicon.png, web/icons/Icon-192.png dan Icon-512.png: logo transparan
+  untuk tab browser dan ikon aplikasi web.
+- web/icons/Icon-maskable-*.png: logo di atas ungu tua dengan ruang aman 20%.
+
+Setelah gambar berubah, naikkan query ?v= di web/index.html dan
+web/manifest.json supaya browser tidak memakai ikon lama.
 """
 
 from pathlib import Path
@@ -36,6 +42,12 @@ LEGACY_SCALE = 0.70
 # Splash Android 12: kanvas 288 dp, yang tampil lingkaran 192 dp.
 SPLASH_SCALE = 0.44
 SPLASH_DP = 288
+# Ikon web transparan hampir memenuhi kanvas; maskable dipotong browser
+# menjadi lingkaran 80%, jadi logonya 60% kanvas.
+WEB_SCALE = 0.92
+FAVICON_SCALE = 1.0
+MASKABLE_SCALE = 0.60
+WEB = ROOT / "web"
 DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 
 
@@ -81,6 +93,18 @@ def main() -> None:
         splash.resize((px, px), Image.LANCZOS).save(
             folder / "splash_logo.png", optimize=True
         )
+
+
+    for size in (192, 512):
+        place(source, WEB_SCALE).resize((size, size), Image.LANCZOS).save(
+            WEB / "icons" / f"Icon-{size}.png", optimize=True
+        )
+        place(source, MASKABLE_SCALE, BG).resize((size, size), Image.LANCZOS).save(
+            WEB / "icons" / f"Icon-maskable-{size}.png", optimize=True
+        )
+    place(source, FAVICON_SCALE).resize((32, 32), Image.LANCZOS).save(
+        WEB / "favicon.png", optimize=True
+    )
 
 
 if __name__ == "__main__":

@@ -30,6 +30,18 @@ String _hex(int argb) =>
     '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
 void main() {
+  test('semua ikon web memakai query versi yang sama', () {
+    final pattern = RegExp(r'\?v=(\d+)');
+    final versions = {
+      for (final path in ['web/index.html', 'web/manifest.json'])
+        ...pattern
+            .allMatches(File(path).readAsStringSync())
+            .map((m) => m.group(1)),
+    };
+    // Naikkan bersamaan setiap kali `python tool/icons.py` mengubah ikon.
+    expect(versions, {'5'});
+  });
+
   test('manifest memakai nama APREVO dan ungu tua aplikasi', () {
     final manifest = jsonDecode(
       File('web/manifest.json').readAsStringSync(),

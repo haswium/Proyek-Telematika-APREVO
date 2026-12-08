@@ -884,6 +884,135 @@ Error: `403` bukan anggota; `404` sesi tidak ditemukan; `409` "Sesi presensi
 belum dibuka", "Sesi presensi sudah ditutup", atau "Kamu sudah tercatat hadir di
 Pertemuan 3" (ditambah "oleh guru" kalau guru yang mencatat); `410` kelas dihapus.
 
+## Chat AI dan Insight AI
+
+Migrasi `011_chat_insight.sql` wajib (tabel `chat_history` dan `ai_insights`,
+RLS aktif tanpa policy; hanya backend yang membaca). Tanpa migrasi ini
+endpoint di bawah menjawab 503 dengan pesan yang menyebut nama file
+migrasinya. Tanpa `GEMINI_API_KEY` endpoint AI menjawab 503. Model mengikuti
+`GEMINI_MODEL`.
+
+### Chat AI (siswa)
+
+Siswa bertanya tentang satu materi lewat teks atau rekaman suara. Gemini
+(`backend/ai_chat.py`) menerima isi semua halaman materi dan 10 pesan
+terakhir siswa itu untuk materi yang sama, dan hanya menjawab dari materi;
+di luar materi jawabannya "Maaf, aku hanya bisa membantu tentang materi
+ini." Jawaban paling banyak 5 kalimat, dibersihkan dari markdown dan emoji,
+dan memakai `MATH_FORMAT_RULES` supaya cocok dengan `mathSpeech`.
+
+- Hanya siswa anggota kelas, materi sudah terbit (403). Kelas terhapus: 410.
+  Guru: 403.
+- Soal kuis yang tenggatnya belum lewat dikirim tanpa kunci dengan larangan
+  menjawabnya. Jawaban yang tetap memuat kuncinya ditahan server dan diganti
+  pesan bahwa soal itu masih berjalan (`blocked: true`).
+- Batas 30 pertanyaan per siswa per hari (WIB), teks dan suara digabung. Lebih
+  dari itu: 429 dengan pesan ramah. Gemini gagal tidak menghabiskan jatah.
+
+#### POST `/student/materials/{material_id}/chat-text`
+
+```json
+{ "question_text": "Fotosintesis terjadi di mana?" }
+```
+
+`question_text` 1 sampai 500 huruf.
+
+#### POST `/student/materials/{material_id}/chat-voice`
+
+Multipart, kolom `audio`. WAV, WEBM, OGG, MP3, M4A, atau AAC, paling besar
+10 MB (aplikasi merekam WAV mono 16 kHz, paling lama 2 menit). Jenis dibaca
+dari `Content-Type`, atau dari nama file kalau `application/octet-stream`.
+Gemini mendengarkan audionya dan mengembalikan transkrip pertanyaan serta
+jawabannya; transkrip dipakai untuk pemeriksaan kunci kuis dan disimpan di
+riwayat. Error tambahan: 415 format tidak dikenali, 413 terlalu besar, 422
+rekaman tidak ada atau kosong.
+
+Jawaban kedua endpoint:
+
+```json
+{
+  "answer": "Fotosintesis terjadi di daun.",
+  "question": "Fotosintesis terjadi di mana?",
+  "blocked": false,
+  "remaining_today": 29,
+  "daily_limit": 30
+}
+```
+
+`question` untuk chat suara berisi transkrip, atau `""` kalau suaranya tidak
+terdengar. Error lain: 409 materi belum punya halaman, 503 Gemini sedang
+dibatasi, 502 AI gagal menjawab (pesan error asli tidak dikirim).
+
+`chat_history` menyimpan dua baris per tanya jawab (`role` `user` dan
+`assistant`) dengan `subject_id`, `is_voice`, dan `blocked`. Pertanyaan suara
+tanpa transkrip disimpan sebagai `[Pertanyaan suara]`.
+
+### Insight AI (guru)
+
+Ringkasan progres satu kelas, atau satu siswa kalau `student_id` diisi,
+dibuat Gemini (`backend/ai_insight.py`) di background job. Data yang dikirim
+ke Gemini: nilai pre-test (percobaan pertama) dan post-test (percobaan
+terakhir) per materi, tiga soal yang paling banyak salah per materi, rekap
+presensi, dan pertanyaan siswa ke chat AI yang paling sering (dari
+`chat_history`, tanpa nama penanya dan tanpa jawaban AI).
+Siswa disebut dengan kode (`S1`, `S2`, ...) dan nama depan saja, tanpa email
+atau id.
+
+Jawaban Gemini divalidasi skema, lalu setiap rujukan dicek: kode siswa, nomor
+materi, halaman, dan nomor soal yang tidak ada di data dibuang. Kenaikan nilai
+(`average_gain`) diambil dari database, bukan dari AI. Kurang dari dua saran
+tindakan atau ringkasan kosong dianggap gagal. Setiap "Buat ulang" menambah
+baris baru di `ai_insights`; yang ditampilkan selalu yang terbaru. Angka asli
+tetap di layar Progres siswa.
+
+#### POST `/teacher/subjects/{subject_id}/insight` (202)
+
+Guru pemilik kelas. Body `{}` untuk insight kelas, atau
+`{ "student_id": "..." }` untuk satu siswa (harus anggota kelas, kalau tidak
+404). Kalau job untuk kelas/siswa yang sama sedang berjalan, tidak dibuat job
+kedua.
+
+Error: 404 kelas bukan milik guru atau sudah dihapus, 409 belum ada pre-test
+atau post-test yang dikumpulkan, 503 kunci Gemini belum diatur atau migrasi
+011 belum dijalankan.
+
+Jawaban sama dengan GET, dengan `job.status` `"running"`.
+
+#### GET `/teacher/subjects/{subject_id}/insight?student_id=`
+
+```json
+{
+  "job": { "status": "idle", "error": null },
+  "insight": {
+    "id": "...",
+    "created_at": "2026-12-03T10:00:00+07:00",
+    "ai_generated": true,
+    "scope": "class",
+    "summary": "2 sampai 4 kalimat.",
+    "reteach": [
+      {
+        "material_id": "m2", "material_title": "Fotosintesis",
+        "topic": "...", "reason": "...", "pages": [1],
+        "questions": [ { "kind": "post", "number": 1, "text": "..." } ]
+      }
+    ],
+    "attention": [ { "student_id": "...", "name": "Citra", "reason": "..." } ],
+    "top_improvers": [
+      { "student_id": "...", "name": "Andi", "reason": "...", "average_gain": 7.5 }
+    ],
+    "strengths": ["..."],
+    "actions": ["tindakan 1", "tindakan 2"]
+  }
+}
+```
+
+`job.status`: `idle` (tidak ada job), `running`, atau `failed` dengan `error`
+berbahasa Indonesia (misalnya batas pemakaian Gemini). `insight` `null` kalau
+belum pernah dibuat. Untuk insight satu siswa, `attention` dan
+`top_improvers` selalu kosong. Status job disimpan di memori server; kalau
+server dimulai ulang saat job berjalan, statusnya kembali `idle` dan guru bisa
+menekan Buat insight lagi.
+
 ## Kurikulum dan bank materi
 
 Semua endpoint di bagian ini hanya untuk guru (`403` untuk siswa). Migrasi

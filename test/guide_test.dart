@@ -102,7 +102,7 @@ void main() {
 
     expect(_heading('Daftar isi'), findsOneWidget);
     expect(find.text('Halaman 1 dari $total'), findsOneWidget);
-    const label = 'Bab 3: Kuis. 4 halaman, mulai halaman 8';
+    const label = 'Bab 3: Kuis. 4 halaman, mulai halaman 9';
     expect(
       tester.getSemantics(find.bySemanticsLabel(label)),
       isSemantics(label: label, isButton: true, hasTapAction: true),
@@ -113,7 +113,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_heading('Pre-test dan post-test'), findsOneWidget);
     expect(_heading('Bab 3: Kuis'), findsOneWidget);
-    expect(reader.said, ['Halaman 8 dari $total: Pre-test dan post-test']);
+    expect(reader.said, ['Halaman 9 dari $total: Pre-test dan post-test']);
     expect(
       reader.focusedOn(tester, find.text('Pre-test dan post-test')),
       isTrue,

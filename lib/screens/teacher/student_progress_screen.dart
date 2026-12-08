@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
+import 'insight_screen.dart';
 
 /// Progres satu siswa di satu kelas: rata-rata kenaikan (diumumkan sekali),
 /// lalu tiap materi dengan nilai pre-test dan post-test, bintang, waktu
@@ -89,6 +90,21 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
                       ],
                     ),
                   ),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => InsightScreen(
+                        subject: widget.subject,
+                        studentId: widget.studentId,
+                        studentName: widget.studentName,
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.auto_awesome),
+                  label: Text('Insight AI ${widget.studentName}'),
                 ),
                 const SizedBox(height: 12),
                 Text(

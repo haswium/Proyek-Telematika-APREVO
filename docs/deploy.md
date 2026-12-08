@@ -230,8 +230,8 @@ Alamat dan kunci Supabase tidak ada di kode. Keduanya masuk saat build dari
 
    Lalu isi `SUPABASE_URL` dan `SUPABASE_ANON_KEY` dari Supabase > Project Settings >
    API Keys. Pakai kunci `anon`, jangan pernah kunci `service_role`.
-2. Untuk update, naikkan `version` di `pubspec.yaml`, misalnya dari `1.1.0+2` ke
-   `1.1.1+3`, dan samakan `kAppVersion`/`kAppBuild` di `lib/config/app_version.dart`
+2. Untuk update, naikkan `version` di `pubspec.yaml`, misalnya dari `1.2.0+3` ke
+   `1.2.1+4`, dan samakan `kAppVersion`/`kAppBuild` di `lib/config/app_version.dart`
    (tes gagal kalau berbeda). Angka setelah `+` wajib naik: Android menolak update
    dengan angka yang sama atau lebih kecil, sehingga APK harus di-uninstall dulu.
    Nomor versi tampil di Profil > Tentang APREVO, jadi saat uji jelas HP memakai

@@ -170,7 +170,7 @@ void main() {
     final math = find.bySemanticsLabel('Matematika. Kelas 7 sampai 12');
     expect(
       tester.getSemantics(math),
-      containsSemantics(
+      isSemantics(
         isInMutuallyExclusiveGroup: true,
         hasCheckedState: true,
         isChecked: false,
@@ -181,7 +181,7 @@ void main() {
     await _choose(tester, 'Matematika');
     expect(
       tester.getSemantics(math),
-      containsSemantics(hasCheckedState: true, isChecked: true),
+      isSemantics(hasCheckedState: true, isChecked: true),
     );
     expect(log.said.last, 'Matematika dipilih. Berikutnya pilih kelas.');
     // Kelas 11 punya CP Fase E dan F.

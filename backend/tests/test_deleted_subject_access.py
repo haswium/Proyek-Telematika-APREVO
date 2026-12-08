@@ -44,6 +44,10 @@ STUDENT_CASES = [
     ("GET", "/student/attempts/{attempt}/result", None),
     ("GET", "/student/attempts/{attempt}/discussion", None),
     ("GET", "/student/subjects/{subject}/attendance", None),
+    # Pembandingnya 502: Gemini diblokir di tes, jadi chat gagal menjawab.
+    ("POST", "/student/materials/m1/chat-text", {"question_text": "Apa inti materi ini?"}),
+    # Pembandingnya 422: tanpa rekaman.
+    ("POST", "/student/materials/m1/chat-voice", None),
 ]
 TEACHER_CASES = [
     ("GET", "/teacher/subjects/{subject}/materials", None),
@@ -58,6 +62,8 @@ TEACHER_CASES = [
     ),
     ("GET", "/teacher/subjects/{subject}/attendance/summary", None),
     ("GET", "/teacher/subjects/{subject}/progress", None),
+    ("GET", "/teacher/subjects/{subject}/insight", None),
+    ("POST", "/teacher/subjects/{subject}/insight", {}),
     ("GET", "/teacher/materials/m1/conversion", None),
     ("PATCH", "/teacher/materials/m1/sections/s1", {"title": "Halaman baru"}),
     (
