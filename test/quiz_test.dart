@@ -1,3 +1,7 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -134,6 +138,18 @@ Future<void> _answer(WidgetTester tester, String choice) async {
   await tapAndPump(tester, find.bySemanticsLabel(choice));
   await tapAndPump(tester, find.text('Periksa Jawaban'));
   await tester.pumpAndSettle();
+}
+
+/// Meniru TalkBack yang memindahkan fokusnya ke node [finder] karena siswa
+/// menggeser: Android mengirim aksi didGainAccessibilityFocus ke Flutter.
+void _screenReaderFocusedOn(WidgetTester tester, Finder finder) {
+  tester.binding.platformDispatcher.onSemanticsActionEvent!(
+    ui.SemanticsActionEvent(
+      type: SemanticsAction.didGainAccessibilityFocus,
+      viewId: tester.view.viewId,
+      nodeId: tester.getSemantics(finder).id,
+    ),
+  );
 }
 
 /// Label dalam urutan geser kanan TalkBack.
@@ -384,6 +400,63 @@ void main() {
       reader.focusedOn(tester, find.text('Kumpulkan dan lihat hasil')),
       isTrue,
     );
+    handle.dispose();
+  });
+
+  testWidgets('siswa menggeser TalkBack selama jeda: fokus tidak direbut', (
+    tester,
+  ) async {
+    tallScreen(tester);
+    _quizServer();
+    final handle = tester.ensureSemantics();
+    await _openQuiz(tester);
+    final reader = watchScreenReader(tester);
+
+    await tapAndPump(tester, find.bySemanticsLabel('Pilihan B, Daun'));
+    await tapAndPump(tester, find.text('Periksa Jawaban'));
+    await tester.pump(const Duration(seconds: 1));
+    // TalkBack melaporkan fokusnya pindah ke pertanyaan karena siswa
+    // menggeser sendiri.
+    _screenReaderFocusedOn(tester, find.text('Di mana fotosintesis terjadi?'));
+
+    await tester.pump(const Duration(seconds: 10));
+    expect(reader.focused, isEmpty);
+    expect(find.text('Soal berikutnya'), findsOneWidget);
+
+    // Soal berikutnya: kalau siswa diam, fokus tetap pindah seperti biasa.
+    await tapAndPump(tester, find.text('Soal berikutnya'));
+    await tester.pumpAndSettle();
+    await _answer(tester, 'Benar');
+    reader.focused.clear();
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pump();
+    expect(
+      reader.focusedOn(tester, find.text('Kumpulkan dan lihat hasil')),
+      isTrue,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('siswa menekan Tab selama jeda: fokus tidak direbut', (
+    tester,
+  ) async {
+    tallScreen(tester);
+    _quizServer();
+    final handle = tester.ensureSemantics();
+    await _openQuiz(tester);
+    final reader = watchScreenReader(tester);
+
+    await tapAndPump(tester, find.bySemanticsLabel('Pilihan B, Daun'));
+    await tapAndPump(tester, find.text('Periksa Jawaban'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    final chosen = FocusManager.instance.primaryFocus;
+
+    await tester.pump(const Duration(seconds: 10));
+    expect(reader.focused, isEmpty);
+    // Fokus keyboard tetap di tempat yang dipilih siswa.
+    expect(FocusManager.instance.primaryFocus, same(chosen));
     handle.dispose();
   });
 

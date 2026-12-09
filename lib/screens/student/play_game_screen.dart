@@ -192,7 +192,8 @@ class _QuizRunnerState extends State<_QuizRunner> {
   bool _checking = false;
   Timer? _checkingTimer;
 
-  /// Menunggu kartu hasil selesai dibacakan sebelum fokus pindah.
+  /// Menunggu kartu hasil selesai dibacakan sebelum fokus pindah. Batal
+  /// kalau siswa memindahkan fokus sendiri selama menunggu.
   Timer? _focusTimer;
   String? _error;
   int _errorSerial = 0;
@@ -232,7 +233,7 @@ class _QuizRunnerState extends State<_QuizRunner> {
   @override
   void dispose() {
     _checkingTimer?.cancel();
-    _focusTimer?.cancel();
+    _cancelAutoFocus();
     _answer.dispose();
     _nextFocus.dispose();
     super.dispose();
@@ -359,14 +360,28 @@ class _QuizRunnerState extends State<_QuizRunner> {
     milliseconds: (600 + 60 * text.length).clamp(1200, 8000).toInt(),
   );
 
+  /// Setelah kartu hasil dibacakan, fokus pindah ke Soal berikutnya. Kalau
+  /// selama jeda itu siswa menggeser TalkBack, menyentuh layar, atau menekan
+  /// Tab, perpindahan dibatalkan: fokus tidak direbut dari siswa.
   void _focusNextAfterFeedback() {
     final index = _index;
-    _focusTimer?.cancel();
+    _cancelAutoFocus();
+    ScreenReaderFocusWatch.addListener(_cancelAutoFocus);
+    FocusManager.instance.addListener(_cancelAutoFocus);
     _focusTimer = Timer(readingTime(_feedbackLabel()), () {
+      // Lepas pemantau dulu supaya perpindahan ini tidak membatalkan diri.
+      _cancelAutoFocus();
       if (!mounted || _index != index || !_answered) return;
       _nextFocus.requestFocus();
       moveScreenReaderFocus(_nextKey);
     });
+  }
+
+  void _cancelAutoFocus() {
+    _focusTimer?.cancel();
+    _focusTimer = null;
+    ScreenReaderFocusWatch.removeListener(_cancelAutoFocus);
+    FocusManager.instance.removeListener(_cancelAutoFocus);
   }
 
   // ---- Umpan balik -------------------------------------------------------
@@ -415,7 +430,7 @@ class _QuizRunnerState extends State<_QuizRunner> {
 
   Future<void> _next() async {
     if (_busy) return;
-    _focusTimer?.cancel();
+    _cancelAutoFocus();
     if (_isLast) {
       await _finish();
       return;

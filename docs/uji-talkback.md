@@ -172,6 +172,8 @@ Periksa sambil mengerjakan layar-layar di bawah. Isi sekali di akhir.
 | 8.6 | Fokus ke "Periksa Jawaban" sebelum memilih | Terbaca "dinonaktifkan" | | |
 | 8.7 | Pilih jawaban **salah**, ketuk "Periksa Jawaban" | Terdengar "Sedang memeriksa jawaban, mohon tunggu." dan ketukan pelan. Lalu umpan balik dibacakan sendiri, satu kali: "Belum tepat, tidak apa-apa. Jawabanmu: ... Tetap semangat, kamu pasti bisa!" Tanpa jawaban benar dan pembahasan | | |
 | 8.8 | Setelah umpan balik selesai dibacakan | Fokus pindah sendiri ke tombol "Soal berikutnya", **bukan** ke tombol Kembali. Umpan balik tidak terpotong | | |
+| 8.8c | Tekan Periksa Jawaban, lalu langsung geser ke pertanyaan atau pilihan sebelum umpan balik selesai | Fokus tetap di tempat yang dipilih siswa, tidak ditarik ke "Soal berikutnya" | | |
+| 8.8d | Keyboard: tekan Periksa Jawaban, lalu Tab sebelum umpan balik selesai | Fokus mengikuti Tab, tidak ditarik ke "Soal berikutnya" | | |
 | 8.8a | Dari "Soal berikutnya", geser kiri | Kartu umpan balik, lalu "Periksa Jawaban" (dinonaktifkan), lalu pilihan jawaban | | |
 | 8.8b | Dari "Soal berikutnya", geser kanan | Baru sampai ke tombol Kembali dan judul layar | | |
 | 8.9 | Ketuk dua kali "Soal berikutnya" | Terdengar "Soal 2 dari 2..." | | |
