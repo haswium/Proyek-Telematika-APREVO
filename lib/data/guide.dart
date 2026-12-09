@@ -83,8 +83,11 @@ const studentGuide = [
           'atas menyebut materi yang ditanyakan; ketuk untuk ganti materi. '
           'Ketik pertanyaan lalu tekan Kirim pertanyaan, atau tekan Rekam '
           'pertanyaan suara, bicara, lalu tekan lagi untuk mengirim. Odi '
-          'menjawab dari isi materi saja. Dari Daftar halaman, tombol Tanya '
-          'AI tentang materi ini langsung membuka tab itu.',
+          'menjawab dari isi materi dulu. Kamu juga boleh bertanya dasar '
+          'yang dibutuhkan, misalnya istilah atau pelajaran sebelumnya; kalau '
+          'tidak ada di materi, Odi bilang dulu "Ini tidak ada di materimu". '
+          'Pertanyaan di luar pelajaran tidak dijawab. Dari Daftar halaman, '
+          'tombol Tanya AI tentang materi ini langsung membuka tab itu.',
       GuideArt.icon(Icons.chat_bubble_outline),
     ),
   ]),

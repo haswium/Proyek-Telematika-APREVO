@@ -695,7 +695,9 @@ sampai 38.8 dengan NVDA di versi web.
 | 39.13 | Ganti ke materi lain yang pernah ditanyakan | Riwayat materi itu tampil. Riwayat tidak dibacakan otomatis | | |
 | 39.14 | Tanpa memilih materi lewat tombol atas: tab Belajar, buka materi lain, lalu kembali ke tab Tanya AI | Materi yang terakhir dibuka langsung terpilih, terdengar "Bertanya tentang materi <judul>" dan jumlah percakapannya. Setelah memilih sendiri lewat tombol atas, pilihan itu tetap dipakai selama aplikasi terbuka | | |
 | 39.15 | Di Daftar halaman materi, tekan "Tanya AI tentang materi ini" | Pindah ke tab Tanya AI (menu bawah "Tanya AI" dipilih), materi itu terpilih, terdengar "Bertanya tentang materi <judul>". Tidak ada tombol mengambang di layar baca | | |
-| 39.16 | Tanyakan hal di luar materi | "Maaf, aku hanya bisa membantu tentang materi ini." | | |
+| 39.16 | Tanyakan hal di luar pelajaran (gosip, game, hal pribadi) | "Maaf, aku hanya bisa membantu soal pelajaran. Yuk, tanyakan sesuatu tentang materi ini atau dasar-dasarnya." | | |
+| 39.16a | Tanyakan konsep dasar yang tidak ada di materi (misalnya di materi Bilangan Berpangkat: "apa itu perkalian berulang?") | Jawaban diawali "Ini tidak ada di materimu, tapi ini dasar yang membantu:", bahasa sederhana, tanpa simbol yang dibaca aneh, lalu dikaitkan ke materi | | |
+| 39.16b | Tanyakan hal yang ada di materi | Jawaban dari isi materi, tanpa pembuka "Ini tidak ada di materimu" | | |
 | 39.17 | Tanyakan jawaban soal kuis yang masih berjalan | Kunci jawaban tidak disebut | | |
 | 39.18 | Buka versi web, ulangi 39.8 dan 39.10 | Tampilan dan tombol sama dengan di HP. Browser meminta izin mikrofon | | |
 | 39.19 | Matikan TalkBack, kirim pertanyaan | Jawaban tampil di layar, aplikasi tidak bersuara | | |

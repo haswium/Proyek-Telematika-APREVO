@@ -606,6 +606,21 @@ def deleted_subject_ids(subject_ids):
     return {row["id"] for row in (response.data or [])}
 
 
+def subject_name(subject_id) -> str:
+    """Nama kelas, atau "" kalau tidak ada."""
+    if not subject_id:
+        return ""
+    row = (
+        supabase_admin.table("subjects")
+        .select("name")
+        .eq("id", subject_id)
+        .maybe_single()
+        .execute()
+        or EMPTY_RESPONSE
+    ).data
+    return (row or {}).get("name") or ""
+
+
 def subject_is_deleted(subject_id):
     return bool(deleted_subject_ids([subject_id]))
 
@@ -6178,7 +6193,7 @@ def copy_bank_entry(entry_id: str, data: BankCopyRequest, auth=Depends(require_t
 # ---- Chat AI siswa (teks dan suara) ------------------------------------------------
 #
 # Siswa bertanya tentang materi yang sedang dibaca, lewat teks atau rekaman
-# suara; Gemini menjawab hanya dari isi materi itu (ai_chat.py). Riwayat
+# suara; Gemini menjawab dari isi materi itu, atau konsep dasarnya (ai_chat.py). Riwayat
 # disimpan di chat_history per siswa per materi dan dipakai sebagai konteks
 # pesan berikutnya serta untuk insight guru. Migrasi 011_chat_insight.sql
 # wajib.
@@ -6371,6 +6386,9 @@ def start_chat(material_id, auth):
     open_questions = open_quiz_questions(material_id)
     context = {
         "material_title": material["title"],
+        # Nama kelas ("7A Matematika") membantu Gemini menilai mata pelajaran
+        # dan jenjang untuk pertanyaan konsep dasar di luar materi.
+        "subject_name": subject_name(material.get("subject_id")),
         "material_text": "\n\n".join(
             f"Halaman {s['position']}: {s.get('title') or ''}\n"
             f"{plain_text(s.get('content') or '')}"

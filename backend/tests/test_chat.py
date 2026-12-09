@@ -176,7 +176,7 @@ def voice_reply(question, answer):
 # ---- Prompt dan jawaban -----------------------------------------------------------
 
 
-def test_prompt_hanya_dari_materi_dan_tanpa_kunci_jawaban():
+def test_prompt_materi_dulu_lalu_konsep_dasar_tanpa_kunci_jawaban():
     open_questions = [
         ai_chat.OpenQuestion("Proses tumbuhan membuat makanan disebut apa?", ["Fotosintesis"])
     ]
@@ -190,14 +190,26 @@ def test_prompt_hanya_dari_materi_dan_tanpa_kunci_jawaban():
         ],
         open_questions=open_questions,
         question="Di mana fotosintesis terjadi?",
+        subject_name="7A  IPA",
     )
-    assert "Jawab HANYA berdasarkan materi di atas" in system
-    assert ai_chat.OUT_OF_SCOPE in system
+    # Materi guru dulu; konsep dasar dan prasyarat boleh dari pengetahuan
+    # umum dengan pembuka yang jelas; di luar pelajaran ditolak.
+    assert "Utamakan isi materi di atas" in system
+    assert "konsep dasar, materi prasyarat, atau istilah" in system
+    assert "apa itu perkalian berulang?" in system
+    assert "sesuai jenjang kelas" in system
+    assert f'awali jawaban persis dengan: "{ai_chat.OUTSIDE_MATERIAL}"' in system
+    assert "mengaitkannya kembali ke materi" in system
+    assert "gosip, artis, game, atau hal pribadi" in system
+    assert f'Jawab persis: "{ai_chat.OUT_OF_SCOPE}"' in system
+    assert 'Kelasnya bernama "7A IPA"' in system
+    assert "Jawab HANYA berdasarkan materi" not in system
     assert "JANGAN gunakan emoji" in system
     assert MATH_FORMAT_RULES.strip() in system
     assert "Tumbuhan membuat makanan di daun." in system
     assert "Proses tumbuhan membuat makanan disebut apa?" in system
     assert "jangan sebutkan jawabannya" in system
+    assert "juga lewat penjelasan konsep dasar" in system
     # Teks soal ikut dikirim, kunci jawabannya tidak.
     assert "Fotosintesis\"" not in system and "is_correct" not in system
     # Instruksi hanya di system_instruction; contents berisi giliran saja.
@@ -207,6 +219,30 @@ def test_prompt_hanya_dari_materi_dan_tanpa_kunci_jawaban():
         ("user", "Di mana fotosintesis terjadi?"),
     ]
     assert all("ATURAN MENJAWAB" not in (p.text or "") for c in contents for p in c.parts)
+
+
+def test_prompt_tanpa_nama_kelas():
+    system = ai_chat.system_instruction(
+        material_title="Bilangan Berpangkat",
+        material_text="Halaman 1: Pangkat\n2³ = 2 × 2 × 2.",
+        open_questions=[],
+    )
+    assert "Kelasnya bernama" not in system
+    assert "jenjangnya bisa dilihat dari isi materi" in system
+    assert "Soal kuis berikut masih berjalan" not in system
+
+
+def test_pembuka_di_luar_materi_tetap_utuh_untuk_talkback():
+    raw = (
+        f"**{ai_chat.OUTSIDE_MATERIAL}** perkalian berulang artinya mengalikan "
+        "bilangan yang sama beberapa kali. Contohnya 2 × 2 × 2. Di materimu, "
+        "itu ditulis 2³."
+    )
+    assert ai_chat.clean_answer(raw) == (
+        f"{ai_chat.OUTSIDE_MATERIAL} perkalian berulang artinya mengalikan "
+        "bilangan yang sama beberapa kali. Contohnya 2 × 2 × 2. Di materimu, "
+        "itu ditulis 2³."
+    )
 
 
 def test_riwayat_untuk_gemini_dibersihkan():
@@ -305,6 +341,40 @@ def test_chat_teks_dan_riwayat_tersimpan(client, fake_db, lesson, gemini, clock,
     # Pesan berikutnya membawa riwayat sebagai konteks.
     ask(client, "Kalau akar?")
     assert "user: Fotosintesis terjadi di mana?" in gemini.prompts[1]
+
+
+def test_pertanyaan_konsep_dasar_dijawab(client, fake_db, lesson, gemini, clock):
+    """Prasyarat yang tidak ada di materi tetap dijawab, dengan pembuka "Ini
+    tidak ada di materimu" dan kaitan ke materi."""
+    gemini.answer = (
+        f"{ai_chat.OUTSIDE_MATERIAL} Sel adalah bagian terkecil makhluk hidup. "
+        "Daun tersusun dari banyak sel, dan di sel daun itulah fotosintesis terjadi."
+    )
+    body = ask(client, "Apa itu sel?").json()
+    assert body["blocked"] is False
+    assert body["answer"].startswith(ai_chat.OUTSIDE_MATERIAL)
+    assert "fotosintesis terjadi" in body["answer"]
+    # Gemini tahu nama kelas dan isi materi untuk menilai cakupan.
+    prompt = gemini.prompts[0]
+    assert 'Kelasnya bernama "IPA"' in prompt
+    assert "Halaman 1: Fotosintesis" in prompt
+    assert prompt.rstrip().endswith("user: Apa itu sel?")
+    assert [r["content"] for r in fake_db["chat_history"]] == ["Apa itu sel?", body["answer"]]
+    assert body["remaining_today"] == 29
+
+
+def test_pertanyaan_di_luar_pelajaran_ditolak(client, fake_db, lesson, gemini, clock):
+    gemini.answer = ai_chat.OUT_OF_SCOPE
+    body = ask(client, "Siapa artis yang paling terkenal sekarang?").json()
+    assert body["answer"] == ai_chat.OUT_OF_SCOPE
+    assert body["blocked"] is False
+    assert "materi ini" in body["answer"]
+    assert "gosip, artis, game, atau hal pribadi" in gemini.prompts[0]
+
+
+def test_jawaban_kosong_dianggap_di_luar_pelajaran(client, fake_db, lesson, gemini, clock):
+    gemini.answer = "   "
+    assert ask(client, "Main game apa yang seru?").json()["answer"] == ai_chat.OUT_OF_SCOPE
 
 
 def test_kunci_kuis_yang_masih_berjalan_ditahan(client, fake_db, lesson, gemini, clock):
