@@ -545,6 +545,8 @@ void main() {
       var deleted = false;
       server(() => deleted).install();
       await openOver(tester, _play());
+      await tester.tap(find.text('Mulai'));
+      await tester.pumpAndSettle();
       expect(find.text('Soal 1 dari 1'), findsOneWidget);
 
       deleted = true;

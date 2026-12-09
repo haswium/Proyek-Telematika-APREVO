@@ -97,8 +97,11 @@ const studentGuide = [
     ),
     GuidePage(
       'Menjawab soal',
-      'Dengarkan soal, pilih satu jawaban, lalu tekan Periksa Jawaban. Kamu '
-          'mendengar bunyi pendek dan pesan benar atau salah.',
+      'Sebelum soal pertama, dengarkan ringkasan jenis dan jumlah soal, lalu '
+          'tekan Mulai. Dengarkan soal, pilih satu jawaban, lalu tekan Periksa '
+          'Jawaban. Selama diperiksa terdengar ketukan pelan. Setelah itu kamu '
+          'mendengar bunyi pendek dan pesan benar atau salah, lalu fokus '
+          'pindah ke tombol Soal berikutnya.',
       GuideArt.icon(Icons.check_circle_outline),
     ),
     GuidePage(

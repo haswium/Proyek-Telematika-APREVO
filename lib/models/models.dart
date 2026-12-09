@@ -39,6 +39,35 @@ extension GameTypeInfo on GameType {
     }
   }
 
+  /// Nama jenis soal dalam kalimat, untuk ringkasan awal tes dan pengumuman
+  /// saat jenis soal berganti: "10 soal pilihan ganda".
+  String get spokenName {
+    switch (this) {
+      case GameType.quiz:
+        return 'pilihan ganda';
+      case GameType.trueFalse:
+        return 'benar atau salah';
+      case GameType.shortAnswer:
+        return 'isian singkat';
+      case GameType.ordering:
+        return 'urutan';
+    }
+  }
+
+  /// Cara menjawab singkat, tanpa "lalu tekan Periksa Jawaban".
+  String get howTo {
+    switch (this) {
+      case GameType.quiz:
+        return 'Pilih satu jawaban';
+      case GameType.trueFalse:
+        return 'Pilih Benar atau Salah';
+      case GameType.shortAnswer:
+        return 'Ketik jawaban singkat';
+      case GameType.ordering:
+        return 'Susun urutan dengan tombol Naikkan dan Turunkan';
+    }
+  }
+
   /// Nilai `type` di backend.
   String get api {
     switch (this) {

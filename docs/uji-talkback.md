@@ -147,22 +147,39 @@ Periksa sambil mengerjakan layar-layar di bawah. Isi sekali di akhir.
 | 7.8 | Kartu Pre-test | "Pre-test. [status]." dalam satu fokus, lalu tombol "Mulai Pre-test" | | |
 | 7.9 | Kartu Post-test sebelum pre-test | "Post-test. Terkunci. Kerjakan pre-test dulu" | | |
 | 7.10 | Ketuk dua kali "Mulai Post-test" | "Kerjakan pre-test dulu, ya." dibacakan satu kali | | |
-| 7.11 | Ketuk dua kali "Mulai Pre-test" | Layar soal terbuka | | |
+| 7.11 | Ketuk dua kali "Mulai Pre-test" | Layar ringkasan tes terbuka (bagian 7a) | | |
+
+## 7a. Ringkasan awal tes
+
+| No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 7a.1 | Buka tes, tunggu soal dimuat | Terdengar ringkasan, misalnya "Pre-test [judul materi]. 10 soal pilihan ganda, masing-masing 4 pilihan. Pilih satu jawaban, lalu tekan Periksa Jawaban." Soal pertama belum tampil | | |
+| 7a.2 | Posisi fokus awal | Di judul "Pre-test [judul materi]", terbaca sebagai judul. Bukan di tombol Kembali | | |
+| 7a.3 | Geser kanan dari judul | Isi ringkasan, "Jawaban yang sudah diperiksa tidak bisa diganti.", lalu tombol "Mulai". Gambar Odi tidak difokus | | |
+| 7a.4 | Tes dengan jenis soal campuran | Ringkasan menyebut jumlah per jenis, misalnya "5 soal: 3 pilihan ganda, masing-masing 4 pilihan; 2 benar atau salah. Jenis soal diumumkan saat berganti." dan cara menjawab tiap jenis | | |
+| 7a.5 | Melanjutkan tes yang belum dikumpulkan | Ringkasan diawali "Melanjutkan Pre-test yang belum dikumpulkan." | | |
+| 7a.6 | Ketuk dua kali "Mulai" | Terdengar "Soal 1 dari N" dan instruksi. Fokus pindah ke teks soal | | |
 
 ## 8. Layar soal: pilihan ganda
 
 | No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
 |---|---|---|---|---|
-| 8.1 | Buka layar soal | Terdengar "Soal 1 dari 2. Pilih satu jawaban yang benar." | | |
-| 8.2 | Geser kanan dari awal | Urutan: "Soal 1 dari 2, judul", instruksi, pertanyaan, pilihan A sampai D, "Periksa Jawaban" | | |
+| 8.1 | Tekan Mulai di ringkasan | Terdengar "Soal 1 dari 2. Pilih satu jawaban yang benar." | | |
+| 8.2 | Geser kanan dari awal | Urutan: "Soal 1 dari 2, judul", "Soal pilihan ganda. Pilih satu jawaban yang benar.", pertanyaan, pilihan A sampai D, "Periksa Jawaban". Tombol Kembali dan judul layar baru terbaca paling akhir | | |
 | 8.3 | Batang progres | Tidak difokus | | |
 | 8.4 | Fokus ke pilihan | "Pilihan A, Akar, tombol" dalam satu fokus (huruf dan teks tidak terpisah) | | |
 | 8.5 | Ketuk dua kali satu pilihan | Terdengar "dipilih" | | |
 | 8.6 | Fokus ke "Periksa Jawaban" sebelum memilih | Terbaca "dinonaktifkan" | | |
-| 8.7 | Pilih jawaban **salah**, ketuk "Periksa Jawaban" | Umpan balik dibacakan sendiri, satu kali: "Belum tepat... Jawabanmu: ... Jawaban yang benar: ... Penjelasan: ..." | | |
-| 8.8 | Setelah umpan balik, geser kanan | Kartu umpan balik ada di antara pilihan jawaban dan tombol "Soal berikutnya" | | |
+| 8.7 | Pilih jawaban **salah**, ketuk "Periksa Jawaban" | Terdengar "Sedang memeriksa jawaban, mohon tunggu." dan ketukan pelan. Lalu umpan balik dibacakan sendiri, satu kali: "Belum tepat, tidak apa-apa. Jawabanmu: ... Tetap semangat, kamu pasti bisa!" Tanpa jawaban benar dan pembahasan | | |
+| 8.8 | Setelah umpan balik selesai dibacakan | Fokus pindah sendiri ke tombol "Soal berikutnya", **bukan** ke tombol Kembali. Umpan balik tidak terpotong | | |
+| 8.8a | Dari "Soal berikutnya", geser kiri | Kartu umpan balik, lalu "Periksa Jawaban" (dinonaktifkan), lalu pilihan jawaban | | |
+| 8.8b | Dari "Soal berikutnya", geser kanan | Baru sampai ke tombol Kembali dan judul layar | | |
 | 8.9 | Ketuk dua kali "Soal berikutnya" | Terdengar "Soal 2 dari 2..." | | |
-| 8.10 | Jawab **benar** | Umpan balik "Benar! Hebat!" dengan jawaban dan penjelasan | | |
+| 8.10 | Jawab **benar** | Umpan balik "Benar! Hebat!" dengan jawabanmu | | |
+| 8.11 | Soal terakhir, setelah umpan balik | Fokus pindah ke tombol "Kumpulkan dan lihat hasil" | | |
+| 8.12 | Matikan Wi-Fi/data sebentar atau pakai server yang baru bangun, lalu Periksa Jawaban | Penanda "Sedang memeriksa jawaban, mohon tunggu" tampil dan terbaca kalau digeser. Tiap 5 detik terdengar "Masih memeriksa." dan ketukan pelan | | |
+| 8.13 | Selama memeriksa, ketuk dua kali pilihan lain atau "Memeriksa..." | Terbaca dinonaktifkan, jawaban tidak terkirim dua kali | | |
+| 8.14 | Tes dengan jenis soal campuran, pindah ke soal jenis lain | Terdengar "Soal 3 dari 5. Jenis soal berganti: benar atau salah. Tentukan pernyataan ini benar atau salah." | | |
 
 ## 9. Layar soal: benar atau salah
 
@@ -459,7 +476,7 @@ dibacakan dua kali.
 | 29.1 | Baca materi, ketuk dua kali Halaman berikutnya | Terdengar "Halaman 2 dari N: [judul]". Fokus pindah ke judul halaman, bukan tetap di tombol. Geser kanan membaca paragraf pertama | | |
 | 29.2 | Ketuk dua kali Halaman sebelumnya | Sama: fokus di judul halaman sebelumnya | | |
 | 29.3 | Buka Daftar halaman, lalu kembali | Judul layar dibacakan saat masuk. Saat kembali, fokus ada di tombol yang tadi diketuk | | |
-| 29.4 | Kuis: jawab soal, tekan Periksa Jawaban | Bunyi pendek (lihat bagian 31), lalu kartu benar/salah dibacakan. Geser kiri dari tombol sampai ke kartu itu | | |
+| 29.4 | Kuis: jawab soal, tekan Periksa Jawaban | Bunyi pendek (lihat bagian 31), lalu kartu benar/salah dibacakan, lalu fokus pindah ke tombol Soal berikutnya. Geser kiri dari tombol sampai ke kartu itu | | |
 | 29.5 | Ketuk dua kali Soal berikutnya | Terdengar "Soal 2 dari N" dan instruksi. Fokus pindah ke teks soal, bukan ke tombol | | |
 | 29.6 | Jawabanku: ketuk dua kali Buka pembahasan, lalu tombol kembali | Judul "Pembahasan" dibacakan. Setelah kembali, layar Jawabanku tampil lagi dan fokus di tombol Buka pembahasan | | |
 | 29.7 | Presensi: ketuk dua kali tombol Hadir | Tombol hilang, fokus pindah ke kartu "Presensi tercatat: hadir di [judul]" | | |
@@ -495,8 +512,9 @@ Siapkan teks dari Word atau situs dengan beberapa judul bagian tanpa tanda `#`.
 | 31.1 | Jawab benar | Dua nada naik pendek, lalu TalkBack membaca kartu benar. Suara TalkBack tidak terpotong | | |
 | 31.2 | Jawab salah | Dua nada turun pendek, sama jelasnya dengan bunyi benar (volume media sama), lalu kartu salah dibacakan. Suara TalkBack tidak terpotong | | |
 | 31.2a | Bandingkan bunyi benar dan salah di speaker HP tanpa earphone | Keduanya terdengar sama keras, tidak ada yang nyaris hilang | | |
+| 31.2b | Tekan Periksa Jawaban | Ketukan pelan dua nada, lebih pelan dari bunyi benar/salah. "Sedang memeriksa jawaban" tetap dibacakan utuh | | |
 | 31.3 | Profil siswa dan Profil guru | Ada saklar "Efek bunyi", aktif. Keterangannya menyebut bunyi menjawab soal (siswa) dan membalik halaman panduan | | |
-| 31.4 | Matikan saklar, jawab soal | Tidak ada bunyi, kartu tetap dibacakan | | |
+| 31.4 | Matikan saklar, jawab soal | Tidak ada bunyi (termasuk ketukan memeriksa), pengumuman memeriksa dan kartu tetap dibacakan | | |
 | 31.5 | Masuk pertama kali di HP ini | Dialog "Mau membaca panduan dulu?" dibacakan setelah beranda tampil | | |
 | 31.6 | Keluar lalu masuk lagi dengan akun yang sama | Panduan tidak ditawarkan lagi. Tetap bisa dibuka dari Profil > Panduan | | |
 

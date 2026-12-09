@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprevo/models/models.dart';
@@ -93,35 +94,69 @@ FakeServer _quizServer() => FakeServer({
   },
 })..install();
 
-/// Membuka kuis dua soal dan menunggu soal pertama tampil.
-Future<void> _openQuiz(WidgetTester tester) async {
-  await tester.pumpWidget(
-    testApp(
-      PlayGameScreen(
-        quiz: _quiz(),
-        materialTitle: 'Tumbuhan',
-        studentName: 'Dimas',
+PlayGameScreen _play() => PlayGameScreen(
+  quiz: _quiz(),
+  materialTitle: 'Tumbuhan',
+  studentName: 'Dimas',
+);
+
+/// Membuka kuis dua soal, menekan Mulai di ringkasan, dan menunggu soal
+/// pertama tampil.
+///
+/// Dengan [pushed], layar dibuka di atas layar lain sehingga ada tombol
+/// Kembali.
+Future<void> _openQuiz(WidgetTester tester, {bool pushed = false}) async {
+  if (pushed) {
+    await tester.pumpWidget(
+      testApp(
+        Builder(
+          builder: (context) => GestureDetector(
+            onTap: () => Navigator.push(
+              context,
+              PageRouteBuilder<void>(pageBuilder: (_, _, _) => _play()),
+            ),
+            child: const Text('Buka kuis'),
+          ),
+        ),
       ),
-    ),
-  );
+    );
+    await tester.tap(find.text('Buka kuis'));
+  } else {
+    await tester.pumpWidget(testApp(_play()));
+  }
+  await tester.pumpAndSettle();
+  await tapAndPump(tester, find.text('Mulai'));
   await tester.pumpAndSettle();
 }
+
+/// Menjawab soal yang tampil dan menunggu hasilnya.
+Future<void> _answer(WidgetTester tester, String choice) async {
+  await tapAndPump(tester, find.bySemanticsLabel(choice));
+  await tapAndPump(tester, find.text('Periksa Jawaban'));
+  await tester.pumpAndSettle();
+}
+
+/// Label dalam urutan geser kanan TalkBack.
+List<String> _labelsInOrder(WidgetTester tester) => [
+  for (final node in tester.semantics.simulatedAccessibilityTraversal())
+    if (node.label.isNotEmpty) node.label,
+];
+
+const _mixedSummary =
+    'Pre-test Tumbuhan. 2 soal: 1 pilihan ganda, masing-masing 2 pilihan; '
+    '1 benar atau salah. Jenis soal diumumkan saat berganti. Pilihan ganda: '
+    'Pilih satu jawaban. Benar atau salah: Pilih Benar atau Salah. Lalu '
+    'tekan Periksa Jawaban.';
 
 void main() {
   testWidgets('kuis: tiap soal hanya benar/salah, lalu hasil', (tester) async {
     tallScreen(tester);
     final server = _quizServer();
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(
-      testApp(
-        PlayGameScreen(
-          quiz: _quiz(),
-          materialTitle: 'Tumbuhan',
-          studentName: 'Dimas',
-        ),
-      ),
-    );
+    await tester.pumpWidget(testApp(_play()));
     expect(find.bySemanticsLabel('Menyiapkan soal Pre-test.'), findsOneWidget);
+    await tester.pumpAndSettle();
+    await tapAndPump(tester, find.text('Mulai'));
     await tester.pumpAndSettle();
     expect(find.text('Soal 1 dari 2'), findsOneWidget);
     // Hanya TalkBack: tidak ada tombol suara aplikasi.
@@ -178,14 +213,19 @@ void main() {
     await tapAndPump(tester, find.bySemanticsLabel('Pilihan B, Daun'));
     await tapAndPump(tester, find.text('Periksa Jawaban'));
     await tester.pumpAndSettle();
-    expect(fakeSound.played, ['sounds/correct.wav']);
+    expect(fakeSound.played, ['sounds/checking.wav', 'sounds/correct.wav']);
     expectLive(tester, 'Benar! Hebat! Jawabanmu: Pilihan B, Daun. ');
 
     await tapAndPump(tester, find.text('Soal berikutnya'));
     await tapAndPump(tester, find.bySemanticsLabel('Benar'));
     await tapAndPump(tester, find.text('Periksa Jawaban'));
     await tester.pumpAndSettle();
-    expect(fakeSound.played, ['sounds/correct.wav', 'sounds/wrong.wav']);
+    expect(fakeSound.played, [
+      'sounds/checking.wav',
+      'sounds/correct.wav',
+      'sounds/checking.wav',
+      'sounds/wrong.wav',
+    ]);
     expectLive(
       tester,
       'Belum tepat, tidak apa-apa. Jawabanmu: Benar. Tetap semangat, kamu '
@@ -227,7 +267,189 @@ void main() {
       reader.focusedOn(tester, find.text('Akar membuat makanan.')),
       isTrue,
     );
-    expect(reader.said.last, startsWith('Soal 2 dari 2.'));
+    // Jenis soal berganti dari pilihan ganda ke benar atau salah.
+    expect(
+      reader.said.last,
+      'Soal 2 dari 2. Jenis soal berganti: benar atau salah. Tentukan '
+      'pernyataan ini benar atau salah.',
+    );
+    handle.dispose();
+  });
+
+  testWidgets('ringkasan awal tes: diumumkan, fokus di judul, lalu Mulai', (
+    tester,
+  ) async {
+    tallScreen(tester);
+    _quizServer();
+    final handle = tester.ensureSemantics();
+    final reader = watchScreenReader(tester);
+    await tester.pumpWidget(testApp(_play()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Soal 1 dari 2'), findsNothing);
+    expect(reader.said, contains(_mixedSummary));
+    expect(reader.focusedOn(tester, find.text('Pre-test Tumbuhan')), isTrue);
+    expect(
+      tester.getSemantics(find.text('Pre-test Tumbuhan')),
+      isSemantics(label: 'Pre-test Tumbuhan', isHeader: true),
+    );
+
+    await tapAndPump(tester, find.text('Mulai'));
+    await tester.pump();
+    expect(find.text('Soal 1 dari 2'), findsOneWidget);
+    expect(reader.said.last, 'Soal 1 dari 2. Pilih satu jawaban yang benar.');
+    expect(
+      reader.focusedOn(tester, find.text('Di mana fotosintesis terjadi?')),
+      isTrue,
+    );
+    handle.dispose();
+  });
+
+  test('ringkasan: satu jenis soal menyebut jumlah pilihan', () {
+    StudentQuestion mc(String id) => StudentQuestion(
+      id: id,
+      type: GameType.quiz,
+      prompt: 'Soal $id',
+      choices: const [
+        Choice('a', 'A'),
+        Choice('b', 'B'),
+        Choice('c', 'C'),
+        Choice('d', 'D'),
+      ],
+    );
+    expect(
+      QuizSummary(TestKind.pre, 'Pesan Rahasia', [
+        for (var i = 0; i < 10; i++) mc('$i'),
+      ]).spoken,
+      'Pre-test Pesan Rahasia. 10 soal pilihan ganda, masing-masing 4 '
+      'pilihan. Pilih satu jawaban, lalu tekan Periksa Jawaban.',
+    );
+    expect(
+      QuizSummary(TestKind.post, 'Peta', [
+        StudentQuestion(id: '1', type: GameType.ordering, prompt: 'Urutkan'),
+      ]).spoken,
+      'Post-test Peta. 1 soal urutan. Susun urutan dengan tombol Naikkan dan '
+      'Turunkan, lalu tekan Periksa Jawaban.',
+    );
+  });
+
+  testWidgets('setelah diperiksa: hasil dibacakan, lalu fokus ke Soal '
+      'berikutnya', (tester) async {
+    tallScreen(tester);
+    _quizServer();
+    final handle = tester.ensureSemantics();
+    await _openQuiz(tester, pushed: true);
+    final reader = watchScreenReader(tester);
+
+    await tapAndPump(tester, find.bySemanticsLabel('Pilihan B, Daun'));
+    await tapAndPump(tester, find.text('Periksa Jawaban'));
+    await tester.pump();
+    expectLive(tester, 'Benar! Hebat! Jawabanmu: Pilihan B, Daun. ');
+    // Fokus belum dipindah supaya kartu hasil selesai dibacakan dulu.
+    expect(reader.focused, isEmpty);
+
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pump();
+    expect(reader.focusedOn(tester, find.text('Soal berikutnya')), isTrue);
+
+    // Urutan geser kanan: nomor soal, pertanyaan, pilihan, Periksa Jawaban,
+    // hasil, Soal berikutnya. Tombol Kembali sesudahnya.
+    final labels = _labelsInOrder(tester);
+    int at(String label) => labels.indexWhere((l) => l.startsWith(label));
+    final order = [
+      at('Soal 1 dari 2'),
+      at('Di mana fotosintesis terjadi?'),
+      at('Pilihan A, Akar'),
+      at('Pilihan B, Daun'),
+      at('Periksa Jawaban'),
+      at('Benar! Hebat!'),
+      at('Soal berikutnya'),
+      at('Kembali'),
+    ];
+    expect(order, everyElement(isNonNegative), reason: '$labels');
+    expect(order, orderedEquals([...order]..sort()), reason: '$labels');
+    // Hanya menu atas (Kembali dan judulnya) yang dibaca setelah isi layar.
+    expect(labels.sublist(at('Kembali')), [
+      'Kembali',
+      'Pre-test: Tumbuhan',
+    ], reason: '$labels');
+
+    // Soal terakhir: fokus ke tombol Kumpulkan dan lihat hasil.
+    await tapAndPump(tester, find.text('Soal berikutnya'));
+    await tester.pumpAndSettle();
+    await _answer(tester, 'Benar');
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pump();
+    expect(
+      reader.focusedOn(tester, find.text('Kumpulkan dan lihat hasil')),
+      isTrue,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('memeriksa jawaban: diumumkan, ada penanda, tombol terkunci', (
+    tester,
+  ) async {
+    tallScreen(tester);
+    // Server lambat: tiap permintaan dijawab setelah 12 detik.
+    final server = FakeServer(
+      _quizServer().routes,
+      delay: const Duration(seconds: 12),
+    )..install();
+    fakeSound.played.clear();
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(testApp(_play()));
+    await tester.pump(const Duration(seconds: 13));
+    await tester.pump(const Duration(seconds: 13));
+    await tester.pumpAndSettle();
+    await tapAndPump(tester, find.text('Mulai'));
+    await tester.pumpAndSettle();
+    final reader = watchScreenReader(tester);
+
+    await tapAndPump(tester, find.bySemanticsLabel('Pilihan B, Daun'));
+    await tapAndPump(tester, find.text('Periksa Jawaban'));
+    expect(reader.said, ['Sedang memeriksa jawaban, mohon tunggu.']);
+    expect(fakeSound.played, ['sounds/checking.wav']);
+    expect(
+      find.bySemanticsLabel('Sedang memeriksa jawaban, mohon tunggu'),
+      findsOneWidget,
+    );
+    expect(find.text('Memeriksa...'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('Memeriksa...')),
+      isSemantics(isButton: true, isEnabled: false),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Pilihan A, Akar')),
+      isSemantics(isEnabled: false),
+    );
+    // Ketukan kedua tidak mengirim ulang.
+    await tester.tap(find.text('Memeriksa...'));
+    await tester.tap(find.bySemanticsLabel('Pilihan A, Akar'));
+    await tester.pump();
+
+    await tester.pump(const Duration(seconds: 5));
+    expect(reader.said.last, 'Masih memeriksa.');
+    expect(fakeSound.played, ['sounds/checking.wav', 'sounds/checking.wav']);
+
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pump();
+    expect(server.requests.where((r) => r.method == 'PUT'), hasLength(1));
+    expect(server.bodyOf('PUT /student/attempts/a1/answers/q1'), {
+      'question_id': 'q1',
+      'selected_option_ids': ['o2'],
+    });
+    expect(
+      find.bySemanticsLabel('Sedang memeriksa jawaban, mohon tunggu'),
+      findsNothing,
+    );
+    expect(find.text('Benar! Hebat!'), findsOneWidget);
+    final count = reader.said.length;
+    await tester.pump(const Duration(seconds: 10));
+    expect(
+      reader.said.skip(count).where((m) => m.startsWith('Masih')),
+      isEmpty,
+    );
     handle.dispose();
   });
 

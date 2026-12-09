@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart';
 
 import 'settings.dart';
 
-/// Efek bunyi pendek, bukan suara bicara: jawaban benar dan salah, dan
-/// membalik halaman panduan.
+/// Efek bunyi pendek, bukan suara bicara: jawaban benar dan salah, tanda
+/// jawaban sedang diperiksa, dan membalik halaman panduan.
 ///
 /// Pengumuman TalkBack tetap ada; bunyi ini hanya tambahan supaya siswa
 /// langsung tahu hasilnya. Bisa dimatikan di Profil ([Settings.soundEffects]).
@@ -26,6 +26,13 @@ class SoundEffects {
   Future<void> playPageTurn() async {
     if (!Settings.soundEffects) return;
     await play('sounds/page.wav');
+  }
+
+  /// Ketukan lembut saat jawaban sedang diperiksa server, sebagai tanda
+  /// aplikasi masih bekerja. Ikut saklar efek bunyi yang sama.
+  Future<void> playChecking() async {
+    if (!Settings.soundEffects) return;
+    await play('sounds/checking.wav');
   }
 
   @protected

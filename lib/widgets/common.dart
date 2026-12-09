@@ -107,11 +107,21 @@ class PrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.labelKey,
+    this.focusNode,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// Key di teks tombol. Teksnya bagian dari node tombol, jadi
+  /// `moveScreenReaderFocus(labelKey)` memindahkan fokus TalkBack ke tombol
+  /// ini.
+  final GlobalKey? labelKey;
+
+  /// Untuk memindahkan fokus keyboard (dan NVDA di web) ke tombol ini.
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -132,14 +142,16 @@ class PrimaryButton extends StatelessWidget {
         child: icon == null
             ? FilledButton(
                 onPressed: onPressed,
+                focusNode: focusNode,
                 style: style,
-                child: Text(label),
+                child: Text(label, key: labelKey),
               )
             : FilledButton.icon(
                 onPressed: onPressed,
+                focusNode: focusNode,
                 style: style,
                 icon: Icon(icon),
-                label: Text(label),
+                label: Text(label, key: labelKey),
               ),
       ),
     );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
@@ -18,13 +20,15 @@ import 'result_screen.dart';
 /// Layar pengerjaan pre-test atau post-test satu materi.
 ///
 /// Soal diambil dari backend lalu percobaan dimulai (atau dilanjutkan kalau
-/// ada yang belum dikumpulkan). Tiap jawaban dikirim ke server dan hanya
-/// dijawab benar atau salah; jawaban benar dan pembahasan baru terbuka
-/// setelah tenggat kuis lewat.
+/// ada yang belum dikumpulkan). Sebelum soal pertama tampil ringkasan tes
+/// (jenis tes, jenis dan jumlah soal, cara menjawab) dengan tombol Mulai.
+/// Tiap jawaban dikirim ke server dan hanya dijawab benar atau salah; jawaban
+/// benar dan pembahasan baru terbuka setelah tenggat kuis lewat.
 ///
-/// Urutan fokus TalkBack (lihat angka OrdinalSortKey):
-/// 1 info soal, 4 pertanyaan, 5 jawaban, 6 umpan balik atau error, 7 tombol
-/// periksa/lanjut.
+/// Urutan fokus TalkBack (lihat angka OrdinalSortKey): 1 nomor dan jenis
+/// soal, 4 pertanyaan, 5 pilihan jawaban, 6 tombol Periksa Jawaban, 7 status
+/// memeriksa, hasil, atau error, 8 tombol Soal berikutnya. Menu atas (tombol
+/// Kembali) paling akhir.
 class PlayGameScreen extends StatelessWidget {
   const PlayGameScreen({
     super.key,
@@ -43,28 +47,97 @@ class PlayGameScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appBar = aprevoAppBar('${quiz.kind.label}: $materialTitle');
     return PurpleScaffold(
-      appBar: aprevoAppBar('${quiz.kind.label}: $materialTitle'),
-      body: SafeArea(
-        child: SubjectGoneGuard(
-          child: LoadView<QuizSession>(
-            listenToStore: false,
-            loadingMessage: 'Menyiapkan soal ${quiz.kind.label}.',
-            load: () => store.startQuiz(quiz.id),
-            builder: (context, session, _) => session.questions.isEmpty
-                ? const EmptyState(message: 'Kuis ini belum punya soal.')
-                : _QuizRunner(
-                    session: session,
-                    quiz: quiz,
-                    materialTitle: materialTitle,
-                    studentName: studentName,
-                    preTest: preTest,
-                  ),
+      // Isi layar dibaca dulu, tombol Kembali di menu atas paling akhir:
+      // siswa tidak tersasar ke Kembali saat isi layar berganti.
+      appBar: PreferredSize(
+        preferredSize: appBar.preferredSize,
+        child: Semantics(
+          container: true,
+          sortKey: const OrdinalSortKey(1),
+          child: appBar,
+        ),
+      ),
+      body: Semantics(
+        container: true,
+        sortKey: const OrdinalSortKey(0),
+        child: SafeArea(
+          child: SubjectGoneGuard(
+            child: LoadView<QuizSession>(
+              listenToStore: false,
+              loadingMessage: 'Menyiapkan soal ${quiz.kind.label}.',
+              load: () => store.startQuiz(quiz.id),
+              builder: (context, session, _) => session.questions.isEmpty
+                  ? const EmptyState(message: 'Kuis ini belum punya soal.')
+                  : _QuizRunner(
+                      session: session,
+                      quiz: quiz,
+                      materialTitle: materialTitle,
+                      studentName: studentName,
+                      preTest: preTest,
+                    ),
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Ringkasan awal tes: "Pre-test Tumbuhan. 10 soal pilihan ganda,
+/// masing-masing 4 pilihan. Pilih satu jawaban, lalu tekan Periksa Jawaban."
+/// Kalimat pertama menjadi judul, sisanya [QuizSummary.details].
+class QuizSummary {
+  QuizSummary(TestKind kind, String materialTitle, List<StudentQuestion> qs)
+    : title = '${kind.label} $materialTitle',
+      details = _details(qs);
+
+  final String title;
+  final String details;
+
+  String get spoken => '$title. $details';
+
+  static String _details(List<StudentQuestion> qs) {
+    final counts = <GameType, int>{};
+    for (final q in qs) {
+      counts[q.type] = (counts[q.type] ?? 0) + 1;
+    }
+    final optionCounts = {
+      for (final q in qs)
+        if (q.type == GameType.quiz) q.choices.length,
+    };
+    String options() {
+      if (optionCounts.isEmpty) return '';
+      final low = optionCounts.reduce((a, b) => a < b ? a : b);
+      final high = optionCounts.reduce((a, b) => a > b ? a : b);
+      return low == high
+          ? ', masing-masing $low pilihan'
+          : ', masing-masing $low sampai $high pilihan';
+    }
+
+    if (counts.length == 1) {
+      final type = counts.keys.single;
+      return '${qs.length} soal ${type.spokenName}${options()}. '
+          '${type.howTo}, lalu tekan Periksa Jawaban.';
+    }
+    final parts = [
+      for (final type in GameType.values)
+        if (counts[type] != null)
+          '${counts[type]} ${type.spokenName}'
+              '${type == GameType.quiz ? options() : ''}',
+    ];
+    final ways = [
+      for (final type in GameType.values)
+        if (counts[type] != null)
+          '${_capitalize(type.spokenName)}: ${type.howTo}.',
+    ];
+    return '${qs.length} soal: ${parts.join('; ')}. Jenis soal diumumkan '
+        'saat berganti. ${ways.join(' ')} Lalu tekan Periksa Jawaban.';
+  }
+
+  static String _capitalize(String s) =>
+      s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 }
 
 class _QuizRunner extends StatefulWidget {
@@ -92,9 +165,20 @@ class _QuizRunnerState extends State<_QuizRunner> {
     Choice('false', 'Salah'),
   ];
 
-  final _answer = TextEditingController();
-  final _promptKey = GlobalKey(debugLabel: 'teks soal');
+  /// Pesan saat jawaban sedang diperiksa server, diumumkan dan ditampilkan.
+  static const checkingMessage = 'Sedang memeriksa jawaban, mohon tunggu';
 
+  /// Jarak pengingat "Masih memeriksa" selama server belum menjawab.
+  static const checkingReminder = Duration(seconds: 5);
+
+  final _answer = TextEditingController();
+  final _summaryKey = GlobalKey(debugLabel: 'judul ringkasan tes');
+  final _promptKey = GlobalKey(debugLabel: 'teks soal');
+  final _nextKey = GlobalKey(debugLabel: 'tombol soal berikutnya');
+  final _nextFocus = FocusNode(debugLabel: 'tombol soal berikutnya');
+
+  /// `false` selama ringkasan awal tes tampil.
+  bool _started = false;
   int _index = 0;
   bool _answered = false;
   bool _correct = false;
@@ -103,8 +187,21 @@ class _QuizRunnerState extends State<_QuizRunner> {
 
   /// Sedang mengirim jawaban atau mengumpulkan kuis.
   bool _busy = false;
+
+  /// Sedang menunggu server memeriksa jawaban (bagian dari [_busy]).
+  bool _checking = false;
+  Timer? _checkingTimer;
+
+  /// Menunggu kartu hasil selesai dibacakan sebelum fokus pindah.
+  Timer? _focusTimer;
   String? _error;
   int _errorSerial = 0;
+
+  late final QuizSummary _summary = QuizSummary(
+    widget.quiz.kind,
+    widget.materialTitle,
+    _questions,
+  );
 
   List<StudentQuestion> get _questions => widget.session.questions;
   StudentQuestion get _q => _questions[_index];
@@ -115,24 +212,29 @@ class _QuizRunnerState extends State<_QuizRunner> {
   List<Choice> get _choices =>
       _type == GameType.trueFalse ? _trueFalse : _q.choices;
 
+  String get _resumedNote => widget.session.resumed
+      ? 'Melanjutkan ${widget.quiz.kind.label} yang belum dikumpulkan. '
+      : '';
+
   @override
   void initState() {
     super.initState();
     _prepare();
     // Tunggu layar tampil dulu supaya pengumuman tidak tertimpa pembacaan
-    // judul halaman oleh TalkBack.
+    // judul halaman oleh TalkBack. Fokus awal di judul ringkasan.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final resumed = widget.session.resumed
-          ? 'Melanjutkan ${widget.quiz.kind.label} yang belum dikumpulkan. '
-          : '';
-      announce('$resumed${_questionIntro()}');
+      announce('$_resumedNote${_summary.spoken}');
+      moveScreenReaderFocus(_summaryKey);
     });
   }
 
   @override
   void dispose() {
+    _checkingTimer?.cancel();
+    _focusTimer?.cancel();
     _answer.dispose();
+    _nextFocus.dispose();
     super.dispose();
   }
 
@@ -146,13 +248,25 @@ class _QuizRunnerState extends State<_QuizRunner> {
     _order = _type == GameType.ordering ? List<Choice>.of(_q.choices) : [];
   }
 
-  String _questionIntro() =>
-      'Soal ${_index + 1} dari $_total. ${_type.instruction}';
+  /// "Soal 3 dari 5. Pilih satu jawaban yang benar." Kalau jenis soal
+  /// berbeda dari soal sebelumnya, jenis barunya disebut dulu.
+  String _questionIntro() {
+    final changed = _index > 0 && _questions[_index - 1].type != _type;
+    final kind = changed ? 'Jenis soal berganti: ${_type.spokenName}. ' : '';
+    return 'Soal ${_index + 1} dari $_total. $kind${_type.instruction}';
+  }
+
+  void _start() {
+    setState(() => _started = true);
+    announce(_questionIntro());
+    // Tombol Mulai hilang; fokus TalkBack pindah ke teks soal pertama.
+    moveScreenReaderFocus(_promptKey);
+  }
 
   String _letter(int i) => String.fromCharCode(65 + i);
 
   bool get _canSubmit {
-    if (_busy) return false;
+    if (_busy || _answered) return false;
     switch (_type) {
       case GameType.quiz:
       case GameType.trueFalse:
@@ -178,6 +292,7 @@ class _QuizRunnerState extends State<_QuizRunner> {
   }
 
   void _showError(String message) {
+    _stopChecking();
     setState(() {
       _busy = false;
       _error = message;
@@ -185,14 +300,35 @@ class _QuizRunnerState extends State<_QuizRunner> {
     });
   }
 
+  /// Status memeriksa: diumumkan, ditandai bunyi lembut, dan diulang
+  /// "Masih memeriksa" tiap [checkingReminder] selama server belum menjawab
+  /// (misalnya server baru bangun).
+  void _startChecking() {
+    _checking = true;
+    announce('$checkingMessage.');
+    soundEffects.playChecking();
+    _checkingTimer?.cancel();
+    _checkingTimer = Timer.periodic(checkingReminder, (_) {
+      if (!mounted || !_checking) return;
+      announce('Masih memeriksa.');
+      soundEffects.playChecking();
+    });
+  }
+
+  void _stopChecking() {
+    _checking = false;
+    _checkingTimer?.cancel();
+    _checkingTimer = null;
+  }
+
   Future<void> _submit() async {
-    if (!_canSubmit || _answered) return;
+    if (!_canSubmit) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
       _error = null;
+      _startChecking();
     });
-    announce('Memeriksa jawaban.');
     try {
       final correct = await store.saveAnswer(
         widget.session.attemptId,
@@ -200,19 +336,37 @@ class _QuizRunnerState extends State<_QuizRunner> {
         _studentAnswer(),
       );
       if (!mounted) return;
+      _stopChecking();
       setState(() {
         _busy = false;
         _answered = true;
         _correct = correct;
       });
       // Bunyi pendek (kalau tidak dimatikan di Profil), lalu TalkBack
-      // membacakan kartu umpan balik lewat liveRegion. Kartu muncul tepat
-      // sebelum tombol yang sedang difokus, jadi satu geser ke kiri sampai.
+      // membacakan kartu hasil lewat liveRegion. Setelah itu fokus pindah ke
+      // tombol Soal berikutnya.
       soundEffects.playAnswer(correct: correct);
+      _focusNextAfterFeedback();
     } on ApiException catch (e) {
       if (!mounted) return;
       _showError('Jawaban belum terkirim. ${e.message}');
     }
+  }
+
+  /// Waktu kira-kira TalkBack membacakan [text]. Fokus baru dipindah sesudah
+  /// itu, karena pindah fokus memotong pembacaan liveRegion.
+  static Duration readingTime(String text) => Duration(
+    milliseconds: (600 + 60 * text.length).clamp(1200, 8000).toInt(),
+  );
+
+  void _focusNextAfterFeedback() {
+    final index = _index;
+    _focusTimer?.cancel();
+    _focusTimer = Timer(readingTime(_feedbackLabel()), () {
+      if (!mounted || _index != index || !_answered) return;
+      _nextFocus.requestFocus();
+      moveScreenReaderFocus(_nextKey);
+    });
   }
 
   // ---- Umpan balik -------------------------------------------------------
@@ -261,6 +415,7 @@ class _QuizRunnerState extends State<_QuizRunner> {
 
   Future<void> _next() async {
     if (_busy) return;
+    _focusTimer?.cancel();
     if (_isLast) {
       await _finish();
       return;
@@ -317,106 +472,204 @@ class _QuizRunnerState extends State<_QuizRunner> {
   }
 
   // `container: true` supaya tiap bagian menjadi node sendiri; sortKey
-  // hanya berlaku pada node.
-  Widget _ordered(double order, Widget child) {
+  // hanya berlaku pada node. Key tetap per bagian supaya node tombol tidak
+  // dibuat ulang saat kartu hasil muncul di atasnya (fokus TalkBack tidak
+  // hilang ke tombol Kembali).
+  Widget _ordered(String key, double order, Widget child) {
     return Semantics(
+      key: ValueKey(key),
       container: true,
       sortKey: OrdinalSortKey(order),
       child: child,
     );
   }
 
-  String get _actionLabel {
-    if (!_answered) return _busy ? 'Memeriksa...' : 'Periksa Jawaban';
+  String get _nextLabel {
     if (!_isLast) return 'Soal berikutnya';
     return _busy ? 'Mengumpulkan...' : 'Kumpulkan dan lihat hasil';
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_started) return _buildSummary();
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ordered('info', 1, _buildInfo()),
+          const SizedBox(height: 16),
+          _ordered(
+            'prompt',
+            4,
+            // Key per soal supaya animasi masuk terulang tiap ganti soal.
+            FadeSlideIn(
+              key: ValueKey('prompt-$_index'),
+              child: Text(
+                _q.prompt,
+                key: _promptKey,
+                semanticsLabel: mathLabel(_q.prompt),
+                style: AppType.headlineMedium,
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          _ordered('answers', 5, _buildAnswerArea()),
+          const SizedBox(height: 8),
+          _ordered(
+            'check',
+            6,
+            PrimaryButton(
+              label: _checking ? 'Memeriksa...' : 'Periksa Jawaban',
+              icon: Icons.check,
+              onPressed: _canSubmit ? _submit : null,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (_checking) ...[
+            _ordered('status', 7, _buildChecking()),
+            const SizedBox(height: 16),
+          ],
+          if (_answered) ...[
+            _ordered('feedback', 7, _buildFeedback()),
+            const SizedBox(height: 16),
+          ],
+          if (_error != null) ...[
+            _ordered(
+              'error',
+              7,
+              ErrorCard(key: ErrorCard.keyFor(_errorSerial), message: _error!),
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (_answered)
+            _ordered(
+              'next',
+              8,
+              PrimaryButton(
+                label: _nextLabel,
+                labelKey: _nextKey,
+                focusNode: _nextFocus,
+                icon: Icons.arrow_forward,
+                onPressed: _busy ? null : _next,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Ringkasan sebelum soal pertama. Judulnya menerima fokus awal.
+  Widget _buildSummary() {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        _ordered(
-          1,
-          Column(
+        const ExcludeSemantics(
+          child: Center(child: Mascot(size: 120, decorative: true)),
+        ),
+        const SizedBox(height: 16),
+        Semantics(
+          container: true,
+          header: true,
+          child: Text(
+            _summary.title,
+            key: _summaryKey,
+            style: AppType.headlineMedium,
+          ),
+        ),
+        const SizedBox(height: 12),
+        AppCard(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  'Soal ${_index + 1} dari $_total',
-                  style: AppType.titleLarge,
-                ),
-              ),
+              if (widget.session.resumed) ...[
+                Text(_resumedNote.trim(), style: AppType.bodyMedium),
+                const SizedBox(height: 8),
+              ],
+              Text(_summary.details, style: AppType.bodyLarge),
               const SizedBox(height: 8),
-              // Batang progres hanya visual; infonya sudah ada di judul.
-              ExcludeSemantics(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(end: (_index + 1) / _total),
-                    duration: reduceMotion(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 450),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, value, _) => LinearProgressIndicator(
-                      value: value,
-                      minHeight: 12,
-                      backgroundColor: AppColors.soft,
-                      color: AppColors.accent,
-                    ),
-                  ),
-                ),
+              Text(
+                'Jawaban yang sudah diperiksa tidak bisa diganti.',
+                style: AppType.bodyMedium,
               ),
-              const SizedBox(height: 8),
-              Text(_type.instruction, style: AppType.bodySmall),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        _ordered(
-          4,
-          // Key per soal supaya animasi masuk terulang tiap ganti soal.
-          FadeSlideIn(
-            key: ValueKey('prompt-$_index'),
-            child: Text(
-              _q.prompt,
-              key: _promptKey,
-              semanticsLabel: mathLabel(_q.prompt),
-              style: AppType.headlineMedium,
+        const SizedBox(height: 20),
+        PrimaryButton(
+          label: 'Mulai',
+          icon: Icons.play_arrow,
+          onPressed: _start,
+        ),
+      ],
+    );
+  }
+
+  /// Nomor soal, batang progres (hanya visual), jenis soal, dan instruksi.
+  Widget _buildInfo() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            'Soal ${_index + 1} dari $_total',
+            style: AppType.titleLarge,
+          ),
+        ),
+        const SizedBox(height: 8),
+        // Batang progres hanya visual; infonya sudah ada di judul.
+        ExcludeSemantics(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: (_index + 1) / _total),
+              duration: reduceMotion(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 450),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, _) => LinearProgressIndicator(
+                value: value,
+                minHeight: 12,
+                backgroundColor: AppColors.soft,
+                color: AppColors.accent,
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 20),
-        _ordered(5, _buildAnswerArea()),
         const SizedBox(height: 8),
-        if (_answered) ...[
-          _ordered(6, _buildFeedback()),
-          const SizedBox(height: 16),
-        ],
-        if (_error != null) ...[
-          _ordered(
-            6,
-            ErrorCard(key: ErrorCard.keyFor(_errorSerial), message: _error!),
-          ),
-          const SizedBox(height: 16),
-        ],
-        _ordered(
-          7,
-          _answered
-              ? PrimaryButton(
-                  label: _actionLabel,
-                  icon: Icons.arrow_forward,
-                  onPressed: _busy ? null : _next,
-                )
-              : PrimaryButton(
-                  label: _actionLabel,
-                  icon: Icons.check,
-                  onPressed: _canSubmit ? _submit : null,
-                ),
+        Text(
+          'Soal ${_type.spokenName}. ${_type.instruction}',
+          style: AppType.bodySmall,
         ),
       ],
+    );
+  }
+
+  /// Penanda sedang memeriksa. Pesannya sudah diumumkan saat mulai, jadi
+  /// tanpa liveRegion; tetap terbaca kalau siswa menggeser ke sini.
+  Widget _buildChecking() {
+    return Semantics(
+      label: checkingMessage,
+      excludeSemantics: true,
+      child: AppCard(
+        child: Row(
+          children: [
+            SizedBox(
+              width: 28,
+              height: 28,
+              child: reduceMotion(context)
+                  ? const Icon(Icons.hourglass_top, color: AppColors.ink)
+                  : const CircularProgressIndicator(
+                      strokeWidth: 3,
+                      color: AppColors.primary,
+                    ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(child: Text(checkingMessage, style: AppType.bodyLarge)),
+          ],
+        ),
+      ),
     );
   }
 

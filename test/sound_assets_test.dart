@@ -67,6 +67,19 @@ void main() {
     expect(levels['wrong'], greaterThan(-16), reason: 'cukup keras');
   });
 
+  test('bunyi memeriksa pendek dan lebih pelan dari bunyi jawaban', () {
+    final (samples, rate) = _readWav('assets/sounds/checking.wav');
+    expect(samples.length / rate, lessThan(0.3));
+    final peak = samples.map((v) => v.abs()).reduce(math.max);
+    expect(peak, lessThan(0.9));
+    final (correct, correctRate) = _readWav('assets/sounds/correct.wav');
+    expect(
+      _weightedDb(samples, rate),
+      lessThan(_weightedDb(correct, correctRate) - 5),
+      reason: 'lembut, tidak menutupi suara TalkBack',
+    );
+  });
+
   test('efek bunyi tidak mengambil fokus audio dari TalkBack', () {
     final code = File('lib/services/sound_effects.dart').readAsStringSync();
     expect(code, contains('audioFocus: AndroidAudioFocus.none'));

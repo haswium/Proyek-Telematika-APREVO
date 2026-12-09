@@ -12,6 +12,10 @@
   Sebelumnya benar -17,9 dB dan salah -25,7 dB. Target sengaja tidak
   maksimal supaya tidak mengagetkan dan tidak menutupi suara TalkBack.
 
+* checking.wav: ketukan lembut saat jawaban sedang diperiksa server, dua
+  nada sinus pendek (E5 lalu A5) dengan awal dan akhir halus. Sengaja 8 dB
+  lebih pelan dari bunyi benar/salah karena bisa diputar ulang tiap 5 detik.
+
 Hanya nada sintetis, bukan suara bicara. Panjang tetap sekitar 0,26 detik.
 """
 
@@ -62,6 +66,20 @@ def wrong_tone() -> list[float]:
     return samples
 
 
+def checking_tone() -> list[float]:
+    """E5 (659 Hz) 0,07 detik, jeda 0,05 detik, A5 (880 Hz) 0,08 detik."""
+    samples: list[float] = []
+    for frequency, seconds, gap in ((659.3, 0.07, 0.05), (880.0, 0.08, 0.0)):
+        count = int(RATE * seconds)
+        for i in range(count):
+            t = i / RATE
+            # Sinus murni dengan awal 10 ms dan akhir 40 ms: lembut, tanpa klik.
+            envelope = min(1.0, t / 0.01) * min(1.0, (count - i) / (RATE * 0.04))
+            samples.append(envelope * math.sin(2 * math.pi * frequency * t))
+        samples.extend([0.0] * int(RATE * gap))
+    return samples
+
+
 def weighted_rms(samples: list[float]) -> float:
     """RMS setelah high-pass satu kutub 500 Hz."""
     rc = 1 / (2 * math.pi * 500)
@@ -93,6 +111,11 @@ def main() -> None:
             f"{20 * math.log10(peak):.1f} dBFS, kenyaringan "
             f"{20 * math.log10(weighted_rms(scaled)):.1f} dB"
         )
+    # Bunyi memeriksa: 8 dB di bawah bunyi jawaban.
+    checking = checking_tone()
+    gain = target * 10 ** (-8 / 20) / weighted_rms(checking)
+    write(SOUNDS / "checking.wav", [v * gain for v in checking])
+    print(f"checking.wav: {len(checking) / RATE:.2f} detik")
 
 
 if __name__ == "__main__":
