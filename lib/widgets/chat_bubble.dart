@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../services/math_speech.dart';
+import '../services/pronunciation.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
 import 'mascot.dart';
 
 /// Label TalkBack satu gelembung: "Kamu: ..." atau "Odi: ...".
 String chatBubbleLabel(String message, {required bool isUser}) =>
-    '${isUser ? 'Kamu' : 'Odi'}: ${mathSpeech(message)}';
+    '${isUser ? 'Kamu' : 'Odi'}: ${readAloud(message)}';
 
 /// Satu gelembung chat. TalkBack membacanya sebagai satu label utuh. Jawaban
 /// AI memakai avatar kecil Odi yang disembunyikan dari screen reader.

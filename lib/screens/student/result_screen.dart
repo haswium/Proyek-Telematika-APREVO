@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/mascot.dart';
 import '../../widgets/playful.dart';
+import '../../services/pronunciation.dart';
 import 'review_screen.dart';
 
 /// Hasil satu tes: skor bintang, apresiasi dari Odi, lalu tombol untuk
@@ -135,7 +136,7 @@ class _ResultScreenState extends State<ResultScreen> {
             Semantics(
               liveRegion: true,
               container: true,
-              label: _summary,
+              label: pronounce(_summary),
               excludeSemantics: true,
               child: Column(
                 children: [
@@ -159,6 +160,7 @@ class _ResultScreenState extends State<ResultScreen> {
                         const SizedBox(height: 6),
                         Text(
                           widget.materialTitle,
+                          semanticsLabel: readAloudLabel(widget.materialTitle),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 17,

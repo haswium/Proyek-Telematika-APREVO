@@ -10,6 +10,7 @@ import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
 import '../student/section_reader_screen.dart';
+import '../../services/pronunciation.dart';
 import 'material_editor_screen.dart';
 import 'share_to_bank_screen.dart';
 
@@ -132,6 +133,7 @@ class _BankEntryScreenState extends State<BankEntryScreen> {
                         header: true,
                         child: Text(
                           entry.title,
+                          semanticsLabel: readAloudLabel(entry.title),
                           style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w700,

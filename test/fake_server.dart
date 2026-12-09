@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 
 import 'package:aprevo/data/app_store.dart';
 import 'package:aprevo/services/api_client.dart';
+import 'package:aprevo/services/pronunciation.dart';
 import 'package:aprevo/theme/app_theme.dart';
 
 const String fakeBaseUrl = 'http://tes:8000';
@@ -65,6 +66,7 @@ class FakeServer {
     );
     addTearDown(() {
       store.api = previous;
+      Pronunciations.clear();
       store.forgetOpenSubject();
       store.resetQuestionGeneration();
     });

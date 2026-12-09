@@ -2977,6 +2977,11 @@ class SubjectCreateRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
 
 
+class PronunciationRequest(BaseModel):
+    term: str = Field(min_length=2, max_length=12)
+    reading: str = Field(min_length=1, max_length=60)
+
+
 class ChooseRoleRequest(BaseModel):
     role: Literal["teacher", "student"]
 
@@ -3109,6 +3114,155 @@ def create_subject(data: SubjectCreateRequest, auth=Depends(require_teacher)):
     raise HTTPException(status_code=500, detail="Gagal membuat kode akses unik")
 
 
+# ---- Pelafalan singkatan per kelas --------------------------------------------------
+#
+# Daftar bawaan ada di aplikasi (lib/services/pronunciation.dart). Tabel
+# subject_pronunciations (migrasi 012_pelafalan.sql) menyimpan tambahan atau
+# perubahan dari guru per kelas. Pelafalan ikut di daftar kelas guru dan siswa
+# supaya aplikasi bisa memakainya di semua label TalkBack.
+
+PRONUNCIATION_TERM = re.compile(r"^[A-Z][A-Za-z0-9]{1,11}$")
+PRONUNCIATION_READING = re.compile(r"^[A-Za-z' -]+$")
+PRONUNCIATION_MIGRATION_DETAIL = (
+    "Pelafalan singkatan belum aktif di server. Jalankan migrasi "
+    "012_pelafalan.sql di Supabase."
+)
+
+
+def pronunciation_missing_table(error) -> bool:
+    code = str(getattr(error, "code", "") or "")
+    text = str(getattr(error, "message", "") or error).lower()
+    return code in ("42P01", "PGRST205") or (
+        "subject_pronunciations" in text
+        and ("does not exist" in text or "schema cache" in text)
+    )
+
+
+def pronunciations_by_subject(subject_ids) -> dict:
+    """{subject_id: [{term, reading}]}, urut menurut singkatan. Kalau migrasi
+    012 belum dijalankan, semua kelas tanpa pelafalan (daftar kelas tetap
+    jalan)."""
+    result = {subject_id: [] for subject_id in subject_ids}
+    if not subject_ids:
+        return result
+    try:
+        rows = (
+            supabase_admin.table("subject_pronunciations")
+            .select("subject_id, term, reading")
+            .in_("subject_id", list(subject_ids))
+            .execute()
+        ).data or []
+    except APIError as error:
+        if pronunciation_missing_table(error):
+            return result
+        raise
+    for row in sorted(rows, key=lambda row: row["term"]):
+        result.setdefault(row["subject_id"], []).append(
+            {"term": row["term"], "reading": row["reading"]}
+        )
+    return result
+
+
+def pronunciation_query(run):
+    try:
+        return run()
+    except APIError as error:
+        if pronunciation_missing_table(error):
+            raise HTTPException(
+                status_code=503, detail=PRONUNCIATION_MIGRATION_DETAIL
+            ) from None
+        raise
+
+
+def clean_pronunciation(data: PronunciationRequest):
+    """Singkatan dan cara baca yang sudah diperiksa, atau 422 dengan pesan
+    bahasa Indonesia."""
+    term = data.term.strip()
+    reading = " ".join(data.reading.split())
+    if not PRONUNCIATION_TERM.match(term) or sum(c.isupper() for c in term) < 2:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Singkatan harus 2 sampai 12 huruf atau angka, diawali huruf "
+                "besar, dan punya paling sedikit dua huruf besar. Contoh: TIK "
+                "atau PPKn."
+            ),
+        )
+    if not reading or len(reading) > 60 or not PRONUNCIATION_READING.match(reading):
+        raise HTTPException(
+            status_code=422,
+            detail="Cara baca hanya boleh berisi huruf, spasi, dan strip. Contoh: te i ka.",
+        )
+    return term, reading
+
+
+@app.get("/teacher/subjects/{subject_id}/pronunciations")
+def list_subject_pronunciations(subject_id: str, auth=Depends(require_teacher)):
+    get_owned_subject(subject_id, auth["user_id"])
+    rows = pronunciation_query(
+        lambda: (
+            supabase_admin.table("subject_pronunciations")
+            .select("term, reading")
+            .eq("subject_id", subject_id)
+            .execute()
+        ).data
+        or []
+    )
+    return {
+        "pronunciations": sorted(
+            ({"term": r["term"], "reading": r["reading"]} for r in rows),
+            key=lambda row: row["term"],
+        )
+    }
+
+
+@app.put("/teacher/subjects/{subject_id}/pronunciations")
+def save_subject_pronunciation(
+    subject_id: str, data: PronunciationRequest, auth=Depends(require_teacher)
+):
+    """Menambah atau mengubah satu pelafalan (kunci: singkatan)."""
+    get_owned_subject(subject_id, auth["user_id"])
+    term, reading = clean_pronunciation(data)
+    pronunciation_query(
+        lambda: supabase_admin.table("subject_pronunciations")
+        .upsert(
+            {
+                "subject_id": subject_id,
+                "term": term,
+                "reading": reading,
+                "updated_by": auth["user_id"],
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            },
+            on_conflict="subject_id,term",
+        )
+        .execute()
+    )
+    return {
+        "message": "Pelafalan disimpan",
+        "pronunciation": {"term": term, "reading": reading},
+    }
+
+
+@app.delete("/teacher/subjects/{subject_id}/pronunciations/{term}")
+def delete_subject_pronunciation(
+    subject_id: str, term: str, auth=Depends(require_teacher)
+):
+    get_owned_subject(subject_id, auth["user_id"])
+    deleted = pronunciation_query(
+        lambda: (
+            supabase_admin.table("subject_pronunciations")
+            .delete()
+            .eq("subject_id", subject_id)
+            .eq("term", term)
+            .execute()
+        ).data
+        or []
+    )
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Pelafalan tidak ditemukan")
+    return {"message": "Pelafalan dihapus", "term": term}
+
+
 @app.get("/teacher/subjects")
 def list_teacher_subjects(auth=Depends(require_teacher)):
     subjects_response = (
@@ -3148,12 +3302,14 @@ def list_teacher_subjects(auth=Depends(require_teacher)):
         .execute()
     ).data or []
     leftovers = subjects_with_leftovers([row["id"] for row in deleted])
+    pronunciations = pronunciations_by_subject(subject_ids)
     return {
         "subjects": [
             {
                 **subject,
                 "student_count": student_counts[subject["id"]],
                 "material_count": material_counts[subject["id"]],
+                "pronunciations": pronunciations[subject["id"]],
             }
             for subject in subjects
         ],
@@ -4375,6 +4531,13 @@ def delete_subject(subject_id: str, auth=Depends(require_teacher)):
         session_ids = [row["id"] for row in subject_sessions(subject_id)]
         delete_rows("attendance_records", "session_id", session_ids, ())
         delete_rows("attendance_sessions", "id", session_ids, ())
+        try:
+            supabase_admin.table("subject_pronunciations").delete().eq(
+                "subject_id", subject_id
+            ).execute()
+        except APIError as error:
+            if not pronunciation_missing_table(error):
+                raise
         materials = subject_material_rows(subject_id)
         material_ids = [row["id"] for row in materials]
         purge_materials(materials)
@@ -4811,6 +4974,7 @@ def list_student_subjects(auth=Depends(require_student)):
         )
         for row in materials_response.data or []:
             material_counts[row["subject_id"]] += 1
+    pronunciations = pronunciations_by_subject([subject["id"] for subject in subjects])
     return {
         "subjects": sorted(
             [
@@ -4820,6 +4984,7 @@ def list_student_subjects(auth=Depends(require_student)):
                     "teacher_name": teacher_names.get(subject["teacher_id"]),
                     "material_count": material_counts[subject["id"]],
                     "joined_at": joined_at[subject["id"]],
+                    "pronunciations": pronunciations[subject["id"]],
                 }
                 for subject in subjects
             ],

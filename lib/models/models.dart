@@ -4,10 +4,12 @@ library;
 
 import 'dart:convert';
 
+import '../services/pronunciation.dart';
 import '../services/time_format.dart';
 import 'material_file.dart';
 
 export 'material_file.dart' show ConversionState, MaterialConversion;
+export '../services/pronunciation.dart' show Pronunciation;
 
 enum GameType { quiz, trueFalse, shortAnswer, ordering }
 
@@ -435,6 +437,7 @@ class Subject {
     this.studentCount = 0,
     this.materialCount = 0,
     this.teacherName,
+    this.pronunciations = const [],
   });
 
   factory Subject.fromJson(Map<String, dynamic> json) => Subject(
@@ -444,6 +447,10 @@ class Subject {
     studentCount: _int(json['student_count']),
     materialCount: _int(json['material_count']),
     teacherName: json['teacher_name'] as String?,
+    pronunciations: [
+      for (final p in json['pronunciations'] as List? ?? const [])
+        Pronunciation.fromJson(p as Map<String, dynamic>),
+    ],
   );
 
   final String id;
@@ -458,6 +465,9 @@ class Subject {
   final int materialCount;
 
   final String? teacherName;
+
+  /// Pelafalan singkatan khusus kelas ini (di luar daftar bawaan).
+  final List<Pronunciation> pronunciations;
 }
 
 enum QuizStatus { unscheduled, upcoming, open, closed }

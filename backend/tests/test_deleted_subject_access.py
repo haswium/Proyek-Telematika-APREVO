@@ -62,6 +62,13 @@ TEACHER_CASES = [
         {"title": "Pertemuan 1", "close_preset": "15m"},
     ),
     ("GET", "/teacher/subjects/{subject}/attendance/summary", None),
+    ("GET", "/teacher/subjects/{subject}/pronunciations", None),
+    (
+        "PUT",
+        "/teacher/subjects/{subject}/pronunciations",
+        {"term": "BK", "reading": "be ka"},
+    ),
+    ("DELETE", "/teacher/subjects/{subject}/pronunciations/TIK", None),
     ("GET", "/teacher/subjects/{subject}/progress", None),
     ("GET", "/teacher/subjects/{subject}/insight", None),
     ("POST", "/teacher/subjects/{subject}/insight", {}),
@@ -135,6 +142,9 @@ def kelas(client, login, fake_db, monkeypatch):
     owner = main.app.dependency_overrides[main.get_current_user]
     add_quiz(fake_db, "pre", "pre", -1, 2, teacher_id)
     table_section(fake_db)
+    fake_db["subject_pronunciations"] = [
+        {"subject_id": subject["id"], "term": "TIK", "reading": "te i ka"}
+    ]
     fake_db["material_images"] = [
         {
             "id": "g1",

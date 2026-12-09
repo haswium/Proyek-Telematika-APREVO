@@ -9,6 +9,7 @@ import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
 import '../../widgets/search_box.dart';
+import '../../services/pronunciation.dart';
 import 'subject_detail_screen.dart';
 
 /// Beranda guru: kartu sambutan, tombol buat kelas, lalu kartu tiap kelas
@@ -313,7 +314,11 @@ class _SubjectCard extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            child: Text(s.name, style: AppType.titleLarge),
+            child: Text(
+              s.name,
+              semanticsLabel: readAloudLabel(s.name),
+              style: AppType.titleLarge,
+            ),
           ),
           const SizedBox(height: 10),
           CodeBox(code: s.accessCode),
@@ -334,7 +339,7 @@ class _SubjectCard extends StatelessWidget {
             // Tiap kartu punya tombol ini; sebut namanya supaya TalkBack
             // tidak membaca "Buka kelas" berulang tanpa konteks.
             child: Semantics(
-              label: 'Buka kelas ${s.name}',
+              label: pronounce('Buka kelas ${s.name}'),
               button: true,
               onTap: onOpen,
               excludeSemantics: true,

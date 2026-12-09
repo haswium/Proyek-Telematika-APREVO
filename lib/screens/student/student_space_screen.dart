@@ -8,6 +8,7 @@ import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/mascot.dart';
 import '../../widgets/playful.dart';
+import '../../services/pronunciation.dart';
 import 'play_game_screen.dart';
 import 'review_screen.dart';
 import 'section_reader_screen.dart';
@@ -119,6 +120,7 @@ class _JourneyBody extends StatelessWidget {
                 header: true,
                 child: Text(
                   _m.title,
+                  semanticsLabel: readAloudLabel(_m.title),
                   style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w700,

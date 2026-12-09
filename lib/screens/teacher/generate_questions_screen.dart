@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
+import '../../services/pronunciation.dart';
 import 'material_editor_screen.dart';
 import 'quiz_schedule_screen.dart';
 
@@ -197,7 +198,11 @@ class _GenerateQuestionsScreenState extends State<GenerateQuestionsScreen> {
     return [
       Semantics(
         header: true,
-        child: Text(material.title, style: AppType.headlineMedium),
+        child: Text(
+          material.title,
+          semanticsLabel: readAloudLabel(material.title),
+          style: AppType.headlineMedium,
+        ),
       ),
       const SizedBox(height: 6),
       Text(

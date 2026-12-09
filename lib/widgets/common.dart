@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
 import 'playful.dart';
+import '../services/pronunciation.dart';
 
 /// Rute layar daftar materi (siswa dan guru). Tombol "Selesai" di halaman
 /// terakhir materi kembali ke rute ini.
@@ -18,6 +19,8 @@ AppBar aprevoAppBar(
     actions: actions,
     title: Text(
       title,
+      // Judul layar sering memuat nama kelas atau judul materi.
+      semanticsLabel: readAloudLabel(title),
       style: AppType.titleLarge.copyWith(color: AppColors.white),
     ),
     // Sewarna dengan bagian atas latar, jadi menyatu dengan halaman.
@@ -144,14 +147,22 @@ class PrimaryButton extends StatelessWidget {
                 onPressed: onPressed,
                 focusNode: focusNode,
                 style: style,
-                child: Text(label, key: labelKey),
+                child: Text(
+                  label,
+                  key: labelKey,
+                  semanticsLabel: readAloudLabel(label),
+                ),
               )
             : FilledButton.icon(
                 onPressed: onPressed,
                 focusNode: focusNode,
                 style: style,
                 icon: Icon(icon),
-                label: Text(label, key: labelKey),
+                label: Text(
+                  label,
+                  key: labelKey,
+                  semanticsLabel: readAloudLabel(label),
+                ),
               ),
       ),
     );
@@ -219,8 +230,10 @@ class ListRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label =
-        semanticLabel ?? (subtitle == null ? title : '$title. $subtitle');
+    // Singkatan (nama kelas "IPS 7A", judul materi) dibaca sesuai kamus.
+    final label = pronounce(
+      semanticLabel ?? (subtitle == null ? title : '$title. $subtitle'),
+    );
 
     // Warna kotak ikon bergantian supaya daftar terasa ceria. Tetap sama
     // untuk judul yang sama.

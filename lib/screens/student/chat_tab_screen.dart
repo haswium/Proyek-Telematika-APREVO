@@ -17,6 +17,7 @@ import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/mascot.dart';
 import '../../widgets/playful.dart';
+import '../../services/pronunciation.dart';
 import 'material_picker_screen.dart';
 
 /// Rekaman dihentikan dan dikirim otomatis setelah selama ini.
@@ -266,9 +267,10 @@ class _MaterialButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = target;
     final subject = t.subjectName;
-    final label =
-        'Materi: ${t.materialTitle}'
-        '${subject == null ? '' : ', kelas $subject'}';
+    final label = pronounce(
+      'Materi: ${t.materialTitle}'
+      '${subject == null ? '' : ', kelas $subject'}',
+    );
     return Semantics(
       button: true,
       label: label,

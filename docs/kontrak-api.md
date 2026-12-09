@@ -119,10 +119,33 @@ Respons: `{"message", "subject": {id, name, access_code, teacher_id, created_at}
 ### GET `/teacher/subjects`
 
 Respons: `{"subjects": [{id, name, access_code, created_at, student_count,
-material_count}]}`.
+material_count, pronunciations}]}`. `pronunciations`: `[{term, reading}]`,
+pelafalan singkatan khusus kelas (lihat Pelafalan singkatan), kosong kalau
+migrasi 012 belum dijalankan.
 
 `GET /teacher/subjects` juga berisi `unfinished_deletions`: `[{id, name}]`, kelas
 yang penghapusannya berhenti di tengah.
+
+### Pelafalan singkatan
+
+Daftar bawaan ada di aplikasi (`lib/services/pronunciation.dart`). Guru
+menambah atau mengubah cara baca untuk kelasnya (tabel
+`subject_pronunciations`, migrasi `012_pelafalan.sql`). Hanya kata utuh yang
+ditulis persis sama yang diganti di label TalkBack; teks di layar tetap.
+
+- `GET /teacher/subjects/{subject_id}/pronunciations` →
+  `{"pronunciations": [{term, reading}]}`, urut menurut singkatan.
+- `PUT /teacher/subjects/{subject_id}/pronunciations` body
+  `{"term": "TIK", "reading": "te i ka"}` menambah atau mengubah (kunci:
+  `term`). `term`: 2-12 huruf/angka, diawali huruf besar, minimal dua huruf
+  besar (`PPKn` boleh, `Tika` tidak). `reading`: huruf, spasi, petik, strip,
+  maks. 60. Salah format → `422` dengan pesan bahasa Indonesia.
+- `DELETE /teacher/subjects/{subject_id}/pronunciations/{term}` → `404` kalau
+  tidak ada.
+
+Hanya guru pemilik (`404` untuk guru lain atau kelas terhapus, `403` siswa).
+Tanpa migrasi 012: `503` dengan pesan menjalankan migrasinya. Menghapus kelas
+ikut menghapus pelafalannya.
 
 ### GET `/teacher/subjects/{subject_id}/materials`
 
@@ -605,8 +628,10 @@ sudah dihapus guru.
 
 ### GET `/student/subjects`
 
-Respons: `{"subjects": [{id, name, teacher_name, material_count, joined_at}]}`.
-`material_count` hanya menghitung materi yang dipublikasikan.
+Respons: `{"subjects": [{id, name, teacher_name, material_count, joined_at,
+pronunciations}]}`. `material_count` hanya menghitung materi yang
+dipublikasikan. `pronunciations` sama seperti di daftar kelas guru, supaya
+aplikasi siswa membaca singkatan kelas itu dengan benar.
 
 ### GET `/student/subjects/{subject_id}/members`
 

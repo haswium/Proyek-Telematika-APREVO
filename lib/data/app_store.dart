@@ -16,6 +16,7 @@ import '../models/pasted_text.dart';
 import '../models/progress.dart';
 import '../services/announce.dart';
 import '../services/api_client.dart';
+import '../services/pronunciation.dart';
 import '../services/google_auth.dart';
 import '../services/settings.dart';
 import '../services/time_format.dart';
@@ -205,6 +206,7 @@ class AppStore extends ChangeNotifier {
 
   void signOut() {
     currentUser = null;
+    Pronunciations.clear();
     forgetOpenSubject();
     resetQuestionGeneration();
     if (online) Supabase.instance.client.auth.signOut();
@@ -430,10 +432,51 @@ class AppStore extends ChangeNotifier {
       for (final s in data['unfinished_deletions'] as List? ?? const [])
         Subject.fromJson(s as Map<String, dynamic>),
     ];
-    return [
+    return _withPronunciations([
       for (final s in data['subjects'] as List? ?? const [])
         Subject.fromJson(s as Map<String, dynamic>),
+    ]);
+  }
+
+  /// Kamus pelafalan tiap kelas dipasang supaya semua label TalkBack
+  /// memakainya.
+  List<Subject> _withPronunciations(List<Subject> subjects) {
+    for (final s in subjects) {
+      Pronunciations.setClass(s.id, s.pronunciations);
+    }
+    return subjects;
+  }
+
+  /// Pelafalan singkatan khusus kelas (guru pemilik).
+  Future<List<Pronunciation>> subjectPronunciations(String subjectId) async {
+    final data = await api.get('/teacher/subjects/$subjectId/pronunciations');
+    final list = [
+      for (final p in data['pronunciations'] as List? ?? const [])
+        Pronunciation.fromJson(p as Map<String, dynamic>),
     ];
+    Pronunciations.setClass(subjectId, list);
+    return list;
+  }
+
+  /// Menambah atau mengubah pelafalan [term]. Label yang terbuka dimuat
+  /// ulang supaya cara baca baru langsung dipakai.
+  Future<void> savePronunciation(
+    String subjectId,
+    String term,
+    String reading,
+  ) async {
+    await api.put('/teacher/subjects/$subjectId/pronunciations', {
+      'term': term.trim(),
+      'reading': reading.trim(),
+    });
+    notifyListeners();
+  }
+
+  Future<void> deletePronunciation(String subjectId, String term) async {
+    await api.delete(
+      '/teacher/subjects/$subjectId/pronunciations/${Uri.encodeComponent(term)}',
+    );
+    notifyListeners();
   }
 
   /// Kode aksesnya dibuat backend.
@@ -1084,10 +1127,10 @@ class AppStore extends ChangeNotifier {
 
   Future<List<Subject>> studentSubjects() async {
     final data = await api.get('/student/subjects');
-    return [
+    return _withPronunciations([
       for (final s in data['subjects'] as List? ?? const [])
         Subject.fromJson(s as Map<String, dynamic>),
-    ];
+    ]);
   }
 
   /// Siswa bergabung lewat kode akses. Huruf kecil, spasi, dan strip

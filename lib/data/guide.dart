@@ -156,6 +156,14 @@ const teacherGuide = [
           'bisa dikeluarkan.',
       _odiHappy,
     ),
+    GuidePage(
+      'Pelafalan singkatan',
+      'Buka Pengaturan kelas untuk mengatur cara TalkBack membaca singkatan, '
+          'misalnya TIK dibaca "te i ka". Ketik singkatan dan cara baca, tekan '
+          'Dengar contoh untuk mencoba, lalu Simpan pelafalan. Teks di layar '
+          'tidak berubah.',
+      GuideArt.icon(Icons.record_voice_over_outlined),
+    ),
   ]),
   GuideChapter('Baca materi', Icons.menu_book_outlined, [
     GuidePage(

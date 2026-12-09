@@ -8,6 +8,7 @@ import '../../widgets/load_view.dart';
 import '../../widgets/mascot.dart';
 import '../../widgets/playful.dart';
 import '../../widgets/search_box.dart';
+import '../../services/pronunciation.dart';
 import 'attendance_screen.dart';
 import 'classmates_screen.dart';
 import 'student_space_screen.dart';
@@ -71,6 +72,7 @@ class StudentSubjectScreen extends StatelessWidget {
                         header: true,
                         child: Text(
                           subject.name,
+                          semanticsLabel: readAloudLabel(subject.name),
                           style: const TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.w700,

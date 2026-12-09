@@ -11,6 +11,7 @@ import '../../widgets/nav_bar.dart';
 import '../../widgets/playful.dart';
 import '../guide_screen.dart';
 import '../profile_tab.dart';
+import '../../services/pronunciation.dart';
 import 'chat_tab_screen.dart';
 import 'join_screen.dart';
 
@@ -207,7 +208,11 @@ class _ProgressCard extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            child: Text(m.title, style: AppType.titleLarge),
+            child: Text(
+              m.title,
+              semanticsLabel: readAloudLabel(m.title),
+              style: AppType.titleLarge,
+            ),
           ),
           const SizedBox(height: 8),
           Text(

@@ -298,7 +298,8 @@ void main() {
     await _poll(tester);
     const message =
         'Soal Pre-test belum dibuat. AI gagal membuat soal. Coba lagi';
-    expect(_said(tester), [message]);
+    // Pengumuman membaca "AI" sesuai kamus pelafalan; teks layar tetap.
+    expect(_said(tester), [message.replaceFirst('AI', 'a i')]);
     expect(find.text(message), findsOneWidget);
     expect(store.questionDrafts('m1', TestKind.pre), isEmpty);
     expect(find.text('Periksa draf Pre-test'), findsNothing);
@@ -329,7 +330,7 @@ void main() {
 
     await _poll(tester);
     expect(_said(tester), [
-      '1 dari 15 soal draf Pre-test dibuat. AI gagal membuat soal. Coba lagi',
+      '1 dari 15 soal draf Pre-test dibuat. a i gagal membuat soal. Coba lagi',
     ]);
     expect(store.questionDrafts('m1', TestKind.pre).length, 1);
     expect(find.text('Periksa draf Pre-test'), findsOneWidget);

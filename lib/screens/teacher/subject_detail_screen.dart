@@ -11,6 +11,7 @@ import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
 import '../../widgets/reload_timer.dart';
 import '../../widgets/search_box.dart';
+import '../../services/pronunciation.dart';
 import 'attendance_screen.dart';
 import 'bank_screen.dart';
 import 'curriculum_material_screen.dart';
@@ -21,6 +22,7 @@ import 'new_material_screen.dart';
 import 'paste_material_screen.dart';
 import 'progress_screen.dart';
 import 'subject_members_screen.dart';
+import 'pronunciation_screen.dart';
 
 /// Status satu kuis untuk guru, misalnya "Pre-test: dibuka sampai ...".
 String quizSummary(LessonMaterial m, TestKind kind) {
@@ -147,6 +149,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                             header: true,
                             child: Text(
                               subject.name,
+                              semanticsLabel: readAloudLabel(subject.name),
                               style: const TextStyle(
                                 fontSize: 26,
                                 fontWeight: FontWeight.w700,
@@ -256,6 +259,17 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                         MaterialPageRoute(
                           builder: (_) =>
                               SubjectProgressScreen(subject: subject),
+                        ),
+                      ),
+                    ),
+                    ListRow(
+                      icon: Icons.record_voice_over_outlined,
+                      title: 'Pengaturan kelas',
+                      subtitle: 'Pelafalan singkatan untuk TalkBack',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => PronunciationScreen(subject: subject),
                         ),
                       ),
                     ),
@@ -392,7 +406,7 @@ class _DeleteSubjectDialogState extends State<_DeleteSubjectDialog> {
       title: Text('Hapus kelas ${widget.subject.name}?'),
       // Dibaca TalkBack saat dialog terbuka. Tanpa ini Android hanya
       // membaca "Peringatan" atau "Dialog".
-      semanticLabel: 'Hapus kelas ${widget.subject.name}?',
+      semanticLabel: pronounce('Hapus kelas ${widget.subject.name}?'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -475,7 +489,11 @@ class _MaterialCard extends StatelessWidget {
           const SizedBox(height: 10),
           Semantics(
             header: true,
-            child: Text(m.title, style: AppType.titleLarge),
+            child: Text(
+              m.title,
+              semanticsLabel: readAloudLabel(m.title),
+              style: AppType.titleLarge,
+            ),
           ),
           const SizedBox(height: 8),
           Text(quizSummary(m, TestKind.pre), style: AppType.bodyMedium),
@@ -489,7 +507,7 @@ class _MaterialCard extends StatelessWidget {
             // Tiap kartu punya tombol ini; sebut judulnya supaya TalkBack
             // tidak membaca "Kelola materi" berulang tanpa konteks.
             child: Semantics(
-              label: 'Kelola materi ${m.title}',
+              label: pronounce('Kelola materi ${m.title}'),
               button: true,
               onTap: onOpen,
               excludeSemantics: true,
@@ -522,7 +540,11 @@ class _MaterialCard extends StatelessWidget {
           const SizedBox(height: 10),
           Semantics(
             header: true,
-            child: Text(m.title, style: AppType.titleLarge),
+            child: Text(
+              m.title,
+              semanticsLabel: readAloudLabel(m.title),
+              style: AppType.titleLarge,
+            ),
           ),
           const SizedBox(height: 8),
           Text(conversion.message, style: AppType.bodyMedium),
@@ -530,7 +552,7 @@ class _MaterialCard extends StatelessWidget {
             const SizedBox(height: 12),
             Semantics(
               container: true,
-              label: 'Hapus materi ${m.title} yang gagal diproses',
+              label: pronounce('Hapus materi ${m.title} yang gagal diproses'),
               button: true,
               onTap: onDeleteFailed,
               excludeSemantics: true,

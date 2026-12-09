@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
+import '../../services/pronunciation.dart';
 
 /// Seberapa sering progres deskripsi diperiksa selama proses berjalan.
 const Duration kDescribePollInterval = Duration(seconds: 3);
@@ -262,6 +263,7 @@ class _MaterialImagesScreenState extends State<MaterialImagesScreen> {
                   header: true,
                   child: Text(
                     widget.materialTitle,
+                    semanticsLabel: readAloudLabel(widget.materialTitle),
                     style: AppType.headlineMedium,
                   ),
                 ),
@@ -605,7 +607,7 @@ class HiddenImagesWarning extends StatelessWidget {
           // Bisa ada beberapa kartu di satu layar; sebut judulnya supaya
           // TalkBack tidak membaca tombol yang sama berulang.
           Semantics(
-            label: 'Lengkapi gambar materi ${material.title}',
+            label: pronounce('Lengkapi gambar materi ${material.title}'),
             button: true,
             excludeSemantics: true,
             onTap: () => _open(context),

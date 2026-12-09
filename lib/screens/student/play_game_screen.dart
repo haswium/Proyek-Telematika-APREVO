@@ -5,7 +5,7 @@ import 'package:flutter/semantics.dart';
 
 import '../../data/app_store.dart';
 import '../../models/models.dart';
-import '../../services/math_speech.dart';
+import '../../services/pronunciation.dart';
 import '../../services/api_client.dart';
 import '../../services/a11y_focus.dart';
 import '../../services/announce.dart';
@@ -408,13 +408,13 @@ class _QuizRunnerState extends State<_QuizRunner> {
     switch (_type) {
       case GameType.quiz:
         return 'Pilihan ${_letter(_picked!)}, '
-            '${mathSpeech(_choices[_picked!].text)}';
+            '${readAloud(_choices[_picked!].text)}';
       case GameType.trueFalse:
         return _choices[_picked!].text;
       case GameType.shortAnswer:
-        return mathSpeech(_answer.text.trim());
+        return readAloud(_answer.text.trim());
       case GameType.ordering:
-        return _order.map((c) => mathSpeech(c.text)).join(', lalu ');
+        return _order.map((c) => readAloud(c.text)).join(', lalu ');
     }
   }
 
@@ -483,7 +483,7 @@ class _QuizRunnerState extends State<_QuizRunner> {
       final item = _order.removeAt(from);
       _order.insert(to, item);
     });
-    announce('${mathSpeech(_order[to].text)} pindah ke urutan ${to + 1}.');
+    announce('${readAloud(_order[to].text)} pindah ke urutan ${to + 1}.');
   }
 
   // `container: true` supaya tiap bagian menjadi node sendiri; sortKey
@@ -523,7 +523,7 @@ class _QuizRunnerState extends State<_QuizRunner> {
               child: Text(
                 _q.prompt,
                 key: _promptKey,
-                semanticsLabel: mathLabel(_q.prompt),
+                semanticsLabel: readAloudLabel(_q.prompt),
                 style: AppType.headlineMedium,
               ),
             ),
@@ -588,6 +588,7 @@ class _QuizRunnerState extends State<_QuizRunner> {
           header: true,
           child: Text(
             _summary.title,
+            semanticsLabel: readAloudLabel(_summary.title),
             key: _summaryKey,
             style: AppType.headlineMedium,
           ),
@@ -761,7 +762,7 @@ class _QuizRunnerState extends State<_QuizRunner> {
                   badge: _letter(i),
                   label: _choices[i].text,
                   semanticLabel:
-                      'Pilihan ${_letter(i)}, ${mathSpeech(_choices[i].text)}',
+                      'Pilihan ${_letter(i)}, ${readAloud(_choices[i].text)}',
                   selected: _picked == i,
                   onTap: locked ? null : () => setState(() => _picked = i),
                 ),
@@ -927,7 +928,7 @@ class _OrderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final spoken = mathSpeech(label);
+    final spoken = readAloud(label);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: AppCard(

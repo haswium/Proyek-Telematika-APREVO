@@ -8,7 +8,7 @@ import '../../models/models.dart';
 import '../../services/a11y_focus.dart';
 import '../../services/announce.dart';
 import '../../services/api_client.dart';
-import '../../services/math_speech.dart';
+import '../../services/pronunciation.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/choice_row.dart';
 import '../../widgets/common.dart';
@@ -499,7 +499,7 @@ class _CpCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             cp.description,
-            semanticsLabel: mathLabel(cp.description),
+            semanticsLabel: readAloudLabel(cp.description),
             style: AppType.bodyMedium,
           ),
           if (note != null) ...[

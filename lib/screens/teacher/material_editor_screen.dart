@@ -9,6 +9,7 @@ import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
 import '../student/section_reader_screen.dart';
+import '../../services/pronunciation.dart';
 import 'generate_questions_screen.dart';
 import 'material_images_screen.dart';
 import 'material_tables_screen.dart';
@@ -319,6 +320,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                 header: true,
                 child: Text(
                   m.title,
+                  semanticsLabel: readAloudLabel(m.title),
                   style: const TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,

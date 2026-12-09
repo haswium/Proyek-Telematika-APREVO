@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../services/pronunciation.dart';
 
 /// Satu pilihan dari beberapa (seperti tombol radio), dengan label utuh.
 ///
@@ -30,8 +31,9 @@ class ChoiceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label =
-        semanticLabel ?? (subtitle == null ? title : '$title. $subtitle');
+    final label = pronounce(
+      semanticLabel ?? (subtitle == null ? title : '$title. $subtitle'),
+    );
     return Semantics(
       container: true,
       inMutuallyExclusiveGroup: true,

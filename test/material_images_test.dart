@@ -97,7 +97,7 @@ void main() {
     await tapAndPump(tester, find.text('Buat deskripsi gambar dengan AI'));
     await tester.pumpAndSettle();
     expect(_said(tester), [
-      'AI mulai membuat deskripsi 3 gambar, satu per satu. Hasilnya '
+      'a i mulai membuat deskripsi 3 gambar, satu per satu. Hasilnya '
           'diumumkan saat selesai atau saat ada yang gagal.',
     ]);
     expect(find.text('Sedang membuat deskripsi...'), findsOneWidget);

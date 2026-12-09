@@ -181,7 +181,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ChatTabScreen), findsOneWidget);
     expect(
-      find.bySemanticsLabel('Materi: Pesan Rahasia, kelas TIK B'),
+      find.bySemanticsLabel('Materi: Pesan Rahasia, kelas te i ka B'),
       findsOneWidget,
     );
   });
@@ -212,7 +212,7 @@ void main() {
 
     await openTab('Tanya AI');
     expect(
-      find.bySemanticsLabel('Materi: Pesan Rahasia, kelas TIK B'),
+      find.bySemanticsLabel('Materi: Pesan Rahasia, kelas te i ka B'),
       findsOneWidget,
     );
 
@@ -222,7 +222,7 @@ void main() {
     Settings.setLastMaterial(_email, 'm3');
     await openTab('Tanya AI');
     expect(
-      find.bySemanticsLabel('Materi: Tumbuhan, kelas IPA'),
+      find.bySemanticsLabel('Materi: Tumbuhan, kelas ipa'),
       findsOneWidget,
     );
     expect(log.said.sublist(log.said.length - 2), [
@@ -240,13 +240,13 @@ void main() {
     // Setelah siswa memilih sendiri, materi pilihannya tetap dipakai.
     await tester.tap(find.text('Ganti'));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Algoritma, kelas TIK B'));
+    await tester.tap(find.bySemanticsLabel('Algoritma, kelas te i ka B'));
     await tester.pumpAndSettle();
     await openTab('Belajar');
     Settings.setLastMaterial(_email, 'm1');
     await openTab('Tanya AI');
     expect(
-      find.bySemanticsLabel('Materi: Algoritma, kelas TIK B'),
+      find.bySemanticsLabel('Materi: Algoritma, kelas te i ka B'),
       findsOneWidget,
     );
     handle.dispose();
@@ -284,7 +284,7 @@ void main() {
     expect(find.text('Kelas IPA'), findsOneWidget);
     // Materi draf tidak ditawarkan.
     expect(find.text('Draf rahasia'), findsNothing);
-    expect(find.bySemanticsLabel('Tumbuhan, kelas IPA'), findsOneWidget);
+    expect(find.bySemanticsLabel('Tumbuhan, kelas ipa'), findsOneWidget);
 
     // Cari: jumlah hasil diumumkan lewat status pencarian.
     await tester.enterText(find.byType(TextField), 'algo');
@@ -293,18 +293,18 @@ void main() {
     expect(find.text('Pesan Rahasia'), findsNothing);
     expect(find.text('1 materi ditemukan'), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Algoritma, kelas TIK B'));
+    await tester.tap(find.bySemanticsLabel('Algoritma, kelas te i ka B'));
     await tester.pumpAndSettle();
     expect(log.said.sublist(log.said.length - 2), [
       'Bertanya tentang materi Algoritma',
       'Belum ada percakapan',
     ]);
     expect(log.said, isNot(contains('Memuat percakapan.')));
-    final label = find.bySemanticsLabel('Materi: Algoritma, kelas TIK B');
+    final label = find.bySemanticsLabel('Materi: Algoritma, kelas te i ka B');
     expect(
       tester.getSemantics(label),
       isSemantics(
-        label: 'Materi: Algoritma, kelas TIK B',
+        label: 'Materi: Algoritma, kelas te i ka B',
         isButton: true,
         onTapHint: 'ganti materi',
       ),
@@ -345,7 +345,7 @@ void main() {
     await _openTab(tester);
 
     expect(
-      find.bySemanticsLabel('Materi: Pesan Rahasia, kelas TIK B'),
+      find.bySemanticsLabel('Materi: Pesan Rahasia, kelas te i ka B'),
       findsOneWidget,
     );
     expect(find.bySemanticsLabel('Kamu: Apa itu sandi?'), findsOneWidget);
@@ -366,10 +366,10 @@ void main() {
     await tester.tap(find.text('Ganti'));
     await tester.pumpAndSettle();
     expect(
-      find.bySemanticsLabel('Pesan Rahasia, kelas TIK B, sedang dipilih'),
+      find.bySemanticsLabel('Pesan Rahasia, kelas te i ka B, sedang dipilih'),
       findsOneWidget,
     );
-    await tester.tap(find.bySemanticsLabel('Tumbuhan, kelas IPA'));
+    await tester.tap(find.bySemanticsLabel('Tumbuhan, kelas ipa'));
     await tester.pumpAndSettle();
     // Materi dulu, lalu jumlah percakapannya; tanpa "Memuat percakapan".
     final said = log.said.join(' | ');
@@ -632,7 +632,7 @@ void main() {
       kStudentChatTab,
     );
     expect(
-      find.bySemanticsLabel('Materi: Algoritma, kelas TIK B'),
+      find.bySemanticsLabel('Materi: Algoritma, kelas te i ka B'),
       findsOneWidget,
     );
     expect(log.said, contains('Bertanya tentang materi Algoritma'));

@@ -619,6 +619,25 @@ Siapkan materi tempel teks dan kuis berisi rumus, misalnya halaman
 | 35.7 | Lihat ulang jawaban dan pembahasan (setelah tenggat) | Pembahasan: "3 pangkat dua tambah 4 pangkat dua sama dengan 9 tambah 16 sama dengan 25", tanpa simbol yang dibaca sebagai tanda baca | | |
 | 35.8 | Guru: unggah foto rumus dan buat soal matematika dengan AI | Rumus tetap ada di teks halaman dengan simbol (x², 1/2, √). Kunci soal hitungan benar, pembahasan menunjukkan langkah hitung | | |
 
+## 35a. Pelafalan singkatan
+
+Siapkan kelas bernama "TIK B" dengan materi berjudul "Pengenalan IPA dan IPS",
+dan paragraf "Tika belajar PPKn di SMP. File PDF ada di sini."
+
+| No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
+|---|---|---|---|---|
+| 35a.1 | Siswa: daftar kelas | Di layar "TIK B". TalkBack: "Kelas te i ka B" | | |
+| 35a.2 | Judul materi dan judul layar | "Pengenalan ipa dan i pe es" | | |
+| 35a.3 | Paragraf | "Tika belajar pe pe ka en di es em pe. File pe de ef ada di sini." Kata "Tika" dibaca biasa | | |
+| 35a.4 | Soal dan jawaban Odi yang memuat singkatan | Singkatan dibaca sesuai kamus, simbol matematika tetap dibaca sebagai kata | | |
+| 35a.5 | Guru: halaman kelas, ketuk dua kali "Pengaturan kelas" | Judul "Pelafalan singkatan", penjelasan, lalu kolom "Singkatan" dan "Cara baca" | | |
+| 35a.6 | Isi BK dan "be ka", ketuk dua kali "Dengar contoh" | Terdengar "Singkatan B K dibaca: be ka". Tidak ada suara kalau TalkBack mati | | |
+| 35a.7 | Ketuk dua kali "Simpan pelafalan" | Fokus pindah ke "Pelafalan B K disimpan: dibaca be ka." Baris baru "Singkatan B K, dibaca be ka" | | |
+| 35a.8 | Isi singkatan "Tika" lalu simpan | Pesan error dibacakan: harus punya paling sedikit dua huruf besar | | |
+| 35a.9 | Buka "Daftar bawaan", ketuk dua kali "Ubah I P S" | Terdengar "Mengubah I P S...". Fokus pindah ke kolom Cara baca yang berisi "i pe es" | | |
+| 35a.10 | Ketuk dua kali "Hapus B K" | Fokus pindah ke "Pelafalan B K dihapus." | | |
+| 35a.11 | Siswa kelas itu membuka ulang daftar kelas | Singkatan khusus kelas (BK) dibaca sesuai pengaturan guru | | |
+
 ## 36. Materi dari kurikulum (guru)
 
 Siapkan akun guru dengan satu kelas, dan pastikan migrasi

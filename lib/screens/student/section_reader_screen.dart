@@ -4,7 +4,7 @@ import 'package:flutter/semantics.dart';
 import '../../data/app_store.dart';
 import '../../data/chat_tab.dart';
 import '../../models/models.dart';
-import '../../services/math_speech.dart';
+import '../../services/pronunciation.dart';
 import '../../services/a11y_focus.dart';
 import '../../services/announce.dart';
 import '../../services/api_client.dart';
@@ -459,7 +459,7 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
 
   void _announce() {
     if (!mounted) return;
-    announce(mathSpeech(_position));
+    announce(readAloud(_position));
   }
 
   void _go(int delta) {
@@ -518,7 +518,7 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
                     header: true,
                     child: Text(
                       _position,
-                      semanticsLabel: mathLabel(_position),
+                      semanticsLabel: readAloudLabel(_position),
                       style: AppType.headlineMedium,
                     ),
                   ),
@@ -657,7 +657,7 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
                 i,
                 items.length,
                 items[i].marker,
-                mathSpeech(items[i].text),
+                readAloud(items[i].text),
               ),
               excludeSemantics: true,
               child: _marked(
@@ -703,7 +703,7 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
             _isHit(line),
             Text(
               table.summary,
-              semanticsLabel: mathLabel(table.summary),
+              semanticsLabel: readAloudLabel(table.summary),
               style: AppType.titleMedium,
             ),
           ),
@@ -716,7 +716,7 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
           Semantics(
             key: _isHit(line, i) ? _hitKey : null,
             container: true,
-            label: mathSpeech(table.rowLabel(i)),
+            label: readAloud(table.rowLabel(i)),
             excludeSemantics: true,
             child: _tableRow(
               table.rows[i],
@@ -777,7 +777,7 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
               Expanded(
                 child: Text(
                   text,
-                  semanticsLabel: mathLabel(text),
+                  semanticsLabel: readAloudLabel(text),
                   style: AppType.bodyLarge,
                 ),
               ),
@@ -795,7 +795,7 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
           hit,
           Text(
             line.substring(_subheadingPrefix.length).trim(),
-            semanticsLabel: mathLabel(
+            semanticsLabel: readAloudLabel(
               line.substring(_subheadingPrefix.length).trim(),
             ),
             style: AppType.titleLarge,
@@ -808,7 +808,11 @@ class _SectionReaderScreenState extends State<SectionReaderScreen> {
       container: true,
       child: _marked(
         hit,
-        Text(line, semanticsLabel: mathLabel(line), style: AppType.bodyLarge),
+        Text(
+          line,
+          semanticsLabel: readAloudLabel(line),
+          style: AppType.bodyLarge,
+        ),
       ),
     );
   }

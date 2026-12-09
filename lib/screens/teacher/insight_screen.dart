@@ -9,7 +9,7 @@ import '../../models/progress.dart';
 import '../../services/a11y_focus.dart';
 import '../../services/announce.dart';
 import '../../services/api_client.dart';
-import '../../services/math_speech.dart';
+import '../../services/pronunciation.dart';
 import '../../services/time_format.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -204,7 +204,7 @@ class _InsightScreenState extends State<InsightScreen> {
       Semantics(
         key: _summaryKey,
         container: true,
-        label: '${mathSpeech(insight.summary)} $when'.trim(),
+        label: '${readAloud(insight.summary)} $when'.trim(),
         excludeSemantics: true,
         child: AppCard(
           child: Column(
@@ -271,7 +271,7 @@ class _Item extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = [?title, body, if (detail.isNotEmpty) detail]
-        .map((part) => mathSpeech(part).trim())
+        .map((part) => readAloud(part).trim())
         .map((part) => RegExp(r'[.?!]$').hasMatch(part) ? part : '$part.')
         .join(' ');
     return Padding(

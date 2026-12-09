@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
+import '../../services/pronunciation.dart';
 
 /// Rata-rata satu tes dalam kalimat, misalnya "rata-rata 75, 3 siswa
 /// mengumpulkan".
@@ -48,7 +49,11 @@ class MaterialResultCard extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            child: Text(material.title, style: AppType.titleLarge),
+            child: Text(
+              material.title,
+              semanticsLabel: readAloudLabel(material.title),
+              style: AppType.titleLarge,
+            ),
           ),
           const SizedBox(height: 10),
           Row(
@@ -84,7 +89,9 @@ class MaterialResultCard extends StatelessWidget {
             const SizedBox(height: 12),
             Bouncy(
               child: Semantics(
-                label: 'Lihat hasil per siswa untuk ${material.title}',
+                label: pronounce(
+                  'Lihat hasil per siswa untuk ${material.title}',
+                ),
                 button: true,
                 onTap: onOpen,
                 excludeSemantics: true,

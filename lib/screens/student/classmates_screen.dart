@@ -8,6 +8,7 @@ import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
 import '../../widgets/search_box.dart';
+import '../../services/pronunciation.dart';
 
 /// Siswa melihat nama guru dan teman sekelasnya. Tiap baris satu fokus TalkBack.
 class ClassmatesScreen extends StatefulWidget {
@@ -55,6 +56,7 @@ class _ClassmatesScreenState extends State<ClassmatesScreen> {
                     header: true,
                     child: Text(
                       widget.subject.name,
+                      semanticsLabel: readAloudLabel(widget.subject.name),
                       style: AppType.headlineMedium,
                     ),
                   ),

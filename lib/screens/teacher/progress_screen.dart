@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
+import '../../services/pronunciation.dart';
 import 'insight_screen.dart';
 import 'student_progress_screen.dart';
 
@@ -242,7 +243,7 @@ class _ScoreTable extends StatelessWidget {
           for (final row in material.rows)
             Semantics(
               key: ValueKey('${material.id}-${row.studentId}'),
-              label: row.labelFor(material.title),
+              label: pronounce(row.labelFor(material.title)),
               button: true,
               onTap: () => onOpen(row),
               excludeSemantics: true,

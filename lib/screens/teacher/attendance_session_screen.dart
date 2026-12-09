@@ -10,6 +10,7 @@ import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
 import '../../widgets/reload_timer.dart';
+import '../../services/pronunciation.dart';
 
 /// Satu sesi presensi untuk guru: rekap sesi, status tiap siswa yang bisa
 /// diubah, tombol tutup sekarang, dan hapus sesi.
@@ -145,6 +146,7 @@ class _AttendanceSessionScreenState extends State<AttendanceSessionScreen> {
                     header: true,
                     child: Text(
                       session.title,
+                      semanticsLabel: readAloudLabel(session.title),
                       style: AppType.headlineMedium.copyWith(
                         color: AppColors.white,
                       ),

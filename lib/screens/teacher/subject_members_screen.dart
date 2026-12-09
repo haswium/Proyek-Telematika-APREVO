@@ -9,6 +9,7 @@ import '../../widgets/common.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
 import '../../widgets/search_box.dart';
+import '../../services/pronunciation.dart';
 
 /// Guru melihat siswa di kelasnya dan bisa mengeluarkan siswa. Tiap baris satu
 /// fokus TalkBack, lalu tombol "Keluarkan" sebagai fokus sendiri.
@@ -86,6 +87,7 @@ class _SubjectMembersScreenState extends State<SubjectMembersScreen> {
                     header: true,
                     child: Text(
                       widget.subject.name,
+                      semanticsLabel: readAloudLabel(widget.subject.name),
                       style: AppType.headlineMedium,
                     ),
                   ),
