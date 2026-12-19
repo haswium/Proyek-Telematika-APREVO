@@ -58,21 +58,25 @@ Periksa sambil mengerjakan layar-layar di bawah. Isi sekali di akhir.
 | U4 | Ukuran tombol | Semua tombol mudah diketuk dengan satu jari, tidak perlu presisi | | |
 | U5 | Pesan error dan umpan balik | Dibacakan **satu kali** saja, tidak dobel | | |
 | U6 | Pesan error yang sama muncul dua kali berturut-turut | Tetap dibacakan pada kali kedua | | |
-| U7 | Setelan > Aksesibilitas > Hapus animasi, lalu buka aplikasi | Odi, logo, dan putaran loading berhenti bergerak | | |
+| U7 | Setelan > Aksesibilitas > Hapus animasi, lalu buka aplikasi | Odi, logo, dan putaran loading berhenti bergerak. Di layar sambutan Odi tampil diam dengan tentakel terangkat, tanpa pantulan | | |
 
 ## 1. Layar pembuka (splash)
 
 | No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
 |---|---|---|---|---|
-| 1.1 | Buka aplikasi | "APREVO, judul", lalu "Belajar lebih mudah, satu suara" | | |
+| 1.1 | Buka aplikasi | "APREVO, judul", lalu "Into knowledge, endlessly accessible". Logo tidak dibacakan | | |
 | 1.2 | Tunggu sekitar 2 detik | Pindah sendiri ke layar sambutan | | |
+| 1.3 | Lihat layar (penguji yang melihat) | Latar gradasi ungu tua ke ungu dengan bukit ungu muda di bawah. Tidak ada gelembung atau lingkaran berdenyut | | |
 
 ## 2. Layar sambutan
 
 | No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
 |---|---|---|---|---|
-| 2.1 | Geser kanan dari awal sampai akhir | Urutan: "APREVO, judul", "Belajar lebih mudah, satu suara", kalimat penjelasan, "Masuk, tombol", "Daftar, tombol" | | |
+| 2.1 | Geser kanan dari awal sampai akhir | Urutan: "APREVO, judul", "Into knowledge, endlessly accessible", "Hai, aku Odi! APREVO adalah media belajar interaktif...", "Masuk, tombol", "Daftar, tombol" | | |
 | 2.2 | Fokus ke "Daftar", ketuk dua kali | Layar Daftar terbuka | | |
+| 2.3 | Jelajah dengan sentuhan di tengah layar (Odi) dan di latar | Odi, logo, dan latar tidak dibacakan (hiasan) | | |
+| 2.4 | Lihat layar (penguji yang melihat) | Odi besar di tengah, muncul dengan pantulan kecil lalu melambai pelan. Hanya ungu tua, ungu muda, putih, kuning | | |
+| 2.5 | Layar Masuk, Daftar, dan Pilih peran | Latar sama dengan layar sambutan, tanpa lengkung di pojok | | |
 
 ## 3. Layar Daftar
 
@@ -98,7 +102,7 @@ Periksa sambil mengerjakan layar-layar di bawah. Isi sekali di akhir.
 | 4.2 | Kata "atau" di antara tombol | Tidak difokus | | |
 | 4.3 | Ketuk dua kali "Masuk" dengan kolom kosong | "Email belum benar..." dibacakan satu kali | | |
 | 4.4 | Isi email benar dan password salah, ketuk "Masuk" | "Email atau password salah." | | |
-| 4.5 | Masuk dengan akun **siswa** | Pindah ke layar sambutan siswa (pertama kali) atau layar Kelas | | |
+| 4.5 | Masuk dengan akun **siswa** | Pindah ke layar Kelas; pertama kali di HP ini langsung disambut tur Odi (bagian 5) | | |
 | 4.6 | Ketuk dua kali "Masuk dengan Google" | "Membuka halaman login Google", lalu browser terbuka. **Wajib dicek di HP** | | |
 | 4.7 | Tutup browser tanpa memilih akun | Kembali ke aplikasi, sekitar 5 detik kemudian "Login Google dibatalkan" | | |
 | 4.8 | Pilih akun Google yang sudah punya peran | Aplikasi terbuka lagi, "Berhasil masuk", lalu beranda sesuai perannya | | |
@@ -107,13 +111,30 @@ Periksa sambil mengerjakan layar-layar di bawah. Isi sekali di akhir.
 | 4.11 | Ketuk dua kali "Guru", lalu buat kelas | Masuk ke beranda guru, dan kelas berhasil dibuat | | |
 | 4.12 | Keluar, lalu masuk lagi dengan akun Google yang sama | Layar "Pilih peran" tidak muncul lagi, peran tetap sama | | |
 
-## 5. Sambutan siswa (hanya muncul pertama kali)
+## 5. Tur Odi (pertama kali masuk, siswa dan guru)
+
+Pakai akun yang belum pernah masuk di HP ini, atau hapus data aplikasi.
+Uji sekali sebagai siswa dan sekali sebagai guru.
 
 | No | Langkah | Yang seharusnya terdengar / terjadi | Hasil | Catatan |
 |---|---|---|---|---|
-| 5.1 | Geser kanan dari awal | "Siap untuk belajar?, judul", kalimat penjelasan, lalu tiga poin. Ikon centang dan ikon headphone tidak difokus | | |
-| 5.2 | Geser kanan sampai habis | Tidak ada tombol "Dengarkan". Aplikasi tidak bersuara sendiri | | |
-| 5.3 | Ketuk dua kali "Mulai Belajar" | Pindah ke layar Kelas (tab Belajar) | | |
+| 5.1 | Masuk, tunggu beranda tampil | Fokus TalkBack langsung di ucapan Odi: "Odi, langkah 1 dari 7: Kenalan dengan Odi. Hai, aku Odi! ..." dibacakan utuh, tidak terpotong judul beranda | | |
+| 5.2 | Diam setelah ucapan selesai dibacakan | Fokus pindah sendiri ke "Lanjut, tombol" | | |
+| 5.3 | Ulangi 5.1, tapi segera geser kanan saat Odi bicara | Fokus tidak direbut kembali ke Lanjut | | |
+| 5.4 | Geser kanan dari ucapan Odi sampai habis | Urutan: ucapan Odi, "Lanjut", "Kembali" (redup di langkah 1), "Lewati panduan". Isi beranda dan menu bawah tidak bisa difokus selama tur | | |
+| 5.5 | Ketuk dua kali Lanjut | Fokus pindah ke ucapan langkah 2 dan dibacakan. Siswa: "Gabung ke kelas"; guru: "Buat kelas" | | |
+| 5.6 | Lihat layar di langkah 2 (penguji yang melihat) | Kolom Kode kelas (siswa) atau tombol Buat Kelas (guru) disorot cincin kuning, sisa layar digelapkan ungu tua | | |
+| 5.7 | Langkah tab (Belajar, Tanya AI, Progres, Hasil, Profil) | Tab yang dijelaskan di menu bawah disorot; balon Odi pindah ke atas layar supaya tidak menutupi sorotan | | |
+| 5.8 | Ketuk dua kali Kembali | Kembali ke langkah sebelumnya, ucapannya dibacakan | | |
+| 5.9 | Geser kiri/kanan dua jari atau gestur geser biasa di layar | Tidak ada gestur geser untuk pindah langkah; hanya tombol | | |
+| 5.10 | Sampai langkah terakhir | Tombol "Selesai" menggantikan Lanjut. Setelah diketuk: "Panduan Odi selesai. Bisa diputar ulang dari Profil." | | |
+| 5.11 | Ulangi, ketuk "Lewati panduan" di tengah | Tur tertutup, "Panduan Odi dilewati. Bisa diputar ulang dari Profil." | | |
+| 5.12 | Saat tur terbuka, tekan tombol kembali Android | Tur tertutup seperti Lewati panduan, aplikasi tidak keluar | | |
+| 5.13 | Keluar lalu masuk lagi dengan akun yang sama | Tur tidak muncul lagi | | |
+| 5.14 | Profil > "Putar ulang panduan Odi" | Pindah ke tab pertama, tur mulai dari langkah 1 | | |
+| 5.15 | Siswa tanpa kelas: tab Belajar setelah tur | "Odi: Belum ada kelas. Minta kode ke gurumu, lalu ketik di kolom Kode kelas di atas." Gambar Odi tidak dibacakan | | |
+| 5.16 | Guru tanpa kelas: tab Kelas | "Odi: Belum ada kelas. Tekan Buat Kelas di atas, lalu bagikan kodenya ke siswa." | | |
+| 5.17 | Tidak ada suara selain TalkBack | Aplikasi tidak membacakan apa pun sendiri; dengan TalkBack mati tur tetap bisa dipakai lewat tombol | | |
 
 ## 6. Layar Kelas (tab Belajar siswa)
 
@@ -489,7 +510,7 @@ dibacakan dua kali.
 | 29.12 | Jam: dialog jam | Dua kolom ketik, Jam dan Menit | | |
 | 29.13 | Pilih Atur sendiri di waktu tutup setelah tadi memilih 30 menit | Terdengar "Kartu waktu tutup muncul di bawah pilihan" | | |
 | 29.14 | Guru: Gambar dan deskripsi, nyalakan saklar Dekoratif | Terdengar bahwa kolom deskripsi disembunyikan | | |
-| 29.15 | Layar sambutan, Pilih peran, dan onboarding siswa | Judul layar dibacakan saat layar terbuka | | |
+| 29.15 | Layar sambutan dan Pilih peran | Judul layar dibacakan saat layar terbuka | | |
 | 29.16 | Pratinjau tempel teks (bagian 30): ketuk dua kali satu halaman | Terdengar "[judul] dibuka". Label berubah menjadi "..., terbuka". Geser kanan membaca paragraf pertama halaman itu | | |
 
 ## 30. Materi dari tempel teks (guru)
@@ -517,8 +538,8 @@ Siapkan teks dari Word atau situs dengan beberapa judul bagian tanpa tanda `#`.
 | 31.2b | Tekan Periksa Jawaban | Ketukan pelan dua nada, lebih pelan dari bunyi benar/salah. "Sedang memeriksa jawaban" tetap dibacakan utuh | | |
 | 31.3 | Profil siswa dan Profil guru | Ada saklar "Efek bunyi", aktif. Keterangannya menyebut bunyi menjawab soal (siswa) dan membalik halaman panduan | | |
 | 31.4 | Matikan saklar, jawab soal | Tidak ada bunyi (termasuk ketukan memeriksa), pengumuman memeriksa dan kartu tetap dibacakan | | |
-| 31.5 | Masuk pertama kali di HP ini | Dialog "Mau membaca panduan dulu?" dibacakan setelah beranda tampil | | |
-| 31.6 | Keluar lalu masuk lagi dengan akun yang sama | Panduan tidak ditawarkan lagi. Tetap bisa dibuka dari Profil > Panduan | | |
+| 31.5 | Masuk pertama kali di HP ini | Tur Odi diputar (bagian 5), tidak ada dialog tawaran panduan | | |
+| 31.6 | Keluar lalu masuk lagi dengan akun yang sama | Tur tidak muncul lagi. Buku panduan tetap bisa dibuka dari Profil > Panduan | | |
 
 ## 32. Unggah materi semua format (guru)
 

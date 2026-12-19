@@ -18,6 +18,11 @@ void moveScreenReaderFocus(GlobalKey key) {
   });
 }
 
+/// Waktu kira-kira TalkBack membacakan [text]. Dipakai sebelum memindahkan
+/// fokus ke tombol berikutnya, karena pindah fokus memotong pembacaan.
+Duration screenReaderReadingTime(String text) =>
+    Duration(milliseconds: (600 + 60 * text.length).clamp(1200, 8000).toInt());
+
 /// Memberi tahu saat pengguna sendiri memindahkan fokus screen reader
 /// (geser TalkBack, sentuh layar, atau NVDA), supaya perpindahan fokus
 /// otomatis yang sedang menunggu bisa dibatalkan: aplikasi tidak merebut

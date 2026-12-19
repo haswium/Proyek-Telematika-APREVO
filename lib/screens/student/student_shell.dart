@@ -9,7 +9,7 @@ import '../../widgets/load_view.dart';
 import '../../widgets/mascot.dart';
 import '../../widgets/nav_bar.dart';
 import '../../widgets/playful.dart';
-import '../guide_screen.dart';
+import '../../widgets/odi_tour.dart';
 import '../profile_tab.dart';
 import '../../services/pronunciation.dart';
 import 'chat_tab_screen.dart';
@@ -67,28 +67,19 @@ class _StudentShellState extends State<StudentShell> {
   void initState() {
     super.initState();
     chatTab.addListener(_onChatRequest);
-    // Tawarkan panduan saat pertama kali sampai di beranda, setelah transisi
-    // layar selesai supaya judul dialog yang dibacakan TalkBack.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final route = ModalRoute.of(context);
-      final animation = route?.animation;
-      if (animation == null || animation.isCompleted) {
-        offerGuideOnce(context);
-        return;
-      }
-      late final AnimationStatusListener listener;
-      listener = (status) {
-        if (!status.isCompleted) return;
-        animation.removeStatusListener(listener);
-        if (mounted) offerGuideOnce(context);
-      };
-      animation.addStatusListener(listener);
-    });
   }
 
   @override
   Widget build(BuildContext context) {
+    // Tur Odi di atas seluruh kerangka, termasuk menu bawah yang disorot.
+    return OdiTourLayer(
+      role: UserRole.student,
+      onStart: () => _select(0),
+      child: _scaffold(),
+    );
+  }
+
+  Widget _scaffold() {
     return Scaffold(
       backgroundColor: AppColors.bgBottom,
       body: IndexedStack(
@@ -155,8 +146,8 @@ class StudentProgressTab extends StatelessWidget {
                 MascotBubble(
                   mood: summary.stars > 0 ? MascotMood.cheer : MascotMood.happy,
                   text: groups.isEmpty
-                      ? 'Belum ada kelas. Buka tab Belajar dan '
-                            'masukkan kode dari gurumu.'
+                      ? 'Belum ada kelas. Minta kode ke gurumu, lalu ketik '
+                            'di tab Belajar.'
                       : summary.sentence,
                 ),
                 const SizedBox(height: 8),

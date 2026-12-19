@@ -3,12 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../data/app_store.dart';
 import '../data/guide.dart';
 import '../models/models.dart';
 import '../services/a11y_focus.dart';
 import '../services/announce.dart';
-import '../services/settings.dart';
 import '../services/sound_effects.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
@@ -314,37 +312,4 @@ void openGuide(BuildContext context, UserRole role) {
     context,
     MaterialPageRoute(builder: (_) => GuideScreen(role: role)),
   );
-}
-
-/// Menawarkan panduan sekali per akun di perangkat ini, saat pertama kali
-/// sampai di beranda. Dialog dibuka setelah layar beranda tampil, supaya
-/// TalkBack membaca judul dialog, bukan judul beranda.
-Future<void> offerGuideOnce(BuildContext context) async {
-  final account = store.currentUser;
-  if (!Settings.offerGuide || account == null) return;
-  if (Settings.guideOffered(account.email)) return;
-  await Settings.markGuideOffered(account.email);
-  if (!context.mounted) return;
-  final open = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Mau membaca panduan dulu?'),
-      semanticLabel: 'Mau membaca panduan dulu?',
-      content: const Text(
-        'Panduan berisi langkah demi langkah memakai setiap fitur, seperti '
-        'buku. Panduan juga bisa dibuka kapan saja dari Profil.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Nanti saja'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Buka panduan'),
-        ),
-      ],
-    ),
-  );
-  if (open == true && context.mounted) openGuide(context, account.role);
 }

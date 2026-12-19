@@ -10,8 +10,7 @@ import 'fake_sound.dart';
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   soundEffects = FakeSoundEffects();
   Settings.reset();
-  // Dialog tawaran panduan menutupi beranda di tes lain. Tes panduan
-  // menyalakannya sendiri.
-  Settings.offerGuide = false;
+  // Tur Odi menutupi beranda di tes lain. Tes tur menyalakannya sendiri.
+  Settings.offerTour = false;
   await testMain();
 }

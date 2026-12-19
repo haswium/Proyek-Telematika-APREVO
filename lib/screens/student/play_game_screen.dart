@@ -356,9 +356,7 @@ class _QuizRunnerState extends State<_QuizRunner> {
 
   /// Waktu kira-kira TalkBack membacakan [text]. Fokus baru dipindah sesudah
   /// itu, karena pindah fokus memotong pembacaan liveRegion.
-  static Duration readingTime(String text) => Duration(
-    milliseconds: (600 + 60 * text.length).clamp(1200, 8000).toInt(),
-  );
+  static Duration readingTime(String text) => screenReaderReadingTime(text);
 
   /// Setelah kartu hasil dibacakan, fokus pindah ke Soal berikutnya. Kalau
   /// selama jeda itu siswa menggeser TalkBack, menyentuh layar, atau menekan

@@ -12,18 +12,23 @@ enum MascotMood { happy, cheer, oops, thinking }
 ///
 /// Digambar langsung dengan kode (CustomPainter), jadi tidak perlu file
 /// gambar. Karena siswa tunanetra tidak melihatnya, Odi selalu punya
-/// deskripsi: TalkBack membacakannya, dan mengetuk Odi membacakan
-/// deskripsinya dengan suara.
+/// deskripsi yang dibacakan TalkBack, kecuali Odi hanya hiasan di samping
+/// teks lain ([decorative]).
 class Mascot extends StatelessWidget {
   const Mascot({
     super.key,
     this.size = 120,
     this.mood = MascotMood.happy,
     this.decorative = false,
+    this.wave = false,
   });
 
   final double size;
   final MascotMood mood;
+
+  /// `true`: Odi melambaikan satu tentakel (di layar sambutan dan saat Odi
+  /// menyapa di tur). Kalau animasi dimatikan, tentakelnya terangkat diam.
+  final bool wave;
 
   /// `true` kalau Odi hanya menemani teks lain di sebelahnya, supaya
   /// TalkBack tidak berhenti di Odi berulang-ulang.
@@ -54,7 +59,7 @@ class Mascot extends StatelessWidget {
         offset: Offset(0, math.sin(t * 2 * math.pi) * size * 0.035),
         child: CustomPaint(
           size: Size.square(size),
-          painter: _OdiPainter(t: t, mood: mood),
+          painter: _OdiPainter(t: t, mood: mood, wave: wave),
         ),
       ),
     );
@@ -62,7 +67,7 @@ class Mascot extends StatelessWidget {
     if (decorative) return ExcludeSemantics(child: picture);
 
     return Semantics(
-      label: description,
+      label: wave ? '$description Odi melambaikan tentakelnya.' : description,
       image: true,
       excludeSemantics: true,
       child: picture,
@@ -104,11 +109,52 @@ class MascotBubble extends StatelessWidget {
   }
 }
 
+/// Keadaan kosong dengan Odi (misalnya belum ada kelas): Odi kecil di atas,
+/// lalu pesannya. Odi hiasan; TalkBack hanya membaca pesannya, diawali
+/// "Odi:" supaya jelas siapa yang bicara.
+class OdiEmptyState extends StatelessWidget {
+  const OdiEmptyState({
+    super.key,
+    required this.message,
+    this.mood = MascotMood.happy,
+  });
+
+  final String message;
+  final MascotMood mood;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Column(
+        children: [
+          Mascot(size: 110, mood: mood, decorative: true),
+          const SizedBox(height: 8),
+          Semantics(
+            container: true,
+            label: 'Odi: $message',
+            excludeSemantics: true,
+            child: AppCard(
+              color: AppColors.highlight,
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: AppType.bodyLarge,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _OdiPainter extends CustomPainter {
-  _OdiPainter({required this.t, required this.mood});
+  _OdiPainter({required this.t, required this.mood, this.wave = false});
 
   final double t;
   final MascotMood mood;
+  final bool wave;
 
   static const Color _body = Color(0xFFCDBDFF);
   static const Color _bodyDark = Color(0xFF8468F5);
@@ -139,6 +185,23 @@ class _OdiPainter extends CustomPainter {
         ),
         fill,
       );
+    }
+
+    // Tentakel yang melambai: berputar di pangkalnya, di sisi kanan badan.
+    // Digambar sebelum badan supaya pangkalnya tertutup.
+    if (wave) {
+      final angle = 0.75 + math.sin(t * 4 * math.pi) * 0.35;
+      canvas.save();
+      canvas.translate(cx + r * 0.72, s * 0.50);
+      canvas.rotate(angle);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(-s * 0.055, -s * 0.30, s * 0.055, 0),
+          Radius.circular(s * 0.06),
+        ),
+        fill,
+      );
+      canvas.restore();
     }
 
     // Badan.
@@ -263,5 +326,7 @@ class _OdiPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_OdiPainter oldDelegate) =>
-      oldDelegate.t != t || oldDelegate.mood != mood;
+      oldDelegate.t != t ||
+      oldDelegate.mood != mood ||
+      oldDelegate.wave != wave;
 }

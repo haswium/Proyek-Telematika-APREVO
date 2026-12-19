@@ -78,6 +78,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return PurpleScaffold(
+      welcome: true,
       appBar: plainAppBar(),
       body: SafeArea(
         child: ListView(

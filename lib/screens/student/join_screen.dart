@@ -5,10 +5,12 @@ import '../../models/models.dart';
 import '../../services/api_client.dart';
 import '../../services/announce.dart';
 import '../../theme/app_theme.dart';
+import '../../data/odi_tour.dart';
 import '../../widgets/common.dart';
+import '../../widgets/mascot.dart';
+import '../../widgets/odi_target.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
-import '../../widgets/mascot.dart';
 import '../../widgets/search_box.dart';
 import 'subject_screen.dart';
 
@@ -129,17 +131,23 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   'bergabung ke kelas.',
             ),
             const SizedBox(height: 16),
-            TextField(
-              controller: _code,
-              enabled: !_joining,
-              textInputAction: TextInputAction.done,
-              textCapitalization: TextCapitalization.characters,
-              autocorrect: false,
-              enableSuggestions: false,
-              inputFormatters: [AccessCodeFormatter()],
-              style: AppType.bodyLarge,
-              decoration: fieldDecoration('Kode kelas', hint: 'Contoh: KXPRTA'),
-              onSubmitted: (_) => _join(),
+            OdiTarget(
+              id: OdiTargets.joinCode,
+              child: TextField(
+                controller: _code,
+                enabled: !_joining,
+                textInputAction: TextInputAction.done,
+                textCapitalization: TextCapitalization.characters,
+                autocorrect: false,
+                enableSuggestions: false,
+                inputFormatters: [AccessCodeFormatter()],
+                style: AppType.bodyLarge,
+                decoration: fieldDecoration(
+                  'Kode kelas',
+                  hint: 'Contoh: KXPRTA',
+                ),
+                onSubmitted: (_) => _join(),
+              ),
             ),
             _TypedCode(controller: _code),
             const SizedBox(height: 12),
@@ -172,10 +180,10 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                       '(${countLabel(visible.length, subjects.length)})',
                     ),
                     if (subjects.isEmpty)
-                      const EmptyState(
+                      const OdiEmptyState(
                         message:
-                            'Belum ada kelas. Masukkan kode dari '
-                            'gurumu di atas.',
+                            'Belum ada kelas. Minta kode ke gurumu, lalu '
+                            'ketik di kolom Kode kelas di atas.',
                       ),
                     for (final s in visible)
                       ListRow(

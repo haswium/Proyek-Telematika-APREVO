@@ -5,7 +5,10 @@ import '../../models/models.dart';
 import '../../services/api_client.dart';
 import '../../services/announce.dart';
 import '../../theme/app_theme.dart';
+import '../../data/odi_tour.dart';
 import '../../widgets/common.dart';
+import '../../widgets/mascot.dart';
+import '../../widgets/odi_target.dart';
 import '../../widgets/load_view.dart';
 import '../../widgets/playful.dart';
 import '../../widgets/search_box.dart';
@@ -95,10 +98,13 @@ class TeacherHomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                PrimaryButton(
-                  label: 'Buat Kelas',
-                  icon: Icons.add_circle_outline,
-                  onPressed: () => _createSubject(context),
+                OdiTarget(
+                  id: OdiTargets.createClass,
+                  child: PrimaryButton(
+                    label: 'Buat Kelas',
+                    icon: Icons.add_circle_outline,
+                    onPressed: () => _createSubject(context),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 for (final subject in store.unfinishedDeletions)
@@ -111,7 +117,11 @@ class TeacherHomeScreen extends StatelessWidget {
                   'Daftar kelas (${countLabel(visible.length, subjects.length)})',
                 ),
                 if (subjects.isEmpty)
-                  const EmptyState(message: 'Belum ada kelas.'),
+                  const OdiEmptyState(
+                    message:
+                        'Belum ada kelas. Tekan Buat Kelas di atas, lalu '
+                        'bagikan kodenya ke siswa.',
+                  ),
                 for (var i = 0; i < visible.length; i++)
                   Padding(
                     key: ValueKey(visible[i].id),

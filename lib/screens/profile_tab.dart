@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/app_store.dart';
+import '../data/odi_tour.dart';
 import '../models/models.dart';
 import '../services/settings.dart';
 import '../theme/app_theme.dart';
@@ -87,6 +88,12 @@ class _ProfileTabState extends State<ProfileTab> {
               title: 'Panduan',
               subtitle: 'Buku langkah demi langkah untuk setiap fitur',
               onTap: () => openGuide(context, role),
+            ),
+            ListRow(
+              icon: Icons.replay,
+              title: 'Putar ulang panduan Odi',
+              subtitle: 'Tur singkat bersama Odi di layar beranda',
+              onTap: odiTour.replay,
             ),
             // Untuk guru dan siswa: bunyi membalik halaman panduan dipakai
             // keduanya, bunyi benar dan salah hanya di kuis siswa.

@@ -8,7 +8,6 @@ import 'package:aprevo/data/guide.dart';
 import 'package:aprevo/models/models.dart';
 import 'package:aprevo/screens/guide_screen.dart';
 import 'package:aprevo/screens/profile_tab.dart';
-import 'package:aprevo/screens/teacher/teacher_shell.dart';
 import 'package:aprevo/services/settings.dart';
 import 'package:aprevo/widgets/mascot.dart';
 
@@ -297,61 +296,5 @@ void main() {
     expect(Settings.soundEffects, isFalse);
     expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
     handle.dispose();
-  });
-
-  group('tawaran panduan pertama kali', () {
-    setUp(() => Settings.offerGuide = true);
-    tearDown(() => Settings.offerGuide = false);
-
-    testWidgets('ditawarkan sekali, judul dialog dibacakan', (tester) async {
-      tallScreen(tester);
-      FakeServer({}).install();
-      _signIn(UserRole.teacher);
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(testApp(const TeacherShell()));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Mau membaca panduan dulu?'), findsOneWidget);
-      expect(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is Semantics &&
-              widget.properties.namesRoute == true &&
-              widget.properties.label == 'Mau membaca panduan dulu?',
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Buka panduan'));
-      await tester.pumpAndSettle();
-      expect(_heading('Daftar isi'), findsOneWidget);
-
-      // Dibuka lagi: tidak ditawarkan lagi untuk akun ini.
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(testApp(const TeacherShell()));
-      await tester.pumpAndSettle();
-      expect(find.text('Mau membaca panduan dulu?'), findsNothing);
-      handle.dispose();
-    });
-
-    testWidgets('Nanti saja menutup dialog dan tetap di beranda', (
-      tester,
-    ) async {
-      tallScreen(tester);
-      FakeServer({}).install();
-      store.currentUser = Account(
-        name: 'Bu Sari',
-        email: 'sari@contoh.id',
-        role: UserRole.teacher,
-      );
-      addTearDown(() => store.currentUser = null);
-      await tester.pumpWidget(testApp(const TeacherShell()));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Nanti saja'));
-      await tester.pumpAndSettle();
-      expect(find.text('Mau membaca panduan dulu?'), findsNothing);
-      expect(_heading('Daftar isi'), findsNothing);
-      expect(Settings.guideOffered('sari@contoh.id'), isTrue);
-    });
   });
 }

@@ -10,7 +10,7 @@ import 'package:aprevo/data/app_store.dart';
 import 'package:aprevo/models/models.dart';
 import 'package:aprevo/screens/choose_role_screen.dart';
 import 'package:aprevo/screens/login_screen.dart';
-import 'package:aprevo/screens/student/onboarding_screen.dart';
+import 'package:aprevo/screens/student/student_shell.dart';
 import 'package:aprevo/services/google_auth.dart';
 import 'package:aprevo/widgets/common.dart';
 
@@ -188,7 +188,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ChooseRoleScreen), findsNothing);
-      expect(find.byType(OnboardingScreen), findsOneWidget);
+      expect(find.byType(StudentShell), findsOneWidget);
     });
 
     testWidgets('masuk yang tidak dimulai dari tombol Google diabaikan', (

@@ -181,6 +181,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return PurpleScaffold(
+      welcome: true,
       appBar: plainAppBar(),
       body: SafeArea(
         child: ListView(

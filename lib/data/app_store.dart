@@ -18,7 +18,6 @@ import '../services/announce.dart';
 import '../services/api_client.dart';
 import '../services/pronunciation.dart';
 import '../services/google_auth.dart';
-import '../services/settings.dart';
 import '../services/time_format.dart';
 
 /// Seberapa sering status pembuatan soal AI diperiksa.
@@ -164,11 +163,6 @@ class AppStore extends ChangeNotifier {
       );
     }
   }
-
-  bool needsOnboarding(Account account) =>
-      account.role == UserRole.student && !Settings.isOnboarded(account.email);
-
-  void markOnboarded(Account account) => Settings.markOnboarded(account.email);
 
   /// Mengembalikan pesan error, atau `null` kalau akun dibuat dan langsung
   /// masuk. Kalau Supabase meminta konfirmasi email, pesannya menjelaskan itu.

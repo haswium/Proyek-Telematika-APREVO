@@ -3,8 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
 
-/// Pengaturan yang disimpan di perangkat: alamat server, siswa yang sudah
-/// melihat layar sambutan, efek bunyi, dan akun yang sudah ditawari panduan.
+/// Pengaturan yang disimpan di perangkat: alamat server, efek bunyi, akun
+/// yang sudah melihat tur Odi, dan materi terakhir yang dibuka.
 ///
 /// [load] dipanggil sekali di `main()`. Widget test tidak menjalankan
 /// `main()`, jadi di tes nilainya bawaan dan tidak ada yang disimpan.
@@ -12,17 +12,15 @@ class Settings {
   Settings._();
 
   static const String _baseUrlKey = 'api_base_url';
-  static const String _onboardedKey = 'onboarded_emails';
   static const String _soundKey = 'sound_effects';
-  static const String _guideKey = 'guide_offered_emails';
+  static const String _tourKey = 'odi_tour_seen_emails';
   static const String _lastMaterialKey = 'last_material';
 
   static SharedPreferences? _prefs;
 
   static String? _savedBaseUrl;
-  static final Set<String> _onboarded = {};
   static bool _soundEffects = true;
-  static final Set<String> _guideOffered = {};
+  static final Set<String> _tourSeen = {};
 
   /// Materi terakhir yang dibuka siswa, per akun: "email|id materi".
   static final Map<String, String> _lastMaterial = {};
@@ -37,9 +35,8 @@ class Settings {
         _savedBaseUrl = null;
         await prefs.remove(_baseUrlKey);
       }
-      _onboarded.addAll(prefs.getStringList(_onboardedKey) ?? const []);
       _soundEffects = prefs.getBool(_soundKey) ?? true;
-      _guideOffered.addAll(prefs.getStringList(_guideKey) ?? const []);
+      _tourSeen.addAll(prefs.getStringList(_tourKey) ?? const []);
       for (final entry in prefs.getStringList(_lastMaterialKey) ?? const []) {
         final split = entry.lastIndexOf('|');
         if (split > 0) {
@@ -75,15 +72,6 @@ class Settings {
     } catch (_) {}
   }
 
-  static bool isOnboarded(String email) => _onboarded.contains(email);
-
-  static Future<void> markOnboarded(String email) async {
-    _onboarded.add(email);
-    try {
-      await _prefs?.setStringList(_onboardedKey, _onboarded.toList());
-    } catch (_) {}
-  }
-
   /// Bunyi pendek saat jawaban benar atau salah. Menyala secara bawaan,
   /// bisa dimatikan di Profil.
   static bool get soundEffects => _soundEffects;
@@ -95,17 +83,18 @@ class Settings {
     } catch (_) {}
   }
 
-  /// `false` mematikan tawaran panduan. Tes mematikannya (lihat
-  /// `test/flutter_test_config.dart`), kecuali tes panduan sendiri.
-  static bool offerGuide = true;
+  /// `false` mematikan tur Odi otomatis. Tes mematikannya (lihat
+  /// `test/flutter_test_config.dart`), kecuali tes tur sendiri.
+  static bool offerTour = true;
 
-  /// Panduan ditawarkan sekali per akun di perangkat ini.
-  static bool guideOffered(String email) => _guideOffered.contains(email);
+  /// Tur Odi diputar otomatis sekali per akun di perangkat ini. Setelah itu
+  /// hanya lewat tombol "Putar ulang panduan Odi" di Profil.
+  static bool tourSeen(String email) => _tourSeen.contains(email);
 
-  static Future<void> markGuideOffered(String email) async {
-    _guideOffered.add(email);
+  static Future<void> markTourSeen(String email) async {
+    _tourSeen.add(email);
     try {
-      await _prefs?.setStringList(_guideKey, _guideOffered.toList());
+      await _prefs?.setStringList(_tourKey, _tourSeen.toList());
     } catch (_) {}
   }
 
@@ -125,9 +114,8 @@ class Settings {
   @visibleForTesting
   static void reset() {
     _savedBaseUrl = null;
-    _onboarded.clear();
     _soundEffects = true;
-    _guideOffered.clear();
+    _tourSeen.clear();
     _lastMaterial.clear();
   }
 }

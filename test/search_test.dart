@@ -267,7 +267,13 @@ void main() {
       await tester.pumpWidget(testApp(const TeacherHomeScreen()));
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('Belum ada kelas.'), findsOneWidget);
+      expect(
+        find.text(
+          'Belum ada kelas. Tekan Buat Kelas di atas, lalu bagikan kodenya ke '
+          'siswa.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('isian tetap ada saat data dimuat ulang', (tester) async {

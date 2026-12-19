@@ -1,6 +1,8 @@
 # APREVO
 
-Media pembelajaran interaktif audio-first untuk siswa tunanetra (Flutter + Supabase).
+*Into knowledge, endlessly accessible*
+
+Media pembelajaran interaktif untuk siswa tunanetra yang memakai TalkBack (Flutter + Supabase).
 
 Folder `lib/` ini berisi frontend tahap awal. Datanya masih data contoh di memori
 (`lib/data/app_store.dart`), belum tersambung ke Supabase.
@@ -97,8 +99,11 @@ apresiasi dari Odi, plus perbandingan dengan pre-test.
 ## Odi, maskot APREVO
 
 Gurita kecil ungu muda dengan headphone kuning, digambar dengan kode di
-`lib/widgets/mascot.dart` (tanpa file gambar). TalkBack membacakan deskripsinya,
-dan mengetuk Odi membacakan deskripsi itu dengan suara.
+`lib/widgets/mascot.dart` (tanpa file gambar). Di layar sambutan Odi tampil
+besar dan melambai (diam kalau animasi dimatikan). Saat pertama masuk, Odi
+memandu tur singkat langkah demi langkah (`lib/widgets/odi_tour.dart`, isi di
+`lib/data/odi_tour.dart`); tur bisa diputar ulang dari Profil. Odi juga
+menyapa di keadaan kosong, misalnya saat belum ada kelas.
 
 ## Struktur
 

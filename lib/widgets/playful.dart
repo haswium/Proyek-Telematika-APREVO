@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -152,10 +150,74 @@ class _BouncyState extends State<Bouncy> {
   }
 }
 
-/// Latar ungu bergradasi dengan gelembung lembut yang naik.
-/// Gelembungnya hiasan, jadi disembunyikan dari screen reader.
-class OceanBackground extends StatelessWidget {
-  const OceanBackground({super.key, required this.child});
+/// Muncul dengan pantulan kecil: membesar dari 85% sampai sedikit lewat,
+/// lalu kembali ke ukuran asli. Hiasan; kalau animasi dimatikan, langsung
+/// tampil diam.
+class BounceIn extends StatefulWidget {
+  const BounceIn({super.key, required this.child, this.delay = Duration.zero});
+
+  final Widget child;
+  final Duration delay;
+
+  @override
+  State<BounceIn> createState() => _BounceInState();
+}
+
+class _BounceInState extends State<BounceIn>
+    with SingleTickerProviderStateMixin {
+  static const int _moveMs = 700;
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: widget.delay.inMilliseconds + _moveMs),
+  );
+
+  late final Animation<double> _animation = CurvedAnimation(
+    parent: _controller,
+    curve: Interval(
+      widget.delay.inMilliseconds / (widget.delay.inMilliseconds + _moveMs),
+      1,
+      curve: Curves.elasticOut,
+    ),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduceMotion(context)) return widget.child;
+    return AnimatedBuilder(
+      animation: _animation,
+      child: widget.child,
+      builder: (context, child) => Transform.scale(
+        scale: 0.85 + 0.15 * _animation.value,
+        child: Opacity(
+          opacity: _controller.value == 0
+              ? 0
+              : (_animation.value * 2).clamp(0.0, 1.0),
+          alwaysIncludeSemantics: true,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Latar layar awal (pembuka, sambutan, masuk, daftar, pilih peran):
+/// gradasi ungu tua ke ungu, dengan dua bukit lembut ungu muda di bawah.
+/// Diam dan hanya hiasan, jadi disembunyikan dari screen reader.
+class WelcomeBackdrop extends StatelessWidget {
+  const WelcomeBackdrop({super.key, required this.child});
 
   final Widget child;
 
@@ -164,30 +226,9 @@ class OceanBackground extends StatelessWidget {
     return Stack(
       children: [
         const Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.ink,
-                  AppColors.primary,
-                  AppColors.violet,
-                  AppColors.berry,
-                ],
-                stops: [0, 0.38, 0.75, 1],
-              ),
-            ),
-          ),
-        ),
-        Positioned.fill(
           child: ExcludeSemantics(
             child: IgnorePointer(
-              child: Loop(
-                duration: const Duration(seconds: 14),
-                builder: (context, t) =>
-                    CustomPaint(painter: _BubblePainter(t)),
-              ),
+              child: CustomPaint(painter: WelcomeBackdropPainter()),
             ),
           ),
         ),
@@ -197,60 +238,55 @@ class OceanBackground extends StatelessWidget {
   }
 }
 
-class _BubblePainter extends CustomPainter {
-  _BubblePainter(this.t);
-
-  final double t;
-
-  static const List<Color> _colors = [
-    Color(0x44FFFFFF), // putih
-    Color(0x55FFC400), // kuning
-    Color(0x447C5CF0), // ungu terang
-    Color(0x33FFF1B8), // kuning lembut
-  ];
-
-  double _frac(double v) => v - v.floorToDouble();
+/// Lukisan [WelcomeBackdrop]. Publik supaya tes bisa memastikan layar awal
+/// memakainya.
+class WelcomeBackdropPainter extends CustomPainter {
+  const WelcomeBackdropPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint();
-
-    // Dua bentuk karang lembut di sudut.
-    paint.color = const Color(0x22FFFFFF);
-    canvas.drawCircle(
-      Offset(size.width * 0.95, size.height * 0.12),
-      size.width * 0.32,
-      paint,
-    );
-    paint.color = const Color(0x22FFC400);
-    canvas.drawCircle(
-      Offset(size.width * 0.02, size.height * 0.62),
-      size.width * 0.26,
-      paint,
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.ink, AppColors.bgBottom, AppColors.primary],
+          stops: [0, 0.45, 1],
+        ).createShader(rect),
     );
 
-    for (var i = 0; i < 16; i++) {
-      final phase = _frac(i * 0.618034);
-      final speed = 1 + i % 3; // bilangan bulat supaya putarannya mulus
-      final progress = _frac(t * speed + phase);
-      final radius = 6.0 + (i * 37 % 22);
-      final wobble = math.sin((progress + phase) * 2 * math.pi) * 10;
-      final x = _frac(i * 0.381966 + 0.07) * size.width + wobble;
-      final y = size.height + radius - progress * (size.height + radius * 2);
-
-      paint.color = _colors[i % _colors.length];
-      canvas.drawCircle(Offset(x, y), radius, paint);
-      paint.color = const Color(0x66FFFFFF);
-      canvas.drawCircle(
-        Offset(x - radius * 0.3, y - radius * 0.3),
-        radius * 0.22,
-        paint,
-      );
-    }
+    final w = size.width;
+    final h = size.height;
+    // Bukit belakang, lebih tinggi dan lebih samar.
+    final back = Path()
+      ..moveTo(0, h * 0.80)
+      ..quadraticBezierTo(w * 0.30, h * 0.70, w * 0.62, h * 0.79)
+      ..quadraticBezierTo(w * 0.85, h * 0.85, w, h * 0.76)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      back,
+      Paint()..color = AppColors.lilac.withValues(alpha: 0.10),
+    );
+    // Bukit depan.
+    final front = Path()
+      ..moveTo(0, h * 0.90)
+      ..quadraticBezierTo(w * 0.40, h * 0.82, w * 0.72, h * 0.90)
+      ..quadraticBezierTo(w * 0.88, h * 0.94, w, h * 0.88)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      front,
+      Paint()..color = AppColors.lilac.withValues(alpha: 0.16),
+    );
   }
 
   @override
-  bool shouldRepaint(_BubblePainter oldDelegate) => oldDelegate.t != t;
+  bool shouldRepaint(WelcomeBackdropPainter oldDelegate) => false;
 }
 
 /// Skor bintang, 0 sampai 3. Bintang muncul satu per satu.
@@ -320,55 +356,6 @@ class AprevoLogo extends StatelessWidget {
   }
 }
 
-/// Lingkaran yang berdenyut pelan di belakang sebuah ikon.
-class PulseRings extends StatelessWidget {
-  const PulseRings({
-    super.key,
-    required this.size,
-    required this.color,
-    required this.child,
-  });
-
-  final double size;
-  final Color color;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          ExcludeSemantics(
-            child: Loop(
-              duration: const Duration(milliseconds: 2400),
-              builder: (context, t) {
-                final grow = 0.5 + 0.5 * math.sin(t * 2 * math.pi);
-                return Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    for (final scale in const [1.0, 0.8])
-                      Container(
-                        width: size * scale * (0.92 + 0.08 * grow),
-                        height: size * scale * (0.92 + 0.08 * grow),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: color,
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
 /// Kerangka layar APREVO: latar ungu bergradasi dengan hiasan, dan isi
 /// berwarna putih di atasnya. Dipakai sebagai pengganti `Scaffold`.
 class PurpleScaffold extends StatelessWidget {
@@ -378,7 +365,8 @@ class PurpleScaffold extends StatelessWidget {
     this.appBar,
     this.bottomNavigationBar,
     this.backgroundColor,
-    this.floatingActionButton
+    this.floatingActionButton,
+    this.welcome = false,
   });
 
   final Widget body;
@@ -389,6 +377,10 @@ class PurpleScaffold extends StatelessWidget {
   /// Diabaikan; latarnya selalu ungu. Ada supaya kode lama tetap cocok.
   final Color? backgroundColor;
 
+  /// `true` di layar awal (sambutan, masuk, daftar, pilih peran): latar
+  /// [WelcomeBackdropPainter] tanpa lengkung di pojok.
+  final bool welcome;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -398,9 +390,13 @@ class PurpleScaffold extends StatelessWidget {
       floatingActionButton: floatingActionButton,
       body: Stack(
         children: [
-          const Positioned.fill(
+          Positioned.fill(
             child: ExcludeSemantics(
-              child: CustomPaint(painter: _BackdropPainter()),
+              child: CustomPaint(
+                painter: welcome
+                    ? const WelcomeBackdropPainter()
+                    : const _BackdropPainter(),
+              ),
             ),
           ),
           Theme(

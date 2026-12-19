@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../data/odi_tour.dart';
 import '../theme/app_theme.dart';
+import 'odi_target.dart';
 
 /// Satu tab di menu bawah.
 class NavItem {
@@ -47,11 +49,15 @@ class AprevoNavBar extends StatelessWidget {
             selectedIndex: index,
             onDestinationSelected: onChanged,
             destinations: [
-              for (final item in items)
-                NavigationDestination(
-                  icon: Icon(item.icon),
-                  selectedIcon: Icon(item.selectedIcon),
-                  label: item.label,
+              // Tiap tab bisa disorot tur Odi.
+              for (var i = 0; i < items.length; i++)
+                OdiTarget(
+                  id: OdiTargets.tab(i),
+                  child: NavigationDestination(
+                    icon: Icon(items[i].icon),
+                    selectedIcon: Icon(items[i].selectedIcon),
+                    label: items[i].label,
+                  ),
                 ),
             ],
           ),
